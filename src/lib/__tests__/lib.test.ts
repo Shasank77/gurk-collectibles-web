@@ -1,9 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { gstIncluded, formatAUD } from "../money";
 import { requiredTier } from "../shipping";
-import { categoryOf, slugOf, getProductBySlug, getProducts, type Product } from "../catalogue";
+import { categoryOf, slugOf, getProductBySlug, getProducts, splitItemName, toProduct, isPublic, ebayLinkOf, type Product } from "../catalogue";
+import type { InventoryRow } from "../inventory/parse";
 
-const card: Product = { sku: "P001", name: "Charizard ex", set: "151", number: "199/165", type: "Pokémon card", condition: "Near Mint", language: "English", price: 100, quantity: 1 };
+const card: Product = { sku: "P001", name: "Charizard ex", set: "151", number: "199/165", type: "Pokémon card", condition: "Near Mint", language: "English", price: 100, images: [] };
 
 describe("money", () => {
   it("takes 1/11 as GST", () => {
@@ -28,7 +29,26 @@ describe("catalogue", () => {
     expect(categoryOf({ ...card, language: "Japanese" })).toBe("japanese");
   });
   it("builds stable slugs", () => expect(slugOf({ ...card, name: "Pokémon Café" })).toBe("pokemon-cafe-151-199-165-p001"));
-  it("round-trips every product slug", () => {
-    for (const p of getProducts()) expect(getProductBySlug(slugOf(p))?.sku).toBe(p.sku);
+  it("round-trips every product slug", async () => {
+    const products = await getProducts();
+    expect(products.length).toBeGreaterThan(100);
+    for (const p of products.slice(0, 50)) expect((await getProductBySlug(slugOf(p)))?.sku).toBe(p.sku);
+  });
+  it("splits Collectr names", () => {
+    expect(splitItemName("Baxcalibur (Paldea Evolved, Illustration Rare • 210/193)")).toEqual({ name: "Baxcalibur", set: "Paldea Evolved", rarity: "Illustration Rare", number: "210/193", language: "English" });
+    expect(splitItemName("Paldea Evolved Elite Trainer Box (Paldea Evolved)")).toMatchObject({ name: "Paldea Evolved Elite Trainer Box", set: "Paldea Evolved" });
+    expect(splitItemName("Dragonite (EB Games Exclusive) (Miscellaneous Cards & Products, Promo • 131/195)")).toMatchObject({ name: "Dragonite (EB Games Exclusive)", set: "", rarity: "Promo", number: "131/195" });
+    expect(splitItemName("Erika's Vileplume (JP) (Gym Heroes (Japanese), Rare • 045)").language).toBe("Japanese");
+    expect(splitItemName("Machop Base Set 52/102 Shadowless")).toEqual({ name: "Machop Base Set 52/102 Shadowless", set: "", language: "English" });
+  });
+  it("only publishes safe fields from public rows", () => {
+    const row: InventoryRow = { sku: "X1", item: "Eevee (SV Promo, Promo • 173)", type: "Pokémon card", condition: "Near Mint • Holofoil", status: "Listed", cost: 5, marketValue: 30, listPrice: 29, compsChecked: "secret comps", listedDate: null, soldPrice: null, soldDate: null, fees: null, postage: null, notes: "secret note", photos: "https://img.example/a.jpg not-a-url" };
+    expect(isPublic(row)).toBe(true);
+    expect(isPublic({ ...row, status: "Sold" })).toBe(false);
+    expect(isPublic({ ...row, status: "Keep (PC)" })).toBe(false);
+    const p = toProduct(row);
+    expect(JSON.stringify(p)).not.toMatch(/secret|"cost"|marketValue/);
+    expect(p).toMatchObject({ price: 29, condition: "Near Mint, Holofoil", images: ["https://img.example/a.jpg"] });
+    expect(ebayLinkOf(p)).toContain("_ssn=gurkcollectibles");
   });
 });

@@ -8,8 +8,17 @@ import "./globals.css";
 const geist = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
 
 export const metadata: Metadata = {
-  title: { default: `${site.name} | Pokémon cards and sealed product`, template: `%s | ${site.name}` },
-  description: site.tagline,
+  metadataBase: new URL(site.url),
+  title: { default: `${site.name} | Pokémon cards and sealed product, Australia`, template: `%s | ${site.name}` },
+  description:
+    "Pokémon singles, graded slabs and sealed product from an Australian seller in Grafton NSW. 100% positive eBay feedback, prices include GST, shipped Australia-wide.",
+  openGraph: { siteName: site.name, locale: "en_AU", type: "website" },
+  alternates: { canonical: "/" },
+  // Search Console / Bing verification tokens, set once you've added the site there.
+  verification: {
+    google: process.env.GOOGLE_SITE_VERIFICATION || undefined,
+    other: process.env.BING_SITE_VERIFICATION ? { "msvalidate.01": process.env.BING_SITE_VERIFICATION } : undefined,
+  },
   // Keep search engines out until launch (rulebook C6).
   robots: site.live ? undefined : { index: false, follow: false },
 };

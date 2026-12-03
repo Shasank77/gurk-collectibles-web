@@ -16,6 +16,8 @@ export type InventoryRow = {
   fees: number | null;
   postage: number | null;
   notes: string;
+  /** Optional "Photos" column: image URLs separated by spaces, commas or new lines. */
+  photos: string;
 };
 
 /** Header text in the Sheet -> field. Matched by prefix, case-insensitive, so small renames don't break it. */
@@ -35,6 +37,7 @@ const HEADERS: [string, keyof InventoryRow][] = [
   ["selling fees", "fees"],
   ["postage", "postage"],
   ["notes", "notes"],
+  ["photo", "photos"],
 ];
 
 const NUMBER_FIELDS = new Set<keyof InventoryRow>(["cost", "marketValue", "listPrice", "soldPrice", "fees", "postage"]);

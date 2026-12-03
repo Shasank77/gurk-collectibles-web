@@ -10,8 +10,10 @@ const reasons = [
   ["A real person", "Run from Grafton NSW. Messages answered by the owner."],
 ];
 
-export default function Home() {
-  const latest = getProducts().slice(0, 8);
+export const dynamic = "force-dynamic";
+
+export default async function Home() {
+  const latest = (await getProducts()).slice(0, 8);
   return (
     <div className="space-y-14">
       <section className="rounded-2xl bg-surface border border-border px-6 py-12 sm:px-12">
@@ -34,7 +36,7 @@ export default function Home() {
 
       <section>
         <h2 className="text-2xl font-semibold mb-4">Shop by category</h2>
-        <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
           {categories.map((c) => (
             <Link key={c.slug} href={`/shop/${c.slug}`} className="rounded-xl border border-border bg-surface p-4 hover:border-brand">
               <p className="font-medium">{c.name}</p>
@@ -46,7 +48,7 @@ export default function Home() {
 
       <section>
         <div className="flex items-baseline justify-between mb-4">
-          <h2 className="text-2xl font-semibold">New this week</h2>
+          <h2 className="text-2xl font-semibold">Featured</h2>
           <Link href="/shop" className="text-sm hover:text-brand">See everything</Link>
         </div>
         <ProductGrid products={latest} />
@@ -63,6 +65,20 @@ export default function Home() {
           ))}
         </div>
       </section>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify({
+            "@context": "https://schema.org",
+            "@type": "OnlineStore",
+            name: site.name,
+            url: site.url,
+            description: site.tagline,
+            address: { "@type": "PostalAddress", addressLocality: "Grafton", addressRegion: "NSW", addressCountry: "AU" },
+            sameAs: [site.ebayUrl, `https://instagram.com/${site.instagram}`],
+          }),
+        }}
+      />
     </div>
   );
 }

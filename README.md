@@ -7,7 +7,7 @@ Own web shop for Gurk Collectibles (Pokémon singles, graded and sealed, Grafton
 - Planned: Cloudflare Workers hosting (OpenNext), Neon Postgres + Drizzle, Stripe Checkout, R2 for photos
 
 ## Phases
-1. **Catalogue** (this) — home, shop + categories, product pages, about, shipping and returns, we buy collections, contact. Products come from `src/data/products.json`, shaped like the Google Sheet tracker.
+1. **Catalogue** (this) — home, shop + categories, product pages, about, shipping and returns, we buy collections, contact. Products come from the Inventory Sheet (In stock and Listed rows, never Keep (PC)); only safe fields are shown, never cost or notes.
 2. **Google Sheet sync + admin dashboard** — `/admin` reads the Inventory Sheet (the Sheet stays master) and shows stock value, sales vs the sell-down plan, profit after fees and GST, sell-through, coins left and today's 5 items to list.
 3. Checkout — Stripe test mode, postage tiers, GST tax invoices, orders written back to the Sheet.
 4. eBay link — sold on one channel ends the listing on the other.
@@ -43,6 +43,8 @@ Locally: `npm run cf:preview` runs the Worker build on http://localhost:8787.
 | `PREVIEW_PASSWORD` | Basic-auth password for the private preview (any username). Empty = open (local dev) |
 | `ADMIN_PASSWORD` | Basic-auth password for `/admin`. Unset = `/admin` closed except in `next dev` |
 | `INVENTORY_SOURCE_URL`, `INVENTORY_TOKEN` | Apps Script feed of the Sheet (setup steps in `scripts/apps-script/Code.gs`). Unset = sample data |
+| `SITE_URL` | Public base URL for canonical links and the sitemap (default: the workers.dev address). Set to the domain once connected |
+| `GOOGLE_SITE_VERIFICATION`, `BING_SITE_VERIFICATION` | Meta-tag verification codes for Search Console and Bing Webmaster Tools |
 | `NEXT_PUBLIC_ABN` | Shown in the footer and About page |
 
 ## Business rules baked in

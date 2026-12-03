@@ -13,7 +13,7 @@ export function Footer() {
         <div className="space-y-1">
           <p>All prices in AUD and include GST.</p>
           <p>Ships Australia-wide with Australia Post.</p>
-          <p>Card payments by Stripe. PayID for local pickup.</p>
+          <p>Buy online through our eBay store. Local pickup in Grafton by arrangement.</p>
         </div>
         <div className="space-y-1">
           <p><a href={site.ebayUrl} className="hover:text-brand">Our eBay store</a></p>
