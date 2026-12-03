@@ -1,0 +1,59 @@
+import "server-only";
+
+export type PhotoUpload = { name: string; mimeType: string; data: string };
+
+export type AddListing = {
+  action: "add";
+  item: string;
+  type: string;
+  condition: string;
+  status: "In stock" | "Listed";
+  cost?: number | null;
+  listPrice?: number | null;
+  notes?: string;
+  photos: PhotoUpload[];
+};
+
+export type UpdateListing = {
+  action: "update";
+  sku: string;
+  status?: "In stock" | "Listed" | "Sold" | "Keep (PC)";
+  listPrice?: number | null;
+  soldPrice?: number | null;
+  soldDate?: string;
+  postage?: number | null;
+  fees?: number | null;
+  notes?: string;
+  addPhotos?: PhotoUpload[];
+};
+
+type Result = { ok?: boolean; sku?: string; error?: string; photos?: string[] };
+
+/** Sends a change to the Inventory Sheet through the Apps Script web app (doPost). */
+export async function writeSheet(body: AddListing | UpdateListing): Promise<{ sku: string; photos?: string[] }> {
+  const url = process.env.INVENTORY_SOURCE_URL?.trim();
+  const token = process.env.INVENTORY_TOKEN?.trim();
+  if (!url || !token) throw new Error("The Sheet isn't connected (INVENTORY_SOURCE_URL / INVENTORY_TOKEN missing).");
+
+  const res = await fetch(`${url}${url.includes("?") ? "&" : "?"}token=${encodeURIComponent(token)}`, {
+    method: "POST",
+    // text/plain avoids a CORS preflight-style rejection by Apps Script; it parses the JSON itself.
+    headers: { "content-type": "text/plain;charset=utf-8" },
+    body: JSON.stringify(body),
+    redirect: "follow",
+    cache: "no-store",
+  });
+  const text = await res.text();
+  let out: Result;
+  try {
+    out = JSON.parse(text) as Result;
+  } catch {
+    throw new Error(
+      /doPost|Script function not found/i.test(text)
+        ? "The Apps Script is an older version without doPost. Paste the new Code.gs and deploy a New version."
+        : `Unexpected reply from the Sheet (HTTP ${res.status}).`,
+    );
+  }
+  if (out.error) throw new Error(out.error);
+  return { sku: out.sku ?? ("sku" in body ? body.sku : ""), photos: out.photos };
+}

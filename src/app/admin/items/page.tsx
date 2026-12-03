@@ -1,0 +1,105 @@
+import type { Metadata } from "next";
+import { updateListing } from "../actions";
+import { isSold } from "@/lib/inventory/metrics";
+import { loadInventory } from "@/lib/inventory/source";
+import { formatAUD } from "@/lib/money";
+
+export const dynamic = "force-dynamic";
+export const metadata: Metadata = { title: "Items" };
+
+type Props = { searchParams: Promise<{ q?: string; show?: string; msg?: string }> };
+
+const input = "rounded-lg border border-border bg-background px-3 py-2 text-base w-28";
+const btn = "rounded-full border border-border px-4 py-2 text-sm hover:border-brand";
+
+export default async function Items({ searchParams }: Props) {
+  const { q = "", show = "open", msg } = await searchParams;
+  const inv = await loadInventory();
+  const needle = q.trim().toLowerCase();
+  const rows = inv.rows
+    .filter((r) => (show === "sold" ? isSold(r) : show === "all" ? true : !isSold(r)))
+    .filter((r) => !needle || `${r.sku} ${r.item} ${r.type}`.toLowerCase().includes(needle))
+    .sort((a, b) => (b.listPrice ?? b.marketValue ?? 0) - (a.listPrice ?? a.marketValue ?? 0))
+    .slice(0, 100);
+  const back = `/admin/items?q=${encodeURIComponent(q)}&show=${show}`;
+
+  return (
+    <div className="space-y-4">
+      <h1 className="text-3xl font-bold">Items</h1>
+      {msg && <p className="rounded-lg border border-border bg-surface p-3 text-sm">{msg}</p>}
+      {inv.source === "sample" && <p className="text-sm text-brand">Sample data: changes need the Sheet connected.</p>}
+
+      <form className="flex flex-wrap gap-2" action="/admin/items">
+        <input name="q" defaultValue={q} placeholder="Search SKU or name" className="flex-1 min-w-48 rounded-lg border border-border bg-surface px-3 py-2 text-base" />
+        <select name="show" defaultValue={show} className="rounded-lg border border-border bg-surface px-3 py-2">
+          <option value="open">Not sold</option>
+          <option value="sold">Sold</option>
+          <option value="all">All</option>
+        </select>
+        <button className={btn}>Search</button>
+      </form>
+      <p className="text-xs text-muted">Showing {rows.length} items, highest value first.</p>
+
+      <ul className="space-y-2">
+        {rows.map((r) => (
+          <li key={r.sku} className="rounded-xl border border-border bg-surface">
+            <details>
+              <summary className="cursor-pointer list-none p-3 flex items-start gap-3">
+                <span className="flex-1 min-w-0">
+                  <span className="block font-medium">{r.item}</span>
+                  <span className="block text-xs text-muted">
+                    {r.sku} · {r.status} · {r.condition}
+                    {r.photos ? " · has photos" : ""}
+                  </span>
+                </span>
+                <span className="text-sm tabular-nums text-right whitespace-nowrap">
+                  {r.listPrice !== null ? formatAUD(r.listPrice) : <span className="text-muted">no price</span>}
+                  {r.soldPrice !== null && <span className="block text-xs text-muted">sold {formatAUD(r.soldPrice)}</span>}
+                </span>
+              </summary>
+              <div className="border-t border-border p-3 space-y-3">
+                <form action={updateListing} className="flex flex-wrap items-end gap-2">
+                  <input type="hidden" name="sku" value={r.sku} />
+                  <input type="hidden" name="back" value={back} />
+                  <label className="space-y-1 text-sm">
+                    <span className="block text-muted">List price</span>
+                    <input name="listPrice" inputMode="decimal" defaultValue={r.listPrice ?? ""} placeholder={r.marketValue ? String(Math.round(r.marketValue)) : ""} className={input} />
+                  </label>
+                  <button name="op" value="price" className={btn}>Save price</button>
+                  {r.status !== "Listed" && <button name="op" value="listed" className={btn}>Mark Listed</button>}
+                  {r.status !== "In stock" && !isSold(r) && <button name="op" value="instock" className={btn}>Back to In stock</button>}
+                  {!/keep/i.test(r.status) && !isSold(r) && <button name="op" value="keep" className={btn}>Keep (PC)</button>}
+                </form>
+                {!isSold(r) && (
+                  <form action={updateListing} className="flex flex-wrap items-end gap-2">
+                    <input type="hidden" name="sku" value={r.sku} />
+                    <input type="hidden" name="back" value={back} />
+                    <input type="hidden" name="op" value="sold" />
+                    <label className="space-y-1 text-sm">
+                      <span className="block text-muted">Sold for</span>
+                      <input name="soldPrice" inputMode="decimal" defaultValue={r.listPrice ?? ""} className={input} required />
+                    </label>
+                    <label className="space-y-1 text-sm">
+                      <span className="block text-muted">Postage cost</span>
+                      <input name="postage" inputMode="decimal" className={input} />
+                    </label>
+                    <label className="space-y-1 text-sm">
+                      <span className="block text-muted">Sold on</span>
+                      <select name="channel" className="rounded-lg border border-border bg-background px-3 py-2">
+                        <option value="ebay">eBay</option>
+                        <option value="paypal">PayPal G&amp;S</option>
+                        <option value="cash">Cash / PayID</option>
+                      </select>
+                    </label>
+                    <button className="rounded-full bg-brand text-brand-ink px-4 py-2 text-sm">Mark Sold</button>
+                  </form>
+                )}
+                {!isSold(r) && <p className="text-xs text-muted">Sold off eBay? End the eBay listing today too (rule C5).</p>}
+              </div>
+            </details>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
