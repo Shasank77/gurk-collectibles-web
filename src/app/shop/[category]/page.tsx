@@ -6,14 +6,14 @@ import { categories, getProductsIn, type CategorySlug } from "@/lib/catalogue";
 
 type Props = { params: Promise<{ category: string }> };
 
-export function generateStaticParams() {
-  return categories.map((c) => ({ category: c.slug }));
-}
+export const dynamic = "force-dynamic";
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { category } = await params;
   const c = categories.find((x) => x.slug === category);
-  return { title: c ? `${c.name} Pokémon` : "Shop" };
+  if (!c) return { title: "Shop" };
+  const title = c.slug === "coins" ? "Australian coins" : `${c.name} Pokémon cards`;
+  return { title, description: `${c.blurb} Shipped from Grafton NSW, prices include GST.`, alternates: { canonical: `/shop/${c.slug}` } };
 }
 
 export default async function CategoryPage({ params }: Props) {
@@ -27,7 +27,7 @@ export default async function CategoryPage({ params }: Props) {
         <h1 className="text-3xl font-bold">{c.name}</h1>
         <p className="text-muted mt-1">{c.blurb}</p>
       </div>
-      <ProductGrid products={getProductsIn(c.slug as CategorySlug)} />
+      <ProductGrid products={await getProductsIn(c.slug as CategorySlug)} />
     </div>
   );
 }

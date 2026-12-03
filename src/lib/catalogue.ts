@@ -1,8 +1,11 @@
-import raw from "@/data/products.json";
+import { isKept, isSold } from "@/lib/inventory/metrics";
+import type { InventoryRow } from "@/lib/inventory/parse";
+import { loadInventory } from "@/lib/inventory/source";
+import { site } from "@/lib/site";
 
 /**
- * Phase 1 reads a JSON file shaped like the Google Sheet tracker (SKU, item, type,
- * condition). Phase 2 replaces getProducts() with a sync from the Sheet, which stays master.
+ * Public catalogue, built from the Inventory Sheet (the master record). Only safe fields leave
+ * here: never cost, profit, comps or notes.
  */
 export type Product = {
   sku: string;
@@ -10,34 +13,74 @@ export type Product = {
   set: string;
   number?: string;
   rarity?: string;
-  type: "Pokémon card" | "Pokémon sealed" | string;
+  type: string;
   condition: string;
-  language: "English" | "Japanese" | string;
-  /** GST-inclusive AUD price. */
-  price: number;
-  quantity: number;
-  images?: string[];
+  language: "English" | "Japanese";
+  /** GST-inclusive AUD price, or null when not priced yet (shown as "make an offer"). */
+  price: number | null;
+  images: string[];
 };
 
-export type CategorySlug = "singles" | "graded" | "sealed" | "japanese" | "lots";
+export type CategorySlug = "singles" | "graded" | "sealed" | "japanese" | "coins" | "lots";
 
 export const categories: { slug: CategorySlug; name: string; blurb: string }[] = [
   { slug: "singles", name: "Singles", blurb: "Raw cards, photographed front and back." },
   { slug: "graded", name: "Graded", blurb: "PSA, CGC and BGS slabs with label close-ups." },
   { slug: "sealed", name: "Sealed", blurb: "Booster boxes, Elite Trainer Boxes and collections." },
   { slug: "japanese", name: "Japanese", blurb: "Japanese singles and sealed product." },
+  { slug: "coins", name: "Coins", blurb: "Australian commemorative, carded and proof coins." },
   { slug: "lots", name: "Lots & bundles", blurb: "Great-value bundles of cards under $20." },
 ];
 
 const GRADERS = /\b(PSA|CGC|BGS|Beckett|TAG|ACE)\b/i;
+const PUBLIC_STATUSES = new Set(["in stock", "listed"]);
 
 export function categoryOf(p: Product): CategorySlug {
   if (/lot|bundle/i.test(p.type)) return "lots";
+  if (/coin|banknote/i.test(p.type)) return "coins";
   if (p.language === "Japanese") return "japanese";
   if (/sealed/i.test(p.type)) return "sealed";
   if (GRADERS.test(p.condition)) return "graded";
   return "singles";
 }
+
+/**
+ * Splits a Collectr-style name, e.g. "Baxcalibur (Paldea Evolved, Illustration Rare • 210/193)"
+ * or "Paldea Evolved Elite Trainer Box (Paldea Evolved)", into its parts.
+ */
+export function splitItemName(item: string) {
+  let name = item.trim();
+  let language: Product["language"] = "English";
+  if (/\(JP\)|\bjapanese\b/i.test(name)) language = "Japanese";
+  name = name.replace(/\s*\(JP\)\s*/gi, " ").replace(/\s+/g, " ").trim();
+
+  const m = name.match(/^(.*\S)\s*\(([^()]*)\)$/);
+  if (!m) return { name, set: "", language };
+  const [, head, inner] = m;
+  const [setPart, detail] = inner.split(/,\s*(?=[^,]*•)/);
+  const [rarity, number] = detail ? detail.split("•").map((x) => x.trim()) : [undefined, undefined];
+  const set = setPart.replace(/\(Japanese\)/i, "").trim();
+  return { name: head.trim(), set: set === "Miscellaneous Cards & Products" ? "" : set, rarity, number, language };
+}
+
+export function toProduct(r: InventoryRow): Product {
+  const parts = splitItemName(r.item);
+  return {
+    sku: r.sku,
+    name: parts.name,
+    set: parts.set,
+    rarity: parts.rarity || undefined,
+    number: parts.number || undefined,
+    language: parts.language,
+    type: r.type,
+    condition: r.condition.replace(/\s*•\s*/g, ", "),
+    price: r.listPrice,
+    images: r.photos ? r.photos.split(/[\s,]+/).filter((u) => /^https:\/\//.test(u)) : [],
+  };
+}
+
+export const isPublic = (r: InventoryRow) =>
+  PUBLIC_STATUSES.has(r.status.toLowerCase()) && !isSold(r) && !isKept(r);
 
 export function slugOf(p: Product): string {
   const base = [p.name, p.set, p.number].filter(Boolean).join(" ");
@@ -50,23 +93,40 @@ export function slugOf(p: Product): string {
   return `${words}-${p.sku.toLowerCase()}`;
 }
 
-/** Listing title per rulebook L1: set, name, number, rarity, language, grade. */
+/** Listing title per rulebook L1: name, number, rarity, language. */
 export function titleOf(p: Product): string {
-  return [p.name, p.number, p.rarity, p.language === "English" ? null : p.language]
-    .filter(Boolean)
-    .join(" · ");
+  return [p.name, p.number, p.rarity, p.language === "English" ? null : p.language].filter(Boolean).join(" · ");
 }
 
-const products = (raw as Product[]).filter((p) => p.quantity > 0);
-
-export function getProducts(): Product[] {
-  return [...products].sort((a, b) => b.price - a.price);
+/** Search link for the item in our eBay store (where buying happens until checkout opens). */
+export function ebayLinkOf(p: Product): string {
+  const q = new URLSearchParams({ _ssn: "gurkcollectibles", _nkw: [p.name, p.number].filter(Boolean).join(" ") });
+  return `https://www.ebay.com.au/sch/i.html?${q}`;
 }
 
-export function getProductsIn(slug: CategorySlug): Product[] {
-  return getProducts().filter((p) => categoryOf(p) === slug);
+/** Highest price first, unpriced items after, by name. */
+function sortProducts(a: Product, b: Product) {
+  return (b.price ?? -1) - (a.price ?? -1) || a.name.localeCompare(b.name);
 }
 
-export function getProductBySlug(slug: string): Product | undefined {
-  return products.find((p) => slugOf(p) === slug);
+const TTL_MS = 5 * 60 * 1000;
+let cache: { at: number; products: Product[] } | null = null;
+
+/** Public products, cached for 5 minutes per worker so the Sheet isn't hit on every page view. */
+export async function getProducts(): Promise<Product[]> {
+  if (cache && Date.now() - cache.at < TTL_MS) return cache.products;
+  const inv = await loadInventory();
+  const products = inv.rows.filter(isPublic).map(toProduct).sort(sortProducts);
+  cache = { at: Date.now(), products };
+  return products;
 }
+
+export async function getProductsIn(slug: CategorySlug): Promise<Product[]> {
+  return (await getProducts()).filter((p) => categoryOf(p) === slug);
+}
+
+export async function getProductBySlug(slug: string): Promise<Product | undefined> {
+  return (await getProducts()).find((p) => slugOf(p) === slug);
+}
+
+export const productUrl = (p: Product) => `${site.url}/product/${slugOf(p)}`;

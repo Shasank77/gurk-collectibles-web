@@ -2,51 +2,101 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { ProductImage } from "@/components/ProductCard";
-import { categories, categoryOf, getProductBySlug, getProducts, slugOf } from "@/lib/catalogue";
+import { categories, categoryOf, ebayLinkOf, getProductBySlug, productUrl, slugOf } from "@/lib/catalogue";
 import { formatAUD, gstIncluded } from "@/lib/money";
 import { requiredTier } from "@/lib/shipping";
 import { site } from "@/lib/site";
 
 type Props = { params: Promise<{ slug: string }> };
 
-export function generateStaticParams() {
-  return getProducts().map((p) => ({ slug: slugOf(p) }));
-}
+export const dynamic = "force-dynamic";
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const p = getProductBySlug((await params).slug);
-  return p ? { title: `${p.name} ${p.number ?? ""}`.trim(), description: `${p.name}, ${p.set}. ${p.condition}. Ships from Grafton NSW.` } : {};
+  const p = await getProductBySlug((await params).slug);
+  if (!p) return { title: "Not found" };
+  const title = [p.name, p.number, p.set].filter(Boolean).join(" ");
+  const description = `${p.name}${p.set ? `, ${p.set}` : ""}${p.number ? ` ${p.number}` : ""}. ${p.condition}. ${
+    p.price === null ? "" : `${formatAUD(p.price)} incl. GST. `
+  }Ships from Grafton NSW within 2 business days.`;
+  return {
+    title,
+    description,
+    alternates: { canonical: `/product/${slugOf(p)}` },
+    openGraph: { title, description, url: productUrl(p), images: p.images.slice(0, 1) },
+  };
 }
 
 export default async function ProductPage({ params }: Props) {
-  const p = getProductBySlug((await params).slug);
+  const p = await getProductBySlug((await params).slug);
   if (!p) notFound();
   const cat = categories.find((c) => c.slug === categoryOf(p))!;
-  const tier = requiredTier(p.price);
+  const tier = p.price === null ? null : requiredTier(p.price);
   const details: [string, string | undefined][] = [
     ["Set", p.set], ["Number", p.number], ["Rarity", p.rarity], ["Language", p.language], ["Condition", p.condition], ["SKU", p.sku],
   ];
+  const jsonLd = {
+    "@context": "https://schema.org",
+    "@type": "Product",
+    name: [p.name, p.number].filter(Boolean).join(" "),
+    sku: p.sku,
+    category: cat.name,
+    image: p.images,
+    description: [p.set, p.rarity, p.condition, categoryOf(p) === "coins" ? null : p.language].filter(Boolean).join(", "),
+    brand: categoryOf(p) === "coins" ? undefined : { "@type": "Brand", name: "Pokémon" },
+    ...(p.price !== null && {
+      offers: {
+        "@type": "Offer",
+        url: productUrl(p),
+        priceCurrency: "AUD",
+        price: p.price.toFixed(2),
+        availability: "https://schema.org/InStock",
+        itemCondition: /sealed/i.test(p.condition) ? "https://schema.org/NewCondition" : "https://schema.org/UsedCondition",
+        seller: { "@type": "Organization", name: site.name },
+      },
+    }),
+  };
+
   return (
     <div className="space-y-6">
       <p className="text-sm text-muted">
         <Link href="/shop" className="hover:text-brand">Shop</Link> / <Link href={`/shop/${cat.slug}`} className="hover:text-brand">{cat.name}</Link>
       </p>
       <div className="grid md:grid-cols-2 gap-8">
-        <div className="max-w-sm w-full mx-auto"><ProductImage product={p} large /></div>
-        <div className="space-y-5">
-          <h1 className="text-3xl font-bold">{p.name}</h1>
-          <div>
-            <p className="text-3xl font-semibold">{formatAUD(p.price)}</p>
-            <p className="text-sm text-muted">Includes GST of {formatAUD(gstIncluded(p.price))}. Postage calculated at checkout.</p>
-          </div>
-          <button disabled className="w-full sm:w-auto rounded-full bg-brand text-brand-ink px-6 py-3 font-medium opacity-60 cursor-not-allowed">
-            Checkout opens soon
-          </button>
-          {!site.live && (
-            <p className="text-sm">
-              Want it now? <a href={site.ebayUrl} className="text-brand underline">Find it in our eBay store</a>.
-            </p>
+        <div className="max-w-sm w-full mx-auto space-y-3">
+          <ProductImage product={p} large />
+          {p.images.length > 1 && (
+            <div className="grid grid-cols-4 gap-2">
+              {p.images.slice(1).map((src) => (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img key={src} src={src} alt={`${p.name} photo`} loading="lazy" className="aspect-square object-contain bg-white rounded" />
+              ))}
+            </div>
           )}
+        </div>
+        <div className="space-y-5">
+          <h1 className="text-3xl font-bold">
+            {p.name}
+            {p.number && <span className="text-muted font-normal"> {p.number}</span>}
+          </h1>
+          <div>
+            {p.price === null ? (
+              <p className="text-2xl font-semibold">Make an offer</p>
+            ) : (
+              <>
+                <p className="text-3xl font-semibold">{formatAUD(p.price)}</p>
+                <p className="text-sm text-muted">Includes GST of {formatAUD(gstIncluded(p.price))}. Postage calculated at checkout.</p>
+              </>
+            )}
+          </div>
+          <div className="flex flex-wrap gap-3">
+            <a href={ebayLinkOf(p)} className="rounded-full bg-brand text-brand-ink px-6 py-3 font-medium" rel="nofollow">
+              Buy on eBay
+            </a>
+            <Link href="/contact" className="rounded-full border border-border px-6 py-3 font-medium hover:border-brand">
+              Ask a question
+            </Link>
+          </div>
+          <p className="text-sm text-muted">Checkout on this site opens soon. Until then, buy through our eBay store for full buyer protection.</p>
           <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-1 text-sm">
             {details.filter(([, v]) => v).map(([k, v]) => (
               <div key={k} className="contents"><dt className="text-muted">{k}</dt><dd>{v}</dd></div>
@@ -54,11 +104,12 @@ export default async function ProductPage({ params }: Props) {
           </dl>
           <div className="rounded-xl border border-border bg-surface p-4 text-sm space-y-1">
             <p>The item in the photos is the exact one you&apos;ll receive.</p>
-            <p>Sent as: <strong>{tier.label}</strong> ({tier.description}).</p>
+            {tier && <p>Sent as: <strong>{tier.label}</strong> ({tier.description}).</p>}
             <p>Dispatched from {site.location} within 2 business days. <Link href="/shipping-returns" className="underline">Shipping and returns</Link></p>
           </div>
         </div>
       </div>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
     </div>
   );
 }
