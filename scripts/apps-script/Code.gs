@@ -9,12 +9,19 @@
  * 4. Put the web app URL in INVENTORY_SOURCE_URL and the token in INVENTORY_TOKEN
  *    (Cloudflare: Settings > Variables and Secrets, as secrets).
  *
+ * Updating this script: Deploy > Manage deployments > edit (pencil) > Version: New version,
+ * so the web app URL stays the same. Script properties take effect without redeploying.
+ *
  * It only reads. Nothing on the website can change the Sheet through this feed.
  */
 function doGet(e) {
-  var expected = PropertiesService.getScriptProperties().getProperty('TOKEN');
-  if (!expected || !e || !e.parameter || e.parameter.token !== expected) {
-    return json_({ error: 'unauthorized' });
+  var expected = String(PropertiesService.getScriptProperties().getProperty('TOKEN') || '').trim();
+  if (!expected) {
+    return json_({ error: 'TOKEN script property is not set (Project Settings > Script Properties)' });
+  }
+  var supplied = String((e && e.parameter && e.parameter.token) || '').trim();
+  if (supplied !== expected) {
+    return json_({ error: 'unauthorized: token does not match the TOKEN script property' });
   }
   var sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('Inventory');
   if (!sheet) return json_({ error: 'Inventory tab not found' });
