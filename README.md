@@ -21,6 +21,10 @@ npm test           # vitest
 npm run build
 ```
 
+## Test on GitHub
+- **CI:** every PR and push to `main` runs type check, lint, tests and build (`.github/workflows/ci.yml`). Free for private repos within GitHub's monthly Actions minutes.
+- **Codespaces:** Code → Codespaces → Create codespace on this branch. It installs everything; run `npm run dev` and the site opens in a browser tab. Free within the monthly Codespaces hours. Stop the codespace when done.
+
 ## Config (`.env.local`, see `.env.example`)
 | Var | Use |
 |---|---|
