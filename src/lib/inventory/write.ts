@@ -17,13 +17,15 @@ export type AddListing = {
 export type UpdateListing = {
   action: "update";
   sku: string;
-  status?: "In stock" | "Listed" | "Sold" | "Keep (PC)";
+  status?: "In stock" | "Listed" | "Sold" | "Keep (PC)" | "Reserved";
   listPrice?: number | null;
   soldPrice?: number | null;
   soldDate?: string;
   postage?: number | null;
   fees?: number | null;
   notes?: string;
+  /** Added to the end of the row's notes instead of replacing them. */
+  appendNote?: string;
   addPhotos?: PhotoUpload[];
 };
 

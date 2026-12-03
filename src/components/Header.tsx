@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { site } from "@/lib/site";
+import { CartLink } from "@/components/cart";
 
 const nav = [
   { href: "/shop", label: "Shop" },
@@ -12,10 +13,14 @@ const nav = [
 export function Header() {
   return (
     <header className="border-b border-border bg-surface">
-      {!site.checkoutOpen && (
+      {!site.checkoutOpen ? (
         <div className="bg-accent text-black text-center text-xs font-medium py-1 px-4">
           {site.live ? "Checkout opens soon. Buy any item now through our " : "Preview: this site isn't open yet. Shop with us on "}
           <a className="underline" href={site.ebayUrl}>eBay store</a>.
+        </div>
+      ) : (
+        <div className="bg-accent text-black text-center text-xs font-medium py-1 px-4">
+          Christmas: order by 18 December for delivery before Christmas (Australia Post).
         </div>
       )}
       <div className="max-w-6xl mx-auto px-4 py-4 flex flex-wrap items-center justify-between gap-3">
@@ -28,6 +33,7 @@ export function Header() {
               {n.label}
             </Link>
           ))}
+          {site.checkoutOpen && <CartLink />}
         </nav>
       </div>
     </header>

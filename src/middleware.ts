@@ -22,6 +22,9 @@ export function middleware(req: NextRequest) {
     return checkBasicAuth(req, password, "Gurk Collectibles admin");
   }
 
+  // Stripe can't send a password: the webhook checks Stripe's signature instead.
+  if (req.nextUrl.pathname === "/api/stripe/webhook") return NextResponse.next();
+
   const preview = process.env.PREVIEW_PASSWORD;
   if (!preview || process.env.SITE_LIVE === "true") return NextResponse.next();
   return checkBasicAuth(req, preview, "Gurk Collectibles preview");

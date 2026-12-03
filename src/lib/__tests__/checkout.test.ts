@@ -1,0 +1,63 @@
+import { createHmac } from "node:crypto";
+import { describe, expect, it, vi } from "vitest";
+import { priceCart, shippingPrices, stripeFeeShare } from "../checkout";
+
+vi.mock("server-only", () => ({}));
+const { toForm, verifyStripeSignature } = await import("../stripe");
+
+const prices = { letter: 3.5, tracked: 11, signature: 16 };
+const line = (sku: string, price: number) => ({ sku, name: sku, price });
+
+describe("priceCart", () => {
+  it("uses a letter under $20, tracked from $20 and signature from $100", () => {
+    expect(priceCart([line("P001", 12)], prices)).toMatchObject({ subtotal: 12, shipping: 3.5, total: 15.5 });
+    expect(priceCart([line("P001", 12), line("P002", 8)], prices)).toMatchObject({ subtotal: 20, shipping: 11, total: 31 });
+    expect(priceCart([line("S001", 100)], prices)).toMatchObject({ shipping: 16, total: 116 });
+  });
+
+  it("counts each one-off item once and includes GST as total/11", () => {
+    const c = priceCart([line("P001", 54), line("P001", 54)], prices);
+    expect(c.lines).toHaveLength(1);
+    expect(c.total).toBe(65);
+    expect(c.gst).toBeCloseTo(5.91, 2);
+  });
+
+  it("reads postage overrides from env and ignores junk", () => {
+    expect(shippingPrices({ SHIP_TRACKED: "12.2", SHIP_LETTER: "abc" })).toEqual({ letter: 3.5, tracked: 12.2, signature: 16 });
+  });
+});
+
+describe("stripeFeeShare", () => {
+  it("splits the fixed 30c across the items", () => {
+    expect(stripeFeeShare(100, 1)).toBe(2);
+    expect(stripeFeeShare(100, 2)).toBe(1.85);
+  });
+});
+
+describe("toForm", () => {
+  it("flattens nested params the way Stripe expects", () => {
+    const f = toForm({ mode: "payment", line_items: [{ quantity: 1, price_data: { unit_amount: 500 } }], tags: ["a"], skip: undefined });
+    expect(f.get("mode")).toBe("payment");
+    expect(f.get("line_items[0][quantity]")).toBe("1");
+    expect(f.get("line_items[0][price_data][unit_amount]")).toBe("500");
+    expect(f.get("tags[0]")).toBe("a");
+    expect(f.has("skip")).toBe(false);
+  });
+});
+
+describe("verifyStripeSignature", () => {
+  const secret = "whsec_test";
+  const payload = '{"id":"evt_1"}';
+  const now = 1_700_000_000_000;
+  const t = now / 1000;
+  const sig = (s = secret, ts = t) => createHmac("sha256", s).update(`${ts}.${payload}`).digest("hex");
+
+  it("accepts a valid signature", async () => {
+    expect(await verifyStripeSignature(payload, `t=${t},v1=${sig()}`, secret, now)).toBe(true);
+  });
+  it("rejects a wrong secret, a stale timestamp or no header", async () => {
+    expect(await verifyStripeSignature(payload, `t=${t},v1=${sig("other")}`, secret, now)).toBe(false);
+    expect(await verifyStripeSignature(payload, `t=${t - 600},v1=${sig(secret, t - 600)}`, secret, now)).toBe(false);
+    expect(await verifyStripeSignature(payload, null, secret, now)).toBe(false);
+  });
+});

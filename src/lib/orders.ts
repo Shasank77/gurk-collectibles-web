@@ -1,0 +1,126 @@
+import "server-only";
+import { isPublic, toProduct } from "@/lib/catalogue";
+import { priceCart, stripeFeeShare, type CartLine, type PricedCart } from "@/lib/checkout";
+import { loadInventory } from "@/lib/inventory/source";
+import { writeSheet } from "@/lib/inventory/write";
+import { stripe } from "@/lib/stripe";
+import { site } from "@/lib/site";
+
+const MAX_ITEMS = 20;
+
+/** Re-reads the Sheet (no cache) and prices the cart from it. Anything sold, reserved or unpriced is dropped. */
+export async function quoteCart(skus: string[]): Promise<PricedCart & { unavailable: string[]; prev: Record<string, string> }> {
+  const wanted = [...new Set(skus.map((s) => s.trim().toUpperCase()).filter(Boolean))].slice(0, MAX_ITEMS);
+  const { rows } = await loadInventory();
+  const lines: CartLine[] = [];
+  const unavailable: string[] = [];
+  const prev: Record<string, string> = {};
+  for (const sku of wanted) {
+    const row = rows.find((r) => r.sku.toUpperCase() === sku);
+    if (!row || !isPublic(row) || row.listPrice === null || row.listPrice <= 0) {
+      unavailable.push(sku);
+      continue;
+    }
+    const p = toProduct(row);
+    lines.push({ sku: row.sku, name: [p.name, p.number].filter(Boolean).join(" "), price: row.listPrice, image: p.images[0] });
+    prev[row.sku] = row.status;
+  }
+  return { ...priceCart(lines), unavailable, prev };
+}
+
+type Session = { id: string; url: string; metadata?: Record<string, string> };
+
+const toCents = (n: number) => Math.round(n * 100);
+
+/** Creates a Stripe Checkout session and reserves the items in the Sheet so they can't sell twice. */
+export async function startCheckout(skus: string[]): Promise<{ url: string } | { error: string; unavailable?: string[] }> {
+  const cart = await quoteCart(skus);
+  if (cart.unavailable.length) return { error: "Some items just sold or are no longer available.", unavailable: cart.unavailable };
+  if (!cart.lines.length) return { error: "Your cart is empty." };
+
+  const session = await stripe<Session>("POST", "checkout/sessions", {
+    mode: "payment",
+    currency: "aud",
+    success_url: `${site.url}/order/success?session_id={CHECKOUT_SESSION_ID}`,
+    cancel_url: `${site.url}/cart`,
+    // 30 minutes is Stripe's minimum; reserved items return to the shop when it expires.
+    expires_at: Math.floor(Date.now() / 1000) + 30 * 60,
+    line_items: cart.lines.map((l) => ({
+      quantity: 1,
+      price_data: {
+        currency: "aud",
+        unit_amount: toCents(l.price),
+        tax_behavior: "inclusive",
+        product_data: { name: l.name, metadata: { sku: l.sku }, ...(l.image && { images: [l.image] }) },
+      },
+    })),
+    shipping_address_collection: { allowed_countries: ["AU"] },
+    shipping_options: [
+      {
+        shipping_rate_data: {
+          type: "fixed_amount",
+          display_name: `${cart.tier.label} (Australia Post)`,
+          fixed_amount: { amount: toCents(cart.shipping), currency: "aud" },
+          tax_behavior: "inclusive",
+          delivery_estimate: { minimum: { unit: "business_day", value: 2 }, maximum: { unit: "business_day", value: 8 } },
+        },
+      },
+    ],
+    phone_number_collection: { enabled: true },
+    custom_text: {
+      submit: { message: "Prices include GST. Dispatched from Grafton NSW within 2 business days. Your tax invoice is on the next page." },
+    },
+    metadata: { skus: cart.lines.map((l) => l.sku).join(","), prev: cart.lines.map((l) => cart.prev[l.sku]).join("|") },
+    payment_intent_data: { description: `Gurk Collectibles order: ${cart.lines.map((l) => l.sku).join(", ")}` },
+  });
+
+  try {
+    await Promise.all(cart.lines.map((l) => writeSheet({ action: "update", sku: l.sku, status: "Reserved" })));
+  } catch (e) {
+    await stripe("POST", `checkout/sessions/${session.id}/expire`).catch(() => undefined);
+    throw e;
+  }
+  return { url: session.url };
+}
+
+type CompletedSession = {
+  id: string;
+  payment_status: string;
+  metadata?: { skus?: string; prev?: string };
+  line_items?: { data: { amount_total: number; price?: { product?: { metadata?: { sku?: string } } } }[] };
+};
+
+/** Webhook: paid -> mark each item Sold in the Sheet with its price and Stripe fee share. */
+export async function completeOrder(sessionId: string) {
+  const s = await stripe<CompletedSession>("GET", `checkout/sessions/${sessionId}`, { expand: ["line_items.data.price.product"] });
+  if (s.payment_status !== "paid") return;
+  const lines = s.line_items?.data ?? [];
+  const today = new Date().toLocaleDateString("en-CA", { timeZone: "Australia/Sydney" });
+  await Promise.all(
+    lines.map((l) => {
+      const sku = l.price?.product?.metadata?.sku;
+      if (!sku) return undefined;
+      const price = l.amount_total / 100;
+      return writeSheet({
+        action: "update",
+        sku,
+        status: "Sold",
+        soldPrice: price,
+        soldDate: today,
+        fees: stripeFeeShare(price, lines.length),
+        appendNote: `Website order ${s.id}`,
+      });
+    }),
+  );
+}
+
+/** Webhook: checkout expired unpaid -> put the items back on sale with their earlier status. */
+export async function releaseOrder(session: { id: string; metadata?: { skus?: string; prev?: string } }) {
+  const skus = (session.metadata?.skus ?? "").split(",").filter(Boolean);
+  const prev = (session.metadata?.prev ?? "").split("|");
+  await Promise.all(
+    skus.map((sku, i) =>
+      writeSheet({ action: "update", sku, status: prev[i] === "Listed" ? "Listed" : "In stock" }),
+    ),
+  );
+}
