@@ -11,8 +11,9 @@ type Payload = { updatedAt?: string; values: unknown[][] };
  * sample, so local dev and CI work with no credentials.
  */
 export async function loadInventory(): Promise<Inventory> {
-  const url = process.env.INVENTORY_SOURCE_URL;
-  const token = process.env.INVENTORY_TOKEN;
+  // Trim: a pasted secret often carries a trailing space or newline, which breaks the match.
+  const url = process.env.INVENTORY_SOURCE_URL?.trim();
+  const token = process.env.INVENTORY_TOKEN?.trim();
   if (!url || !token) {
     const s = sample as Payload;
     return { rows: parseInventory(s.values), updatedAt: s.updatedAt ?? "", source: "sample" };
