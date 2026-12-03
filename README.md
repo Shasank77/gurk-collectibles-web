@@ -25,6 +25,17 @@ npm run build
 - **CI:** every PR and push to `main` runs type check, lint, tests and build (`.github/workflows/ci.yml`). Free for private repos within GitHub's monthly Actions minutes.
 - **Codespaces:** Code → Codespaces → Create codespace on this branch. It installs everything; run `npm run dev` and the site opens in a browser tab. Free within the monthly Codespaces hours. Stop the codespace when done.
 
+## Cloudflare (free Workers plan)
+Built with [OpenNext](https://opennext.js.org/cloudflare). Config: `wrangler.jsonc`, `open-next.config.ts`.
+
+Connect once in the Cloudflare dashboard: **Workers & Pages → Create → Import a repository → gurk-collectibles-web**, then set
+- Build command: `npm run cf:build`
+- Deploy command: `npx opennextjs-cloudflare deploy`
+- Non-production branch deploy command: `npx opennextjs-cloudflare upload` (gives each PR branch its own preview URL)
+- Settings → Variables and Secrets: add secret `PREVIEW_PASSWORD`
+
+Locally: `npm run cf:preview` runs the Worker build on http://localhost:8787.
+
 ## Config (`.env.local`, see `.env.example`)
 | Var | Use |
 |---|---|
