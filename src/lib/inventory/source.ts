@@ -1,0 +1,29 @@
+import sample from "@/data/inventory.sample.json";
+import { parseInventory, type InventoryRow } from "./parse";
+
+export type Inventory = { rows: InventoryRow[]; updatedAt: string; source: "sheet" | "sample" };
+
+type Payload = { updatedAt?: string; values: unknown[][] };
+
+/**
+ * Reads the Inventory tab. With INVENTORY_SOURCE_URL and INVENTORY_TOKEN set, it calls the
+ * Apps Script web app in scripts/apps-script (live Sheet). Without them it uses the bundled
+ * sample, so local dev and CI work with no credentials.
+ */
+export async function loadInventory(): Promise<Inventory> {
+  const url = process.env.INVENTORY_SOURCE_URL;
+  const token = process.env.INVENTORY_TOKEN;
+  if (!url || !token) {
+    const s = sample as Payload;
+    return { rows: parseInventory(s.values), updatedAt: s.updatedAt ?? "", source: "sample" };
+  }
+
+  const res = await fetch(`${url}${url.includes("?") ? "&" : "?"}token=${encodeURIComponent(token)}`, {
+    cache: "no-store",
+    redirect: "follow",
+  });
+  if (!res.ok) throw new Error(`Inventory sheet request failed: HTTP ${res.status}`);
+  const body = (await res.json()) as Payload & { error?: string };
+  if (body.error) throw new Error(`Inventory sheet: ${body.error}`);
+  return { rows: parseInventory(body.values), updatedAt: body.updatedAt ?? new Date().toISOString(), source: "sheet" };
+}

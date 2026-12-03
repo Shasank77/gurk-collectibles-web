@@ -8,7 +8,7 @@ Own web shop for Gurk Collectibles (Pokémon singles, graded and sealed, Grafton
 
 ## Phases
 1. **Catalogue** (this) — home, shop + categories, product pages, about, shipping and returns, we buy collections, contact. Products come from `src/data/products.json`, shaped like the Google Sheet tracker.
-2. Google Sheet sync — the Sheet stays the master inventory.
+2. **Google Sheet sync + admin dashboard** — `/admin` reads the Inventory Sheet (the Sheet stays master) and shows stock value, sales vs the sell-down plan, profit after fees and GST, sell-through, coins left and today's 5 items to list.
 3. Checkout — Stripe test mode, postage tiers, GST tax invoices, orders written back to the Sheet.
 4. eBay link — sold on one channel ends the listing on the other.
 5. Launch check.
@@ -41,6 +41,8 @@ Locally: `npm run cf:preview` runs the Worker build on http://localhost:8787.
 |---|---|
 | `SITE_LIVE` | `true` only at launch. Otherwise pages are `noindex` and show a preview banner |
 | `PREVIEW_PASSWORD` | Basic-auth password for the private preview (any username). Empty = open (local dev) |
+| `ADMIN_PASSWORD` | Basic-auth password for `/admin`. Unset = `/admin` closed except in `next dev` |
+| `INVENTORY_SOURCE_URL`, `INVENTORY_TOKEN` | Apps Script feed of the Sheet (setup steps in `scripts/apps-script/Code.gs`). Unset = sample data |
 | `NEXT_PUBLIC_ABN` | Shown in the footer and About page |
 
 ## Business rules baked in
