@@ -121,6 +121,11 @@ export async function getProducts(): Promise<Product[]> {
   return products;
 }
 
+/** Call after a change to the Sheet so the shop shows it straight away. */
+export function clearCatalogueCache() {
+  cache = null;
+}
+
 export async function getProductsIn(slug: CategorySlug): Promise<Product[]> {
   return (await getProducts()).filter((p) => categoryOf(p) === slug);
 }
