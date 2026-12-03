@@ -1,36 +1,35 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Gurk Collectibles web shop
 
-## Getting Started
+Own web shop for Gurk Collectibles (Pokémon singles, graded and sealed, Grafton NSW). **Not launched.** It stays private and unindexed until the eBay business justifies it (rulebook C6, review mid-2027). Everything runs on free tiers until then.
 
-First, run the development server:
+## Stack
+- Next.js (App Router) + TypeScript + Tailwind
+- Planned: Cloudflare Workers hosting (OpenNext), Neon Postgres + Drizzle, Stripe Checkout, R2 for photos
 
+## Phases
+1. **Catalogue** (this) — home, shop + categories, product pages, about, shipping and returns, we buy collections, contact. Products come from `src/data/products.json`, shaped like the Google Sheet tracker.
+2. Google Sheet sync — the Sheet stays the master inventory.
+3. Checkout — Stripe test mode, postage tiers, GST tax invoices, orders written back to the Sheet.
+4. eBay link — sold on one channel ends the listing on the other.
+5. Launch check.
+
+## Run it
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
+npm run dev        # http://localhost:3000
+npm test           # vitest
+npm run build
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Config (`.env.local`, see `.env.example`)
+| Var | Use |
+|---|---|
+| `SITE_LIVE` | `true` only at launch. Otherwise pages are `noindex` and show a preview banner |
+| `PREVIEW_PASSWORD` | Basic-auth password for the private preview (any username). Empty = open (local dev) |
+| `NEXT_PUBLIC_ABN` | Shown in the footer and About page |
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
-
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
-
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Business rules baked in
+- Prices are GST-inclusive AUD; GST shown as price ÷ 11 (rule P2).
+- Postage tiers: under $20 letter, $20+ tracked, $100+ tracked with signature and insurance (rules D1, D2).
+- Listing titles follow rule L1; SKUs match the tracker.
+- Sample prices in `products.json` are about 6% under Collectr market value (rule P5) and are placeholders.
