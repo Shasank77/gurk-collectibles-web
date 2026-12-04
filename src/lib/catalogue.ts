@@ -21,12 +21,14 @@ export type Product = {
   images: string[];
   /** Public description from the Sheet's Description column (may be empty). */
   description: string;
+  /** True when the only image is an official stock scan, not a photo of this exact item. */
+  stockImage: boolean;
 };
 
 export type CategorySlug = "singles" | "graded" | "sealed" | "japanese" | "coins" | "lots";
 
 export const categories: { slug: CategorySlug; name: string; blurb: string }[] = [
-  { slug: "singles", name: "Singles", blurb: "Raw cards, photographed front and back." },
+  { slug: "singles", name: "Singles", blurb: "Raw cards, condition described honestly." },
   { slug: "graded", name: "Graded", blurb: "PSA, CGC and BGS slabs with label close-ups." },
   { slug: "sealed", name: "Sealed", blurb: "Booster boxes, Elite Trainer Boxes and collections." },
   { slug: "japanese", name: "Japanese", blurb: "Japanese singles and sealed product." },
@@ -74,6 +76,14 @@ export function splitItemName(item: string) {
   return { name: head.trim(), set: set === "Miscellaneous Cards & Products" ? "" : set, rarity, number, language };
 }
 
+/** Own photos first (up to 5). With none, the official stock scan if the Sheet has one. */
+function imagesOf(r: InventoryRow): { images: string[]; stockImage: boolean } {
+  const photos = (r.photos ?? "").split(/[\s,]+/).filter((u) => /^https:\/\//.test(u)).slice(0, 5);
+  if (photos.length) return { images: photos, stockImage: false };
+  const stock = (r.stockImage ?? "").trim();
+  return /^https:\/\//.test(stock) ? { images: [stock], stockImage: true } : { images: [], stockImage: false };
+}
+
 export function toProduct(r: InventoryRow): Product {
   const parts = splitItemName(r.item);
   return {
@@ -86,7 +96,7 @@ export function toProduct(r: InventoryRow): Product {
     type: r.type,
     condition: r.condition.replace(/\s*•\s*/g, ", "),
     price: r.listPrice,
-    images: r.photos ? r.photos.split(/[\s,]+/).filter((u) => /^https:\/\//.test(u)).slice(0, 5) : [],
+    ...imagesOf(r),
     description: r.description ?? "",
   };
 }

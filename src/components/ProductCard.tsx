@@ -5,14 +5,27 @@ import { formatAUD } from "@/lib/money";
 export function ProductImage({ product, large = false }: { product: Product; large?: boolean }) {
   const src = product.images[0];
   if (src) {
-    // eslint-disable-next-line @next/next/no-img-element
-    return <img src={src} alt={product.name} loading="lazy" className="w-full aspect-[3/4] object-contain card-stage rounded-lg" />;
+    return (
+      <div className="relative">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={src} alt={product.name} loading="lazy" className="w-full aspect-[3/4] object-contain card-stage rounded-lg" />
+        {product.stockImage && <StockBadge />}
+      </div>
+    );
   }
   return (
     <div className={`w-full aspect-[3/4] rounded-lg border border-dashed border-border card-stage flex flex-col items-center justify-center text-muted ${large ? "text-base" : "text-xs"}`}>
       <span>Photo coming</span>
       <span className="font-mono">{product.sku}</span>
     </div>
+  );
+}
+
+export function StockBadge() {
+  return (
+    <span className="absolute bottom-2 left-2 rounded bg-black/70 text-white text-[10px] uppercase tracking-wide px-1.5 py-0.5">
+      Stock image
+    </span>
   );
 }
 

@@ -1,6 +1,6 @@
 import { createHmac } from "node:crypto";
 import { describe, expect, it, vi } from "vitest";
-import { afterpayInstalment, priceCart, shippingPrices, splitFee, stripeFeeShare } from "../checkout";
+import { afterpayInstalment, freeShippingOver, priceCart, shippingPrices, splitFee, stripeFeeShare } from "../checkout";
 
 vi.mock("server-only", () => ({}));
 const { toForm, verifyStripeSignature } = await import("../stripe");
@@ -20,6 +20,21 @@ describe("priceCart", () => {
     expect(c.lines).toHaveLength(1);
     expect(c.total).toBe(65);
     expect(c.gst).toBeCloseTo(5.91, 2);
+  });
+
+  it("gives free postage from $199 of items, still using the right tier", () => {
+    expect(priceCart([line("S001", 198.99)], prices, 199)).toMatchObject({ shipping: 16, freeShipping: false, total: 214.99 });
+    const free = priceCart([line("S001", 150), line("P001", 49)], prices, 199);
+    expect(free).toMatchObject({ subtotal: 199, shipping: 0, freeShipping: true, total: 199 });
+    expect(free.tier.id).toBe("signature");
+    expect(priceCart([line("S001", 500)], prices, 0)).toMatchObject({ shipping: 16, freeShipping: false });
+  });
+
+  it("reads the free-postage threshold from env", () => {
+    expect(freeShippingOver({})).toBe(199);
+    expect(freeShippingOver({ FREE_SHIPPING_OVER: "150" })).toBe(150);
+    expect(freeShippingOver({ FREE_SHIPPING_OVER: "0" })).toBe(0);
+    expect(freeShippingOver({ FREE_SHIPPING_OVER: "lots" })).toBe(199);
   });
 
   it("reads postage overrides from env and ignores junk", () => {
