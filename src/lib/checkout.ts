@@ -19,6 +19,30 @@ export function shippingPrices(env: Record<string, string | undefined> = process
 export const STRIPE_FEE_RATE = 0.017;
 export const STRIPE_FEE_FIXED = 0.3;
 
+/** Afterpay through Stripe (Australia): orders from $1 to $4,000, paid in 4 instalments. */
+export const AFTERPAY_MIN = 1;
+export const AFTERPAY_MAX = 4000;
+
+/** The instalment shown on a product page, or null when the price is outside Afterpay's range. */
+export function afterpayInstalment(price: number | null): number | null {
+  if (price === null || price < AFTERPAY_MIN || price > AFTERPAY_MAX) return null;
+  return Math.round((price / 4) * 100) / 100;
+}
+
+/**
+ * Splits the order's real Stripe fee across its items in proportion to price, so the Sheet's profit
+ * is right whatever the buyer paid with (card ~1.7%, Afterpay much more). Rounding goes to the last item.
+ */
+export function splitFee(fee: number, prices: number[]): number[] {
+  const total = prices.reduce((a, b) => a + b, 0);
+  if (!prices.length) return [];
+  if (total <= 0) return prices.map((_, i) => (i === prices.length - 1 ? cents(fee) : 0));
+  const shares = prices.map((p) => cents((fee * p) / total));
+  const diff = cents(fee - shares.reduce((a, b) => a + b, 0));
+  shares[shares.length - 1] = cents(shares[shares.length - 1] + diff);
+  return shares;
+}
+
 export type CartLine = { sku: string; name: string; price: number; image?: string };
 
 export type PricedCart = {

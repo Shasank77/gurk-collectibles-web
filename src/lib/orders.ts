@@ -1,6 +1,6 @@
 import "server-only";
 import { isPublic, sellsOnSite, toProduct } from "@/lib/catalogue";
-import { priceCart, stripeFeeShare, type CartLine, type PricedCart } from "@/lib/checkout";
+import { priceCart, splitFee, stripeFeeShare, type CartLine, type PricedCart } from "@/lib/checkout";
 import { loadInventory } from "@/lib/inventory/source";
 import { writeSheet } from "@/lib/inventory/write";
 import { stripe } from "@/lib/stripe";
@@ -89,16 +89,30 @@ type CompletedSession = {
   payment_status: string;
   metadata?: { skus?: string; prev?: string };
   line_items?: { data: { amount_total: number; price?: { product?: { metadata?: { sku?: string } } } }[] };
+  payment_intent?: { latest_charge?: { balance_transaction?: { fee: number } | string | null } | string | null } | string | null;
 };
+
+/** The order's actual Stripe fee in dollars, when Stripe has it ready (it varies by payment method). */
+function actualFee(s: CompletedSession): number | null {
+  const pi = s.payment_intent;
+  const charge = pi && typeof pi === "object" ? pi.latest_charge : null;
+  const bt = charge && typeof charge === "object" ? charge.balance_transaction : null;
+  return bt && typeof bt === "object" && Number.isFinite(bt.fee) ? bt.fee / 100 : null;
+}
 
 /** Webhook: paid -> mark each item Sold in the Sheet with its price and Stripe fee share. */
 export async function completeOrder(sessionId: string) {
-  const s = await stripe<CompletedSession>("GET", `checkout/sessions/${sessionId}`, { expand: ["line_items.data.price.product"] });
+  const s = await stripe<CompletedSession>("GET", `checkout/sessions/${sessionId}`, {
+    expand: ["line_items.data.price.product", "payment_intent.latest_charge.balance_transaction"],
+  });
   if (s.payment_status !== "paid") return;
   const lines = s.line_items?.data ?? [];
   const today = new Date().toLocaleDateString("en-CA", { timeZone: "Australia/Sydney" });
+  const fee = actualFee(s);
+  // Postage is part of the charge too, so its share of the fee lands on the items (the business pays it either way).
+  const shares = fee === null ? null : splitFee(fee, lines.map((l) => l.amount_total / 100));
   await Promise.all(
-    lines.map((l) => {
+    lines.map((l, i) => {
       const sku = l.price?.product?.metadata?.sku;
       if (!sku) return undefined;
       const price = l.amount_total / 100;
@@ -108,7 +122,7 @@ export async function completeOrder(sessionId: string) {
         status: "Sold",
         soldPrice: price,
         soldDate: today,
-        fees: stripeFeeShare(price, lines.length),
+        fees: shares ? shares[i] : stripeFeeShare(price, lines.length),
         appendNote: `Website order ${s.id}`,
       });
     }),
