@@ -52,6 +52,9 @@ Locally: `npm run cf:preview` runs the Worker build on http://localhost:8787.
 | `STRIPE_WEBHOOK_SECRET` | Signing secret (`whsec_…`) of the webhook below. Cloudflare secret |
 | `CHECKOUT_OPEN` | `true` shows the cart and checkout (needs `STRIPE_SECRET_KEY`). Add as a secret so it can be flipped without a deploy |
 | `EBAY_ONLY_CATEGORIES` | Categories shown but sold on eBay only (default `none`: everything sells on the site; e.g. `coins` to send coins to eBay) |
+| `POKEMONTCG_KEY` | Optional free pokemontcg.io key: raises the rate limit for Admin → Add card lookup |
+| `FX_USD_AUD`, `FX_EUR_AUD` | Rates the card lookup uses to turn TCGplayer (USD) / Cardmarket (EUR) prices into AUD (defaults 1.52 / 1.77) |
+| `PRICE_MARKUP` | Markup on the looked-up market price for the suggested list price (default `0.10`, rounded up to .99) |
 | `SHIP_LETTER`, `SHIP_TRACKED`, `SHIP_SIGNATURE` | Postage charged per tier, GST-inclusive AUD (defaults 3.50 / 11 / 16) |
 
 ## Checkout (Stripe)

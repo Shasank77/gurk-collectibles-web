@@ -5,6 +5,7 @@ import { addListing, type AddState } from "../actions";
 import { PhotoPicker, toPayload, type PickedPhoto } from "../PhotoPicker";
 import { ebayFee, ebayTakeHome } from "@/lib/inventory/fees";
 import { formatAUD } from "@/lib/money";
+import { CardLookup } from "./CardLookup";
 
 const input = "w-full rounded-lg border border-border bg-surface px-3 py-2.5 text-base";
 
@@ -13,6 +14,8 @@ export function AddForm() {
   const [photos, setPhotos] = useState<PickedPhoto[]>([]);
   const [busy, setBusy] = useState(false);
   const [price, setPrice] = useState("");
+  const [item, setItem] = useState("");
+  const [type, setType] = useState("Pokémon card");
   const [formKey, setFormKey] = useState(0);
   const priceNum = Number(price);
 
@@ -21,6 +24,8 @@ export function AddForm() {
     if (!state.ok) return;
     setPhotos([]);
     setPrice("");
+    setItem("");
+    setType("Pokémon card");
     setFormKey((k) => k + 1);
   }, [state]);
 
@@ -30,16 +35,24 @@ export function AddForm() {
         <p className={`rounded-lg border p-3 text-sm ${state.ok ? "border-border bg-surface" : "border-brand"}`}>{state.message}</p>
       )}
 
+      <CardLookup
+        onPick={(h) => {
+          setItem(h.item);
+          setType("Pokémon card");
+          if (h.suggested !== null) setPrice(h.suggested.toFixed(2));
+        }}
+      />
+
       <label className="block space-y-1">
         <span className="text-sm font-medium">Item</span>
-        <input name="item" required className={input} placeholder="Charizard ex (Obsidian Flames, Special Illustration Rare • 223/197)" />
+        <input name="item" required value={item} onChange={(e) => setItem(e.target.value)} className={input} placeholder="Charizard ex (Obsidian Flames, Special Illustration Rare • 223/197)" />
         <span className="text-xs text-muted">Name, then set, rarity • number in brackets, as in Collectr (rule L1).</span>
       </label>
 
       <div className="grid grid-cols-2 gap-3">
         <label className="block space-y-1">
           <span className="text-sm font-medium">Type</span>
-          <select name="type" className={input} defaultValue="Pokémon card">
+          <select name="type" className={input} value={type} onChange={(e) => setType(e.target.value)}>
             <option>Pokémon card</option>
             <option>Pokémon sealed</option>
             <option>Coin</option>
