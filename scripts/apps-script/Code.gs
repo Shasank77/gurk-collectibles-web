@@ -21,6 +21,10 @@
  *                    notes?, appendNote?, addPhotos?: [...], photos?: [ { url } | { name, mimeType, data } ] (final order, replaces all) }
  * POST ?token=...  { action: "duplicate", sku }  -> copies the row as another unit with SKU <sku>-2, -3, ... (In stock)
  *
+ * POST ?token=...  { action: "stockImages", limit? }  -> fills the "Stock image" column for English singles without
+ *                    one, from the free Pokémon TCG API (official card scans). Never touches the Photos column.
+ *                    Optional script property POKEMONTCG_KEY (free key from pokemontcg.io) raises the API's rate limit.
+ *
  * Status "Removed" hides an item from the website without deleting its row (the history stays).
  */
 var HEADER_ROW = 7; // SKU, Item, Type, ... (rows 1-5 are summary formulas)
@@ -61,6 +65,7 @@ function doPost(e) {
     if (body.action === 'add') return json_(add_(body));
     if (body.action === 'update') return json_(update_(body));
     if (body.action === 'duplicate') return json_(duplicate_(body));
+    if (body.action === 'stockImages') return json_(stockImages_(body));
     return json_({ error: 'Unknown action' });
   } catch (x) {
     return json_({ error: String(x && x.message || x) });
@@ -170,6 +175,95 @@ function duplicate_(b) {
   return { ok: true, sku: sku, row: row };
 }
 
+/* ---------- stock images (Pokémon TCG API) ---------- */
+
+var NOT_FOUND = 'none';
+
+/**
+ * "Baxcalibur (Paldea Evolved, Illustration Rare • 210/193)" -> { name: 'Baxcalibur', set: 'Paldea Evolved',
+ * number: '210', total: '193' }. Null for Japanese cards, sealed product and names without a number.
+ */
+function cardQuery_(item, type) {
+  var t = String(type || '').toLowerCase();
+  if (t.indexOf('card') < 0 || t.indexOf('sealed') >= 0) return null;
+  var s = String(item || '').trim();
+  if (/\(JP\)|japanese/i.test(s)) return null;
+  var m = s.match(/^(.*\S)\s*\(([^()]*)\)$/);
+  if (!m) return null;
+  var inner = m[2];
+  var bullet = inner.lastIndexOf('•');
+  if (bullet < 0) return null;
+  var head = inner.slice(0, bullet);
+  var comma = head.lastIndexOf(',');
+  var set = (comma >= 0 ? head.slice(0, comma) : '').trim();
+  var raw = inner.slice(bullet + 1).trim(); // "210/193", "XY133", "TG15/TG30", "053"
+  if (!raw) return null;
+  var parts = raw.split('/');
+  var number = parts[0].trim().replace(/^0+(?=\d)/, '');
+  var total = parts[1] ? parts[1].trim().replace(/^0+(?=\d)/, '') : '';
+  // Name without trailing notes in brackets: "Team Rocket's Zapdos (EB Games Exclusive)" -> "Team Rocket's Zapdos"
+  var name = m[1].replace(/\s*\([^()]*\)\s*$/g, '').replace(/\s*\([^()]*\)\s*$/g, '').replace(/\s+-\s+\d+$/, '').trim();
+  if (!name || !number) return null;
+  if (set === 'Miscellaneous Cards & Products') set = '';
+  return { name: name, set: set, number: number, total: total };
+}
+
+/** Picks the API result that matches: same set name, else same printed total, else the only result. */
+function pickCard_(q, cards) {
+  if (!cards || !cards.length) return null;
+  var norm = function (x) { return String(x || '').toLowerCase().replace(/[^a-z0-9]/g, ''); };
+  var bySet = cards.filter(function (c) { return q.set && norm(c.set && c.set.name) === norm(q.set); });
+  if (bySet.length) return bySet[0];
+  if (q.total && /^\d+$/.test(q.total)) {
+    var byTotal = cards.filter(function (c) { return c.set && String(c.set.printedTotal) === q.total; });
+    if (byTotal.length === 1) return byTotal[0];
+  }
+  return cards.length === 1 ? cards[0] : null;
+}
+
+function stockImages_(b) {
+  var sheet = inventory_();
+  var cols = columns_(sheet);
+  var cSku = colFor_(cols, 'sku'), cItem = colFor_(cols, 'item'), cType = colFor_(cols, 'type');
+  var cPhoto = colFor_(cols, 'photo'), cStock = colFor_(cols, 'stock image');
+  var last = sheet.getLastRow();
+  var n = last - FIRST_DATA_ROW + 1;
+  if (n < 1) return { ok: true, filled: 0, notFound: 0, remaining: 0 };
+  var width = sheet.getLastColumn();
+  var grid = sheet.getRange(FIRST_DATA_ROW, 1, n, width).getValues();
+  var limit = Math.min(Number(b.limit) || 25, 60);
+
+  var todo = [];
+  grid.forEach(function (r, i) {
+    if (!String(r[cSku - 1]).trim() || String(r[cPhoto - 1]).trim() || String(r[cStock - 1]).trim()) return;
+    var q = cardQuery_(r[cItem - 1], r[cType - 1]);
+    if (q) todo.push({ row: FIRST_DATA_ROW + i, q: q });
+  });
+  var batch = todo.slice(0, limit);
+  var key = String(PropertiesService.getScriptProperties().getProperty('POKEMONTCG_KEY') || '').trim();
+  var headers = key ? { 'X-Api-Key': key } : {};
+  var requests = batch.map(function (t) {
+    var q = 'name:"' + t.q.name.replace(/"/g, '') + '" number:' + t.q.number;
+    return {
+      url: 'https://api.pokemontcg.io/v2/cards?pageSize=20&select=id,name,number,set,images&q=' + encodeURIComponent(q),
+      headers: headers,
+      muteHttpExceptions: true,
+    };
+  });
+  var responses = requests.length ? UrlFetchApp.fetchAll(requests) : [];
+  var filled = 0, notFound = 0, failed = 0;
+  responses.forEach(function (res, i) {
+    var t = batch[i];
+    if (res.getResponseCode() !== 200) { failed++; return; } // rate limited or down: try again later
+    var data = JSON.parse(res.getContentText()).data || [];
+    var card = pickCard_(t.q, data);
+    var url = card && card.images ? card.images.large || card.images.small : '';
+    sheet.getRange(t.row, cStock).setValue(url || NOT_FOUND);
+    if (url) filled++; else notFound++;
+  });
+  return { ok: true, filled: filled, notFound: notFound, failed: failed, remaining: todo.length - filled - notFound };
+}
+
 /* ---------- helpers ---------- */
 
 function checkToken_(e) {
@@ -190,7 +284,7 @@ function columns_(sheet) {
   var headers = sheet.getRange(HEADER_ROW, 1, 1, lastCol).getValues()[0].map(function (h) {
     return String(h).trim().toLowerCase();
   });
-  [['photo', 'Photos'], ['description', 'Description']].forEach(function (pair) {
+  [['photo', 'Photos'], ['description', 'Description'], ['stock image', 'Stock image']].forEach(function (pair) {
     var has = headers.some(function (h) { return h.indexOf(pair[0]) === 0; });
     if (!has) {
       sheet.getRange(HEADER_ROW, headers.length + 1).setValue(pair[1]);

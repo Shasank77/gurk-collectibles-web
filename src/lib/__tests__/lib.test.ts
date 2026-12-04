@@ -4,7 +4,7 @@ import { requiredTier } from "../shipping";
 import { categoryOf, slugOf, getProductBySlug, getProducts, splitItemName, toProduct, isPublic, ebayLinkOf, type Product } from "../catalogue";
 import type { InventoryRow } from "../inventory/parse";
 
-const card: Product = { sku: "P001", name: "Charizard ex", set: "151", number: "199/165", type: "Pokémon card", condition: "Near Mint", language: "English", price: 100, images: [], description: "" };
+const card: Product = { sku: "P001", name: "Charizard ex", set: "151", number: "199/165", type: "Pokémon card", condition: "Near Mint", language: "English", price: 100, images: [], description: "", stockImage: false };
 
 describe("money", () => {
   it("takes 1/11 as GST", () => {
@@ -42,7 +42,7 @@ describe("catalogue", () => {
     expect(splitItemName("Machop Base Set 52/102 Shadowless")).toEqual({ name: "Machop Base Set 52/102 Shadowless", set: "", language: "English" });
   });
   it("only publishes safe fields from public rows", () => {
-    const row: InventoryRow = { sku: "X1", item: "Eevee (SV Promo, Promo • 173)", type: "Pokémon card", condition: "Near Mint • Holofoil", status: "Listed", cost: 5, marketValue: 30, listPrice: 29, compsChecked: "secret comps", listedDate: null, soldPrice: null, soldDate: null, fees: null, postage: null, notes: "secret note", photos: "https://img.example/a.jpg not-a-url", description: "Centred, sharp corners." };
+    const row: InventoryRow = { sku: "X1", item: "Eevee (SV Promo, Promo • 173)", type: "Pokémon card", condition: "Near Mint • Holofoil", status: "Listed", cost: 5, marketValue: 30, listPrice: 29, compsChecked: "secret comps", listedDate: null, soldPrice: null, soldDate: null, fees: null, postage: null, notes: "secret note", photos: "https://img.example/a.jpg not-a-url", description: "Centred, sharp corners.", stockImage: "https://images.example/stock.png" };
     expect(isPublic(row)).toBe(true);
     expect(isPublic({ ...row, status: "Sold" })).toBe(false);
     expect(isPublic({ ...row, status: "Keep (PC)" })).toBe(false);
@@ -51,6 +51,10 @@ describe("catalogue", () => {
     expect(p.description).toBe("Centred, sharp corners.");
     const six = Array.from({ length: 6 }, (_, i) => `https://img.example/${i}.jpg`).join(" ");
     expect(toProduct({ ...row, photos: six }).images).toHaveLength(5);
+    // Own photos always win over the stock scan; the stock scan is used (and flagged) only with no photos.
+    expect(p.stockImage).toBe(false);
+    expect(toProduct({ ...row, photos: "" })).toMatchObject({ images: ["https://images.example/stock.png"], stockImage: true });
+    expect(toProduct({ ...row, photos: "", stockImage: "none" })).toMatchObject({ images: [], stockImage: false });
     expect(JSON.stringify(p)).not.toMatch(/secret|"cost"|marketValue/);
     expect(p).toMatchObject({ price: 29, condition: "Near Mint, Holofoil", images: ["https://img.example/a.jpg"] });
     expect(ebayLinkOf(p)).toContain("_ssn=gurkcollectibles");
