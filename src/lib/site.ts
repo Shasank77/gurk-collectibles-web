@@ -12,6 +12,6 @@ export const site = {
   ebayOrders: "259+",
   /** When "true", search engines may index the site and the preview password is off. */
   live: process.env.SITE_LIVE === "true",
-  /** Checkout stays off until Phase 3; buy buttons go to eBay. */
-  checkoutOpen: false,
+  /** On-site checkout: needs CHECKOUT_OPEN="true" and a Stripe key. Otherwise buy buttons go to eBay. */
+  checkoutOpen: process.env.CHECKOUT_OPEN?.trim() === "true" && !!process.env.STRIPE_SECRET_KEY?.trim(),
 };

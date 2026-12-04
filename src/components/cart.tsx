@@ -1,0 +1,186 @@
+"use client";
+
+import Link from "next/link";
+import { useEffect, useState, useSyncExternalStore } from "react";
+
+const KEY = "gurk-cart";
+const EVENT = "gurk-cart-change";
+
+function read(): string[] {
+  try {
+    const v = JSON.parse(localStorage.getItem(KEY) ?? "[]");
+    return Array.isArray(v) ? v.filter((x) => typeof x === "string") : [];
+  } catch {
+    return [];
+  }
+}
+
+function write(skus: string[]) {
+  try {
+    localStorage.setItem(KEY, JSON.stringify([...new Set(skus)]));
+  } catch {
+    // storage blocked: the cart just won't persist
+  }
+  window.dispatchEvent(new Event(EVENT));
+}
+
+export const cart = {
+  read,
+  add: (sku: string) => write([...read(), sku]),
+  remove: (sku: string) => write(read().filter((s) => s !== sku)),
+  clear: () => write([]),
+};
+
+let snapshot = "[]";
+function subscribe(cb: () => void) {
+  const on = () => cb();
+  window.addEventListener(EVENT, on);
+  window.addEventListener("storage", on);
+  return () => {
+    window.removeEventListener(EVENT, on);
+    window.removeEventListener("storage", on);
+  };
+}
+function getSnapshot() {
+  const next = JSON.stringify(read());
+  if (next !== snapshot) snapshot = next;
+  return snapshot;
+}
+
+export function useCart(): string[] {
+  return JSON.parse(useSyncExternalStore(subscribe, getSnapshot, () => "[]"));
+}
+
+export function CartLink() {
+  const items = useCart();
+  return (
+    <Link href="/cart" className="hover:text-brand">
+      Cart{items.length ? ` (${items.length})` : ""}
+    </Link>
+  );
+}
+
+export function AddToCart({ sku }: { sku: string }) {
+  const items = useCart();
+  const inCart = items.includes(sku);
+  return inCart ? (
+    <Link href="/cart" className="rounded-full bg-brand text-brand-ink px-6 py-3 font-medium">
+      In your cart: check out
+    </Link>
+  ) : (
+    <button onClick={() => cart.add(sku)} className="rounded-full bg-brand text-brand-ink px-6 py-3 font-medium">
+      Add to cart
+    </button>
+  );
+}
+
+export function ClearCart() {
+  useEffect(() => cart.clear(), []);
+  return null;
+}
+
+type Quote = {
+  lines: { sku: string; name: string; price: number; image?: string }[];
+  subtotal: number;
+  tier: string;
+  shipping: number;
+  total: number;
+  gst: number;
+  unavailable: string[];
+  error?: string;
+};
+
+const aud = (n: number) => new Intl.NumberFormat("en-AU", { style: "currency", currency: "AUD" }).format(n);
+
+export function CartView({ testMode }: { testMode: boolean }) {
+  const items = useCart();
+  const [quote, setQuote] = useState<Quote | null>(null);
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+  const key = items.join(",");
+
+  useEffect(() => {
+    if (!key) return;
+    let live = true;
+    fetch(`/api/cart?skus=${encodeURIComponent(key)}`)
+      .then((r) => r.json() as Promise<Quote>)
+      .then((q) => {
+        if (!live) return;
+        if (q.error) setError(q.error);
+        else {
+          setQuote(q);
+          q.unavailable.forEach((s) => cart.remove(s));
+        }
+      })
+      .catch(() => live && setError("Couldn't load your cart."));
+    return () => {
+      live = false;
+    };
+  }, [key]);
+
+  async function checkout() {
+    setBusy(true);
+    setError("");
+    try {
+      const res = await fetch("/api/checkout", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ skus: items }) });
+      const out = (await res.json()) as { url?: string; error?: string; unavailable?: string[] };
+      if (out.url) {
+        window.location.href = out.url;
+        return;
+      }
+      out.unavailable?.forEach((s) => cart.remove(s));
+      setError(out.error ?? "Checkout couldn't start.");
+    } catch {
+      setError("Checkout couldn't start. Please try again.");
+    }
+    setBusy(false);
+  }
+
+  if (!items.length) {
+    return (
+      <p className="text-muted">
+        Your cart is empty. <Link href="/shop" className="text-brand underline">Browse the shop</Link>.
+      </p>
+    );
+  }
+  if (!quote) return <p className="text-muted">{error || "Checking stock and prices…"}</p>;
+
+  return (
+    <div className="space-y-4 max-w-xl">
+      {quote.unavailable.length > 0 && (
+        <p className="rounded-lg border border-brand p-3 text-sm">Sorry, {quote.unavailable.length} item(s) just sold and were removed.</p>
+      )}
+      <ul className="divide-y divide-border rounded-2xl glass">
+        {quote.lines.map((l) => (
+          <li key={l.sku} className="flex items-center gap-3 p-3">
+            {l.image ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={l.image} alt="" className="w-12 h-16 object-contain card-stage rounded" />
+            ) : (
+              <div className="w-12 h-16 rounded border border-dashed border-border" />
+            )}
+            <div className="flex-1 min-w-0">
+              <p className="font-medium">{l.name}</p>
+              <button onClick={() => cart.remove(l.sku)} className="text-xs text-muted underline">Remove</button>
+            </div>
+            <span className="tabular-nums">{aud(l.price)}</span>
+          </li>
+        ))}
+      </ul>
+      <dl className="grid grid-cols-[1fr_auto] gap-y-1 text-sm tabular-nums">
+        <dt>Items</dt><dd>{aud(quote.subtotal)}</dd>
+        <dt>Postage: {quote.tier}</dt><dd>{aud(quote.shipping)}</dd>
+        <dt className="font-semibold text-base">Total</dt><dd className="font-semibold text-base">{aud(quote.total)}</dd>
+        <dt className="text-muted">Includes GST of</dt><dd className="text-muted">{aud(quote.gst)}</dd>
+      </dl>
+      {error && <p className="text-sm text-brand">{error}</p>}
+      <button disabled={busy || !quote.lines.length} onClick={checkout} className="w-full rounded-full bg-brand text-brand-ink px-6 py-3 font-medium disabled:opacity-60">
+        {busy ? "Opening secure checkout…" : "Checkout"}
+      </button>
+      <p className="text-xs text-muted">
+        Secure payment by Stripe: card, Apple Pay or Google Pay. Items are held for you for 30 minutes during checkout.
+        {testMode && " TEST MODE: use card 4242 4242 4242 4242, any future date and any CVC. No real money moves."}
+      </p>
+    </div>
+  );
+}

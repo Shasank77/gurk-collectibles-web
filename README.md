@@ -45,7 +45,20 @@ Locally: `npm run cf:preview` runs the Worker build on http://localhost:8787.
 | `INVENTORY_SOURCE_URL`, `INVENTORY_TOKEN` | Apps Script feed of the Sheet (setup steps in `scripts/apps-script/Code.gs`). Unset = sample data |
 | `SITE_URL` | Public base URL for canonical links and the sitemap (default: the workers.dev address). Set to the domain once connected |
 | `GOOGLE_SITE_VERIFICATION`, `BING_SITE_VERIFICATION` | Meta-tag verification codes for Search Console and Bing Webmaster Tools |
-| `NEXT_PUBLIC_ABN` | Shown in the footer and About page |
+| `NEXT_PUBLIC_ABN` | Shown in the footer, About page and tax invoice |
+| `STRIPE_SECRET_KEY` | Stripe secret key (`sk_test_…` while testing). Add as a Cloudflare **secret**, never commit it |
+| `STRIPE_WEBHOOK_SECRET` | Signing secret (`whsec_…`) of the webhook below. Cloudflare secret |
+| `CHECKOUT_OPEN` | `true` shows the cart and checkout (needs `STRIPE_SECRET_KEY`). Add as a secret so it can be flipped without a deploy |
+| `SHIP_LETTER`, `SHIP_TRACKED`, `SHIP_SIGNATURE` | Postage charged per tier, GST-inclusive AUD (defaults 3.50 / 11 / 16) |
+
+## Checkout (Stripe)
+1. Stripe dashboard → Developers → Webhooks → Add endpoint: `https://<site>/api/stripe/webhook`, events
+   `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `checkout.session.expired`.
+2. Cloudflare → Worker → Settings → Variables and Secrets: add `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `CHECKOUT_OPEN=true`.
+3. Flow: the cart re-reads the Sheet, checkout marks items **Reserved** for 30 minutes, the webhook marks them
+   **Sold** (price, date, Stripe fee, order id in Notes) or puts them back when the session expires.
+   End the matching eBay listing the same day (rule C5). `/order/success` is the buyer's tax invoice.
+4. Test card: 4242 4242 4242 4242, any future date and CVC.
 
 ## Business rules baked in
 - Prices are GST-inclusive AUD; GST shown as price ÷ 11 (rule P2).

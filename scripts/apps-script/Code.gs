@@ -17,7 +17,7 @@
  *
  * GET  ?token=...                     -> { updatedAt, values }  (header row first)
  * POST ?token=...  { action: "add", item, type, condition, status, cost, listPrice, notes, photos: [{ name, mimeType, data(base64) }] }
- * POST ?token=...  { action: "update", sku, status?, listPrice?, soldPrice?, soldDate?, postage?, fees?, notes?, addPhotos?: [...] }
+ * POST ?token=...  { action: "update", sku, status?, listPrice?, soldPrice?, soldDate?, postage?, fees?, notes?, appendNote?, addPhotos?: [...] }
  */
 var HEADER_ROW = 7; // SKU, Item, Type, ... (rows 1-5 are summary formulas)
 var FIRST_DATA_ROW = 8;
@@ -104,6 +104,10 @@ function update_(b) {
   // Only for direct sales: overwrites the eBay fee formula on this row (as the Sheet header says).
   if ('fees' in b) set_(sheet, row, cols, 'selling fees', num_(b.fees));
   if ('notes' in b) set_(sheet, row, cols, 'notes', b.notes);
+  if (b.appendNote) {
+    var current = String(get_(sheet, row, cols, 'notes') || '');
+    set_(sheet, row, cols, 'notes', current ? current + '; ' + b.appendNote : b.appendNote);
+  }
   if (b.addPhotos && b.addPhotos.length) {
     var existing = String(get_(sheet, row, cols, 'photo') || '').split(/\s+/).filter(String);
     var added = savePhotos_(b.sku, b.addPhotos);

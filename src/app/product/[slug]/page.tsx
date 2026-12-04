@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { ProductImage } from "@/components/ProductCard";
+import { AddToCart } from "@/components/cart";
 import { categories, categoryOf, ebayLinkOf, getProductBySlug, productUrl, slugOf } from "@/lib/catalogue";
 import { formatAUD, gstIncluded } from "@/lib/money";
 import { requiredTier } from "@/lib/shipping";
@@ -89,14 +90,20 @@ export default async function ProductPage({ params }: Props) {
             )}
           </div>
           <div className="flex flex-wrap gap-3">
-            <a href={ebayLinkOf(p)} className="rounded-full bg-brand text-brand-ink px-6 py-3 font-medium" rel="nofollow">
-              Buy on eBay
-            </a>
+            {site.checkoutOpen && p.price !== null ? (
+              <AddToCart sku={p.sku} />
+            ) : (
+              <a href={ebayLinkOf(p)} className="rounded-full bg-brand text-brand-ink px-6 py-3 font-medium" rel="nofollow">
+                Buy on eBay
+              </a>
+            )}
             <Link href="/contact" className="rounded-full border border-border px-6 py-3 font-medium hover:border-brand">
               Ask a question
             </Link>
           </div>
-          <p className="text-sm text-muted">Checkout on this site opens soon. Until then, buy through our eBay store for full buyer protection.</p>
+          {!site.checkoutOpen && (
+            <p className="text-sm text-muted">Checkout on this site opens soon. Until then, buy through our eBay store for full buyer protection.</p>
+          )}
           <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-1 text-sm">
             {details.filter(([, v]) => v).map(([k, v]) => (
               <div key={k} className="contents"><dt className="text-muted">{k}</dt><dd>{v}</dd></div>
