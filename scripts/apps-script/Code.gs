@@ -17,11 +17,16 @@
  *
  * GET  ?token=...                     -> { updatedAt, values }  (header row first)
  * POST ?token=...  { action: "add", item, type, condition, status, cost, listPrice, notes, photos: [{ name, mimeType, data(base64) }] }
- * POST ?token=...  { action: "update", sku, status?, listPrice?, soldPrice?, soldDate?, postage?, fees?, notes?, appendNote?, addPhotos?: [...] }
+ * POST ?token=...  { action: "update", sku, item?, condition?, description?, status?, listPrice?, soldPrice?, soldDate?, postage?, fees?,
+ *                    notes?, appendNote?, addPhotos?: [...], photos?: [ { url } | { name, mimeType, data } ] (final order, replaces all) }
+ * POST ?token=...  { action: "duplicate", sku }  -> copies the row as another unit with SKU <sku>-2, -3, ... (In stock)
+ *
+ * Status "Removed" hides an item from the website without deleting its row (the history stays).
  */
 var HEADER_ROW = 7; // SKU, Item, Type, ... (rows 1-5 are summary formulas)
 var FIRST_DATA_ROW = 8;
 var PHOTO_FOLDER = 'Gurk Collectibles photos';
+var MAX_PHOTOS = 5;
 
 function doGet(e) {
   var err = checkToken_(e);
@@ -55,6 +60,7 @@ function doPost(e) {
   try {
     if (body.action === 'add') return json_(add_(body));
     if (body.action === 'update') return json_(update_(body));
+    if (body.action === 'duplicate') return json_(duplicate_(body));
     return json_({ error: 'Unknown action' });
   } catch (x) {
     return json_({ error: String(x && x.message || x) });
@@ -81,6 +87,7 @@ function add_(b) {
   set_(sheet, row, cols, 'list price', num_(b.listPrice));
   if (status === 'Listed') set_(sheet, row, cols, 'listed date', today);
   set_(sheet, row, cols, 'notes', b.notes || '');
+  if (b.description) set_(sheet, row, cols, 'description', b.description);
   set_(sheet, row, cols, 'photo', photos.join(' '));
   return { ok: true, sku: sku, row: row, photos: photos };
 }
@@ -92,6 +99,12 @@ function update_(b) {
   if (!row) throw new Error('SKU ' + b.sku + ' not found');
   var tz = Session.getScriptTimeZone();
   var today = Utilities.formatDate(new Date(), tz, 'yyyy-MM-dd');
+  if ('item' in b) {
+    if (!String(b.item || '').trim()) throw new Error('Item name cannot be empty');
+    set_(sheet, row, cols, 'item', String(b.item).trim());
+  }
+  if ('condition' in b) set_(sheet, row, cols, 'condition', b.condition || '');
+  if ('description' in b) set_(sheet, row, cols, 'description', b.description || '');
   if (b.status) {
     set_(sheet, row, cols, 'status', b.status);
     if (b.status === 'Listed' && !get_(sheet, row, cols, 'listed date')) set_(sheet, row, cols, 'listed date', today);
@@ -108,12 +121,53 @@ function update_(b) {
     var current = String(get_(sheet, row, cols, 'notes') || '');
     set_(sheet, row, cols, 'notes', current ? current + '; ' + b.appendNote : b.appendNote);
   }
-  if (b.addPhotos && b.addPhotos.length) {
+  if (b.photos) {
+    // Final list in order: keep { url } entries, save { data } entries to Drive.
+    var urls = b.photos.slice(0, MAX_PHOTOS).map(function (p) {
+      if (p && p.url) return String(p.url);
+      return savePhotos_(b.sku, [p])[0];
+    }).filter(String);
+    set_(sheet, row, cols, 'photo', urls.join(' '));
+    return { ok: true, sku: b.sku, row: row, photos: urls };
+  } else if (b.addPhotos && b.addPhotos.length) {
     var existing = String(get_(sheet, row, cols, 'photo') || '').split(/\s+/).filter(String);
     var added = savePhotos_(b.sku, b.addPhotos);
-    set_(sheet, row, cols, 'photo', existing.concat(added).join(' '));
+    set_(sheet, row, cols, 'photo', existing.concat(added).slice(0, MAX_PHOTOS).join(' '));
   }
   return { ok: true, sku: b.sku, row: row };
+}
+
+/** Another unit of the same item: copies the row to the first empty row as <base>-N, In stock, unsold. */
+function duplicate_(b) {
+  var sheet = inventory_();
+  var cols = columns_(sheet);
+  var src = findSku_(sheet, b.sku);
+  if (!src) throw new Error('SKU ' + b.sku + ' not found');
+  var base = String(b.sku).trim().toUpperCase().replace(/-\d+$/, '');
+  var last = Math.max(sheet.getLastRow(), FIRST_DATA_ROW);
+  var skus = sheet.getRange(FIRST_DATA_ROW, 1, last - FIRST_DATA_ROW + 1, 1).getValues();
+  var max = 1;
+  skus.forEach(function (r) {
+    var m = String(r[0]).trim().toUpperCase().match(new RegExp('^' + base + '-(\\d+)$'));
+    if (m) max = Math.max(max, Number(m[1]));
+  });
+  var sku = base + '-' + (max + 1);
+
+  var row = firstEmptyRow_(sheet);
+  var width = sheet.getLastColumn();
+  // Keep the destination row's own fee/profit formulas (the source may hold a typed fee from a direct sale).
+  var keep = ['selling fees', 'profit'].map(function (p) {
+    var c = colFor_(cols, p);
+    return c ? { c: c, f: sheet.getRange(row, c).getFormula() } : null;
+  }).filter(Boolean);
+  sheet.getRange(src, 1, 1, width).copyTo(sheet.getRange(row, 1, 1, width));
+  keep.forEach(function (k) { if (k.f) sheet.getRange(row, k.c).setFormula(k.f); });
+
+  set_(sheet, row, cols, 'sku', sku);
+  set_(sheet, row, cols, 'status', 'In stock');
+  ['listed date', 'sold price', 'sold date', 'postage'].forEach(function (p) { set_(sheet, row, cols, p, ''); });
+  set_(sheet, row, cols, 'notes', 'Another unit of ' + String(b.sku).trim().toUpperCase());
+  return { ok: true, sku: sku, row: row };
 }
 
 /* ---------- helpers ---------- */
@@ -130,17 +184,19 @@ function inventory_() {
   return SpreadsheetApp.getActiveSpreadsheet().getSheetByName('Inventory');
 }
 
-/** Header prefix (lowercase) -> 1-based column. Adds a "Photos" column if there isn't one. */
+/** Header prefix (lowercase) -> 1-based column. Adds "Photos" and "Description" columns if missing. */
 function columns_(sheet) {
   var lastCol = sheet.getLastColumn();
   var headers = sheet.getRange(HEADER_ROW, 1, 1, lastCol).getValues()[0].map(function (h) {
     return String(h).trim().toLowerCase();
   });
-  var hasPhotos = headers.some(function (h) { return h.indexOf('photo') === 0; });
-  if (!hasPhotos) {
-    sheet.getRange(HEADER_ROW, lastCol + 1).setValue('Photos');
-    headers.push('photos');
-  }
+  [['photo', 'Photos'], ['description', 'Description']].forEach(function (pair) {
+    var has = headers.some(function (h) { return h.indexOf(pair[0]) === 0; });
+    if (!has) {
+      sheet.getRange(HEADER_ROW, headers.length + 1).setValue(pair[1]);
+      headers.push(pair[1].toLowerCase());
+    }
+  });
   return headers;
 }
 
@@ -204,8 +260,9 @@ function savePhotos_(sku, photos) {
   if (!photos.length) return [];
   var folders = DriveApp.getFoldersByName(PHOTO_FOLDER);
   var folder = folders.hasNext() ? folders.next() : DriveApp.createFolder(PHOTO_FOLDER);
-  return photos.slice(0, 8).map(function (p, i) {
-    var blob = Utilities.newBlob(Utilities.base64Decode(p.data), p.mimeType || 'image/jpeg', sku + '-' + (i + 1) + '-' + (p.name || 'photo.jpg'));
+  var stamp = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyyMMdd-HHmmss');
+  return photos.slice(0, MAX_PHOTOS).map(function (p, i) {
+    var blob = Utilities.newBlob(Utilities.base64Decode(p.data), p.mimeType || 'image/jpeg', sku + '-' + stamp + '-' + (i + 1) + '-' + (p.name || 'photo.jpg'));
     var file = folder.createFile(blob);
     file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
     return 'https://lh3.googleusercontent.com/d/' + file.getId();

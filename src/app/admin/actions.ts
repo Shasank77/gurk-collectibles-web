@@ -2,12 +2,23 @@
 
 import { redirect } from "next/navigation";
 import { clearCatalogueCache } from "@/lib/catalogue";
-import { writeSheet, type PhotoUpload, type UpdateListing } from "@/lib/inventory/write";
+import { MAX_PHOTOS, writeSheet, type PhotoEntry, type PhotoUpload, type UpdateListing } from "@/lib/inventory/write";
 
 export type AddState = { ok: boolean; message: string; sku?: string };
 
 const TYPES = ["Pokémon card", "Pokémon sealed", "Coin", "Lot"];
-const MAX_PHOTOS = 8;
+
+/** Photos from the picker, in order. Uploads must be JPEG/PNG/WebP; kept ones must be https URLs. */
+function photosFrom(form: FormData): PhotoEntry[] {
+  const raw = JSON.parse(String(form.get("photos") || "[]")) as PhotoEntry[];
+  return raw
+    .filter((p) =>
+      "url" in p
+        ? typeof p.url === "string" && /^https:\/\//.test(p.url)
+        : /^image\/(jpeg|png|webp)$/.test(p.mimeType) && typeof p.data === "string",
+    )
+    .slice(0, MAX_PHOTOS);
+}
 
 function money(v: FormDataEntryValue | null): number | null {
   const s = String(v ?? "").replace(/[$,\s]/g, "");
@@ -26,9 +37,7 @@ export async function addListing(_prev: AddState, form: FormData): Promise<AddSt
 
   let photos: PhotoUpload[] = [];
   try {
-    photos = (JSON.parse(String(form.get("photos") || "[]")) as PhotoUpload[])
-      .filter((p) => /^image\/(jpeg|png|webp)$/.test(p.mimeType) && typeof p.data === "string")
-      .slice(0, MAX_PHOTOS);
+    photos = photosFrom(form).filter((p): p is PhotoUpload => !("url" in p));
   } catch {
     return { ok: false, message: "Couldn't read the photos. Try adding them again." };
   }
@@ -43,12 +52,43 @@ export async function addListing(_prev: AddState, form: FormData): Promise<AddSt
       cost: money(form.get("cost")),
       listPrice: money(form.get("listPrice")),
       notes: String(form.get("notes") ?? "").trim(),
+      description: String(form.get("description") ?? "").trim(),
       photos,
     });
     clearCatalogueCache();
     return { ok: true, message: `Added ${res.sku}${photos.length ? ` with ${photos.length} photo(s)` : ""}.`, sku: res.sku };
   } catch (e) {
     return { ok: false, message: (e as Error).message };
+  }
+}
+
+export type EditState = { ok: boolean; message: string; photos?: string[] };
+
+/** Edit an item's name, condition, public description and photos (add, remove, reorder). */
+export async function editListing(_prev: EditState, form: FormData): Promise<EditState> {
+  const sku = String(form.get("sku") ?? "").trim();
+  const item = String(form.get("item") ?? "").trim();
+  if (!sku) return { ok: false, message: "Missing SKU." };
+  if (!item) return { ok: false, message: "The item name can't be empty." };
+  let photos: PhotoEntry[];
+  try {
+    photos = photosFrom(form);
+  } catch {
+    return { ok: false, message: "Couldn't read the photos. Try adding them again." };
+  }
+  try {
+    const res = await writeSheet({
+      action: "update",
+      sku,
+      item,
+      condition: String(form.get("condition") ?? "").trim(),
+      description: String(form.get("description") ?? "").trim(),
+      photos,
+    });
+    clearCatalogueCache();
+    return { ok: true, message: `${sku} saved.`, photos: res.photos };
+  } catch (e) {
+    return { ok: false, message: `${sku}: ${(e as Error).message}` };
   }
 }
 
@@ -73,6 +113,19 @@ export async function updateListing(form: FormData) {
     if (lp !== null) body.listPrice = lp;
   } else if (op === "instock") body.status = "In stock";
   else if (op === "keep") body.status = "Keep (PC)";
+  else if (op === "remove") body.status = "Removed";
+  else if (op === "restore") body.status = "In stock";
+  else if (op === "duplicate") {
+    let msg: string;
+    try {
+      const res = await writeSheet({ action: "duplicate", sku });
+      clearCatalogueCache();
+      msg = `Added another unit of ${sku} as ${res.sku}`;
+    } catch (e) {
+      msg = `${sku}: ${(e as Error).message}`;
+    }
+    redirect(`${back}${back.includes("?") ? "&" : "?"}msg=${encodeURIComponent(msg)}`);
+  }
   else if (op === "sold") {
     const soldPrice = money(form.get("soldPrice"));
     if (soldPrice === null) redirect(`${back}${back.includes("?") ? "&" : "?"}msg=${encodeURIComponent(`${sku}: add the sold price`)}`);

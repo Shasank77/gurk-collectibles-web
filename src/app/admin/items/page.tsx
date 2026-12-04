@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { updateListing } from "../actions";
-import { isSold } from "@/lib/inventory/metrics";
+import { EditForm } from "./EditForm";
+import { isRemoved, isSold } from "@/lib/inventory/metrics";
 import { loadInventory } from "@/lib/inventory/source";
 import { formatAUD } from "@/lib/money";
 
@@ -12,12 +13,16 @@ type Props = { searchParams: Promise<{ q?: string; show?: string; msg?: string }
 const input = "rounded-lg border border-border bg-background px-3 py-2 text-base w-28";
 const btn = "rounded-full border border-border px-4 py-2 text-sm hover:border-brand";
 
+const photoList = (s: string) => s.split(/[\s,]+/).filter((u) => /^https:\/\//.test(u));
+
 export default async function Items({ searchParams }: Props) {
   const { q = "", show = "open", msg } = await searchParams;
   const inv = await loadInventory();
   const needle = q.trim().toLowerCase();
   const rows = inv.rows
-    .filter((r) => (show === "sold" ? isSold(r) : show === "all" ? true : !isSold(r)))
+    .filter((r) =>
+      show === "sold" ? isSold(r) : show === "removed" ? isRemoved(r) : show === "all" ? true : !isSold(r) && !isRemoved(r),
+    )
     .filter((r) => !needle || `${r.sku} ${r.item} ${r.type}`.toLowerCase().includes(needle))
     .sort((a, b) => (b.listPrice ?? b.marketValue ?? 0) - (a.listPrice ?? a.marketValue ?? 0))
     .slice(0, 100);
@@ -34,6 +39,7 @@ export default async function Items({ searchParams }: Props) {
         <select name="show" defaultValue={show} className="rounded-lg border border-border bg-surface px-3 py-2">
           <option value="open">Not sold</option>
           <option value="sold">Sold</option>
+          <option value="removed">Removed</option>
           <option value="all">All</option>
         </select>
         <button className={btn}>Search</button>
@@ -49,7 +55,7 @@ export default async function Items({ searchParams }: Props) {
                   <span className="block font-medium">{r.item}</span>
                   <span className="block text-xs text-muted">
                     {r.sku} · {r.status} · {r.condition}
-                    {r.photos ? " · has photos" : ""}
+                    {r.photos ? ` · ${photoList(r.photos).length} photo(s)` : " · no photos"}
                   </span>
                 </span>
                 <span className="text-sm tabular-nums text-right whitespace-nowrap">
@@ -68,8 +74,27 @@ export default async function Items({ searchParams }: Props) {
                   <button name="op" value="price" className={btn}>Save price</button>
                   {r.status !== "Listed" && <button name="op" value="listed" className={btn}>Mark Listed</button>}
                   {r.status !== "In stock" && !isSold(r) && <button name="op" value="instock" className={btn}>Back to In stock</button>}
-                  {!/keep/i.test(r.status) && !isSold(r) && <button name="op" value="keep" className={btn}>Keep (PC)</button>}
+                  {!/keep/i.test(r.status) && !isSold(r) && !isRemoved(r) && <button name="op" value="keep" className={btn}>Keep (PC)</button>}
                 </form>
+                <form action={updateListing} className="flex flex-wrap items-center gap-2">
+                  <input type="hidden" name="sku" value={r.sku} />
+                  <input type="hidden" name="back" value={back} />
+                  <button name="op" value="duplicate" className={btn}>+ Add another unit</button>
+                  {isRemoved(r) ? (
+                    <button name="op" value="restore" className={btn}>Put back on the site</button>
+                  ) : (
+                    !isSold(r) && <button name="op" value="remove" className={btn}>Remove from site</button>
+                  )}
+                  <span className="text-xs text-muted">
+                    {isRemoved(r) ? "Hidden from the website. The row stays in the Sheet." : "Another unit copies this item as a new In stock row."}
+                  </span>
+                </form>
+                <details className="rounded-lg border border-border p-3">
+                  <summary className="cursor-pointer text-sm font-medium">Edit name, description and photos</summary>
+                  <div className="pt-3">
+                    <EditForm sku={r.sku} item={r.item} condition={r.condition} description={r.description} photos={photoList(r.photos)} />
+                  </div>
+                </details>
                 {!isSold(r) && (
                   <form action={updateListing} className="flex flex-wrap items-end gap-2">
                     <input type="hidden" name="sku" value={r.sku} />

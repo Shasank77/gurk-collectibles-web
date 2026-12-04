@@ -41,3 +41,17 @@ describe("writeSheet", () => {
     await expect(writeSheet({ action: "update", sku: "X9" })).rejects.toThrow(/New version/);
   });
 });
+
+describe("writeSheet edit and duplicate", () => {
+  it("sends photo order and the duplicate action as given", async () => {
+    vi.stubEnv("INVENTORY_SOURCE_URL", "https://script.example/exec");
+    vi.stubEnv("INVENTORY_TOKEN", "t");
+    let fetch = stubFetch(JSON.stringify({ ok: true, sku: "P1", photos: ["https://x/2", "https://x/1"] }));
+    const photos = [{ url: "https://x/2" }, { name: "a.jpg", mimeType: "image/jpeg", data: "AAA" }];
+    const out = await writeSheet({ action: "update", sku: "P1", item: "Eevee", description: "Sharp", photos });
+    expect(out.photos).toEqual(["https://x/2", "https://x/1"]);
+    expect(JSON.parse(String((fetch.mock.calls[0] as unknown as [string, RequestInit])[1].body)).photos).toEqual(photos);
+    fetch = stubFetch(JSON.stringify({ ok: true, sku: "S033-7" }));
+    expect((await writeSheet({ action: "duplicate", sku: "S033" })).sku).toBe("S033-7");
+  });
+});
