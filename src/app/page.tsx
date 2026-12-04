@@ -6,7 +6,7 @@ import { categories, getProducts, slugOf } from "@/lib/catalogue";
 import { site } from "@/lib/site";
 
 const reasons = [
-  ["Real photos", "The exact card you'll get, front and back. Label close-ups on slabs."],
+  ["Honest pictures", "Real photos of graded and higher-value items, label close-ups on slabs. Other cards show the official image, clearly labelled."],
   ["Fair prices", "Priced from recent sold prices, not hype."],
   ["Packed properly", "Penny sleeve and top loader on every card. Tracked and insured on bigger orders."],
   ["A real person", "Run from Grafton NSW. Messages answered by the owner."],
@@ -32,7 +32,7 @@ export default async function Home() {
             Pokémon cards, <span className="holo-text">slabs and sealed</span>, from an Aussie collector.
           </h1>
           <p className="mt-5 text-lg text-muted max-w-xl">
-            Real photos, fair prices and proper packing. Shipped Australia-wide from Grafton NSW within 2 business days.
+            Fair prices, honest condition notes and proper packing. Shipped Australia-wide from Grafton NSW within 2 business days.
           </p>
           <div className="mt-8 flex flex-wrap gap-3">
             <Link href="/shop/singles" className="rounded-full bg-brand text-brand-ink px-6 py-3 font-medium shadow-lg shadow-fuchsia-500/20">Shop singles</Link>

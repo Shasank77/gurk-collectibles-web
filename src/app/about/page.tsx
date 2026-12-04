@@ -14,7 +14,7 @@ export default function About() {
       </p>
       <p>
         We sell Pokémon singles, graded cards and sealed product, and buy collections from collectors who are moving on.
-        Every item is photographed in hand, priced from recent sales, and packed like it&apos;s going into our own binder.
+        Every item is checked in hand, priced from recent sales, and packed like it&apos;s going into our own binder.
       </p>
       <p>
         Gurk Collectibles is a registered Australian business{site.abn ? ` (ABN ${site.abn})` : ""}. All prices are in

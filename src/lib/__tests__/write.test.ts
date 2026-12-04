@@ -25,7 +25,7 @@ describe("writeSheet", () => {
     vi.stubEnv("INVENTORY_TOKEN", " abc+1 ");
     const fetch = stubFetch(JSON.stringify({ ok: true, sku: "P201", photos: ["https://x/1"] }));
     const out = await writeSheet({ action: "add", item: "Eevee", type: "Pokémon card", condition: "NM", status: "In stock", photos: [] });
-    expect(out).toEqual({ sku: "P201", photos: ["https://x/1"] });
+    expect(out).toMatchObject({ sku: "P201", photos: ["https://x/1"] });
     const [url, init] = fetch.mock.calls[0] as unknown as [string, RequestInit];
     expect(url).toBe("https://script.example/exec?token=abc%2B1");
     expect(init.method).toBe("POST");

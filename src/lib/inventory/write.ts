@@ -45,10 +45,17 @@ export type UpdateListing = {
 /** Copies a row as another unit of the same item: new SKU <base>-N, In stock. */
 export type DuplicateListing = { action: "duplicate"; sku: string };
 
-type Result = { ok?: boolean; sku?: string; error?: string; photos?: string[] };
+/** Fills the Sheet's "Stock image" column for up to `limit` English singles that have no photos. */
+export type StockImagesRequest = { action: "stockImages"; limit?: number };
+
+export type StockImagesResult = { filled: number; notFound: number; failed: number; remaining: number };
+
+type Result = { ok?: boolean; sku?: string; error?: string; photos?: string[] } & Partial<StockImagesResult>;
 
 /** Sends a change to the Inventory Sheet through the Apps Script web app (doPost). */
-export async function writeSheet(body: AddListing | UpdateListing | DuplicateListing): Promise<{ sku: string; photos?: string[] }> {
+export async function writeSheet(
+  body: AddListing | UpdateListing | DuplicateListing | StockImagesRequest,
+): Promise<{ sku: string; photos?: string[] } & Partial<StockImagesResult>> {
   const url = process.env.INVENTORY_SOURCE_URL?.trim();
   const token = process.env.INVENTORY_TOKEN?.trim();
   if (!url || !token) throw new Error("The Sheet isn't connected (INVENTORY_SOURCE_URL / INVENTORY_TOKEN missing).");
@@ -73,5 +80,5 @@ export async function writeSheet(body: AddListing | UpdateListing | DuplicateLis
     );
   }
   if (out.error) throw new Error(out.error);
-  return { sku: out.sku ?? ("sku" in body ? body.sku : ""), photos: out.photos };
+  return { ...out, sku: out.sku ?? ("sku" in body ? body.sku : ""), photos: out.photos };
 }
