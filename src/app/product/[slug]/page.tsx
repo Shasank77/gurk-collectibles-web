@@ -9,6 +9,7 @@ import { afterpayInstalment, freeShippingOver, shippingPrices } from "@/lib/chec
 import { formatAUD, gstIncluded } from "@/lib/money";
 import { requiredTier } from "@/lib/shipping";
 import { site } from "@/lib/site";
+import { sized } from "@/lib/images";
 
 type Props = { params: Promise<{ slug: string }> };
 
@@ -31,9 +32,9 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       description,
       url: productUrl(p),
       type: "website",
-      images: p.images.length ? [{ url: p.images[0], alt: altOf(p, "front") }] : [{ url: "/og.jpg", width: 1200, height: 630 }],
+      images: p.images.length ? [{ url: sized(p.images[0], 1200, true), alt: altOf(p, "front") }] : [{ url: "/og.jpg", width: 1200, height: 630 }],
     },
-    twitter: { card: "summary_large_image", title, description, images: p.images.length ? [p.images[0]] : ["/og.jpg"] },
+    twitter: { card: "summary_large_image", title, description, images: p.images.length ? [sized(p.images[0], 1200, true)] : ["/og.jpg"] },
     // Price tags that Facebook, Messenger and Pinterest show on shared product links.
     ...(p.price !== null && {
       other: { "product:price:amount": p.price.toFixed(2), "product:price:currency": "AUD", "og:availability": "instock" },
@@ -58,7 +59,7 @@ export default async function ProductPage({ params }: Props) {
     sku: p.sku,
     mpn: p.number || undefined,
     category: cat.name,
-    image: p.images.length ? p.images : undefined,
+    image: p.images.length ? p.images.map((u) => sized(u, 1200, true)) : undefined,
     description: p.description || [p.set, p.rarity, p.condition, categoryOf(p) === "coins" ? null : p.language].filter(Boolean).join(", "),
     brand: categoryOf(p) === "coins" ? undefined : { "@type": "Brand", name: "Pokémon" },
     ...(p.price !== null && {

@@ -5,6 +5,7 @@ import { loadInventory } from "@/lib/inventory/source";
 import { writeSheet } from "@/lib/inventory/write";
 import { stripe } from "@/lib/stripe";
 import { site } from "@/lib/site";
+import { sized } from "@/lib/images";
 
 const MAX_ITEMS = 20;
 
@@ -22,7 +23,7 @@ export async function quoteCart(skus: string[]): Promise<PricedCart & { unavaila
       unavailable.push(sku);
       continue;
     }
-    lines.push({ sku: row.sku, name: [p.name, p.number].filter(Boolean).join(" "), price: row.listPrice, image: p.images[0] });
+    lines.push({ sku: row.sku, name: [p.name, p.number].filter(Boolean).join(" "), price: row.listPrice, image: p.images[0] && sized(p.images[0], 400, true) });
     prev[row.sku] = row.status;
   }
   return { ...priceCart(lines), unavailable, prev };

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { altOf, type Product, slugOf, titleOf } from "@/lib/catalogue";
 import { formatAUD } from "@/lib/money";
+import { sized } from "@/lib/images";
 
 export function ProductImage({ product, large = false, eager = false }: { product: Product; large?: boolean; eager?: boolean }) {
   const src = product.images[0];
@@ -9,7 +10,7 @@ export function ProductImage({ product, large = false, eager = false }: { produc
       <div className="relative">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
-          src={src}
+          src={sized(src, large ? 800 : 400)}
           alt={altOf(product, product.stockImage ? "official card image" : "front")}
           width={large ? 600 : 300}
           height={large ? 800 : 400}

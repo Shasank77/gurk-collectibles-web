@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { sized } from "@/lib/images";
 
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
@@ -14,10 +15,10 @@ export function Gallery({ images, labels, alt }: { images: string[]; labels: str
   const label = labels[active] ?? `photo ${active + 1}`;
   return (
     <div className="space-y-3">
-      <a href={main} target="_blank" rel="noreferrer" className="block" aria-label={`Open the ${label} photo full size`}>
+      <a href={sized(main, 1600)} target="_blank" rel="noreferrer" className="block" aria-label={`Open the ${label} photo full size`}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
-          src={main}
+          src={sized(main, 1200)}
           alt={`${alt}, ${label}`}
           width={600}
           height={800}
@@ -39,7 +40,7 @@ export function Gallery({ images, labels, alt }: { images: string[]; labels: str
               className={`rounded-lg border p-0.5 text-[10px] leading-tight text-muted ${i === active ? "border-brand text-foreground" : "border-border"}`}
             >
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={src} alt="" width={120} height={120} loading="lazy" decoding="async" className="aspect-square w-full object-contain card-stage rounded" />
+              <img src={sized(src, 200)} alt="" width={120} height={120} loading="lazy" decoding="async" className="aspect-square w-full object-contain card-stage rounded" />
               <span className="block truncate py-0.5">{cap(labels[i] ?? `Photo ${i + 1}`)}</span>
             </button>
           ))}
