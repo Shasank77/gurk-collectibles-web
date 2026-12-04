@@ -3,7 +3,7 @@ import { browseHref, filterProducts, paginate, parseBrowse } from "../browse";
 import type { Product } from "../catalogue";
 
 const p = (sku: string, name: string, price: number | null, set = ""): Product => ({
-  sku, name, set, type: "Pokémon card", condition: "Near Mint", language: "English", price, images: [], description: "",
+  sku, name, set, type: "Pokémon card", condition: "Near Mint", language: "English", price, images: [], stockImage: false, description: "",
 });
 const all = [p("P1", "Charizard ex", 120, "Obsidian Flames"), p("P2", "Pokémon Eevee", 15, "151"), p("P3", "Mew", null), p("P4", "Charmander", 45, "151")];
 
