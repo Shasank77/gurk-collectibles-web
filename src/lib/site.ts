@@ -21,6 +21,10 @@ export const site = {
   get afterpay() {
     return process.env.AFTERPAY?.trim() === "true";
   },
+  /** Promo code box on Stripe Checkout (codes are made in the Stripe Dashboard). PROMO_CODES="false" hides it. */
+  get promoCodes() {
+    return process.env.PROMO_CODES?.trim() !== "false";
+  },
   get checkoutOpen() {
     return process.env.CHECKOUT_OPEN?.trim() === "true" && !!process.env.STRIPE_SECRET_KEY?.trim();
   },

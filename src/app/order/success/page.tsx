@@ -18,7 +18,8 @@ type Session = {
   collected_information?: { shipping_details?: { name?: string; address?: Record<string, string | null> } };
   shipping_details?: { name?: string; address?: Record<string, string | null> };
   shipping_cost?: { amount_total: number };
-  line_items?: { data: { description: string; amount_total: number }[] };
+  line_items?: { data: { description: string; amount_total: number; amount_subtotal?: number }[] };
+  total_details?: { amount_discount?: number };
 };
 
 export default async function Success({ searchParams }: Props) {
@@ -72,9 +73,15 @@ export default async function Success({ searchParams }: Props) {
             {s.line_items?.data.map((l, i) => (
               <tr key={i} className="border-t border-border">
                 <td className="py-2">{l.description}</td>
-                <td className="py-2 text-right">{formatAUD(l.amount_total / 100)}</td>
+                <td className="py-2 text-right">{formatAUD((l.amount_subtotal ?? l.amount_total) / 100)}</td>
               </tr>
             ))}
+            {!!s.total_details?.amount_discount && (
+              <tr className="border-t border-border">
+                <td className="py-2">Discount (promo code)</td>
+                <td className="py-2 text-right">−{formatAUD(s.total_details.amount_discount / 100)}</td>
+              </tr>
+            )}
             {s.shipping_cost && (
               <tr className="border-t border-border">
                 <td className="py-2">Postage</td>
