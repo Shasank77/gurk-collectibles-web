@@ -1,0 +1,71 @@
+import Link from "next/link";
+import { ProductGrid } from "@/components/ProductCard";
+import { browseHref, filterProducts, paginate, priceBands, type Browse } from "@/lib/browse";
+import type { Product } from "@/lib/catalogue";
+
+const chip = "rounded-full border px-3 py-1.5 text-sm whitespace-nowrap";
+
+/** Search box, sort, gift price bands, results and pages. Works without JavaScript (a plain GET form). */
+export function ShopBrowser({ base, products, browse }: { base: string; products: Product[]; browse: Browse }) {
+  const found = filterProducts(products, browse);
+  const { items, page, pages } = paginate(found, browse.page);
+  const filtered = !!browse.q || browse.min !== null || browse.max !== null;
+
+  return (
+    <div className="space-y-4">
+      <form action={base} className="flex flex-wrap gap-2" role="search">
+        <input
+          name="q"
+          type="search"
+          defaultValue={browse.q}
+          placeholder="Search: Charizard, 151, PSA…"
+          aria-label="Search the shop"
+          className="flex-1 min-w-48 rounded-full border border-border bg-surface px-4 py-2 text-base"
+        />
+        <select name="sort" defaultValue={browse.sort} aria-label="Sort" className="rounded-full border border-border bg-surface px-3 py-2 text-sm">
+          <option value="price-desc">Price: high to low</option>
+          <option value="price-asc">Price: low to high</option>
+          <option value="name">Name A to Z</option>
+        </select>
+        {browse.min !== null && <input type="hidden" name="min" value={browse.min} />}
+        {browse.max !== null && <input type="hidden" name="max" value={browse.max} />}
+        <button className="rounded-full bg-brand text-brand-ink px-5 py-2 text-sm font-medium">Search</button>
+      </form>
+
+      <div className="-mx-4 px-4 flex gap-2 overflow-x-auto [scrollbar-width:none]">
+        {priceBands.map((band) => {
+          const active = browse.min === band.min && browse.max === band.max;
+          return (
+            <Link
+              key={band.label}
+              href={browseHref(base, { ...browse, min: active ? null : band.min, max: active ? null : band.max, page: 1 })}
+              className={`${chip} ${active ? "border-brand text-brand" : "border-border hover:border-brand"}`}
+              aria-current={active || undefined}
+            >
+              {band.label}
+            </Link>
+          );
+        })}
+      </div>
+
+      <p className="text-sm text-muted">
+        {found.length} {found.length === 1 ? "item" : "items"}
+        {filtered && (
+          <>
+            {" "}· <Link href={browseHref(base, { sort: browse.sort })} className="underline">Clear filters</Link>
+          </>
+        )}
+      </p>
+
+      <ProductGrid products={items} />
+
+      {pages > 1 && (
+        <nav className="flex items-center justify-center gap-4 pt-2 text-sm" aria-label="Pages">
+          {page > 1 ? <Link href={browseHref(base, { ...browse, page: page - 1 })} className={`${chip} border-border`}>← Previous</Link> : <span />}
+          <span className="text-muted">Page {page} of {pages}</span>
+          {page < pages ? <Link href={browseHref(base, { ...browse, page: page + 1 })} className={`${chip} border-border`}>Next →</Link> : <span />}
+        </nav>
+      )}
+    </div>
+  );
+}
