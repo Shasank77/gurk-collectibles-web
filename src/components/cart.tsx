@@ -150,12 +150,12 @@ export function CartView({ testMode }: { testMode: boolean }) {
       {quote.unavailable.length > 0 && (
         <p className="rounded-lg border border-brand p-3 text-sm">Sorry, {quote.unavailable.length} item(s) just sold and were removed.</p>
       )}
-      <ul className="divide-y divide-border rounded-xl border border-border bg-surface">
+      <ul className="divide-y divide-border rounded-2xl glass">
         {quote.lines.map((l) => (
           <li key={l.sku} className="flex items-center gap-3 p-3">
             {l.image ? (
               // eslint-disable-next-line @next/next/no-img-element
-              <img src={l.image} alt="" className="w-12 h-16 object-contain bg-white rounded" />
+              <img src={l.image} alt="" className="w-12 h-16 object-contain card-stage rounded" />
             ) : (
               <div className="w-12 h-16 rounded border border-dashed border-border" />
             )}

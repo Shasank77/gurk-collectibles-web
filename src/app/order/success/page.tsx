@@ -49,7 +49,7 @@ export default async function Success({ searchParams }: Props) {
         <p className="text-muted">Your order is paid. We&apos;ll post it from Grafton within 2 business days and email tracking where the postage tier has it.</p>
       </div>
 
-      <section className="rounded-xl border border-border bg-surface p-5 space-y-4 print:border-0">
+      <section className="rounded-2xl glass p-5 space-y-4 print:border-0">
         <div className="flex flex-wrap justify-between gap-2">
           <div>
             <h2 className="text-xl font-semibold">Tax invoice</h2>

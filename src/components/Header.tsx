@@ -12,24 +12,24 @@ const nav = [
 
 export function Header() {
   return (
-    <header className="border-b border-border bg-surface">
+    <header className="sticky top-0 z-30 border-b border-border bg-background/70 backdrop-blur-xl">
       {!site.checkoutOpen ? (
-        <div className="bg-accent text-black text-center text-xs font-medium py-1 px-4">
+        <div className="bg-brand text-center text-xs font-medium py-1.5 px-4">
           {site.live ? "Checkout opens soon. Buy any item now through our " : "Preview: this site isn't open yet. Shop with us on "}
           <a className="underline" href={site.ebayUrl}>eBay store</a>.
         </div>
       ) : (
-        <div className="bg-accent text-black text-center text-xs font-medium py-1 px-4">
+        <div className="bg-brand text-center text-xs font-medium py-1.5 px-4">
           Christmas: order by 18 December for delivery before Christmas (Australia Post).
         </div>
       )}
       <div className="max-w-6xl mx-auto px-4 py-4 flex flex-wrap items-center justify-between gap-3">
         <Link href="/" className="text-xl font-bold tracking-tight">
-          Gurk <span className="text-brand">Collectibles</span>
+          Gurk <span className="holo-text">Collectibles</span>
         </Link>
-        <nav className="flex flex-wrap gap-x-5 gap-y-1 text-sm">
+        <nav className="-mx-4 px-4 sm:mx-0 sm:px-0 w-[calc(100%+2rem)] sm:w-auto flex gap-x-5 text-sm overflow-x-auto whitespace-nowrap [scrollbar-width:none]">
           {nav.map((n) => (
-            <Link key={n.href} href={n.href} className="hover:text-brand">
+            <Link key={n.href} href={n.href} className="text-muted hover:text-foreground transition-colors">
               {n.label}
             </Link>
           ))}
