@@ -1,5 +1,6 @@
 import { freeShippingOver } from "@/lib/checkout";
 import Link from "next/link";
+import { browseHref, priceBands } from "@/lib/browse";
 import { ProductGrid, ProductImage } from "@/components/ProductCard";
 import { formatAUD } from "@/lib/money";
 import { categories, getProducts, slugOf } from "@/lib/catalogue";
@@ -60,6 +61,17 @@ export default async function Home() {
             ))}
           </ul>
         )}
+      </section>
+
+      <section className="space-y-3">
+        <h2 className="text-2xl font-bold">Christmas gift ideas</h2>
+        <div className="flex flex-wrap gap-2">
+          {priceBands.map((b) => (
+            <Link key={b.label} href={browseHref("/shop", { min: b.min, max: b.max, sort: "price-asc" })} className="rounded-full glass holo-hover px-4 py-2 text-sm font-medium">
+              {b.label}
+            </Link>
+          ))}
+        </div>
       </section>
 
       <section>

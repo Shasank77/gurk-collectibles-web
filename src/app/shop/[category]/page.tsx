@@ -1,10 +1,14 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
-import { ProductGrid } from "@/components/ProductCard";
+import { ShopBrowser } from "@/components/ShopBrowser";
+import { parseBrowse } from "@/lib/browse";
 import { categories, getProductsIn, type CategorySlug } from "@/lib/catalogue";
 
-type Props = { params: Promise<{ category: string }> };
+type Props = {
+  params: Promise<{ category: string }>;
+  searchParams?: Promise<Record<string, string | string[] | undefined>>;
+};
 
 export const dynamic = "force-dynamic";
 
@@ -16,7 +20,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return { title, description: `${c.blurb} Shipped from Grafton NSW, prices include GST.`, alternates: { canonical: `/shop/${c.slug}` } };
 }
 
-export default async function CategoryPage({ params }: Props) {
+export default async function CategoryPage({ params, searchParams }: Props) {
+  const sp = (await searchParams) ?? {};
   const { category } = await params;
   const c = categories.find((x) => x.slug === category);
   if (!c) notFound();
@@ -27,7 +32,7 @@ export default async function CategoryPage({ params }: Props) {
         <h1 className="text-3xl font-bold">{c.name}</h1>
         <p className="text-muted mt-1">{c.blurb}</p>
       </div>
-      <ProductGrid products={await getProductsIn(c.slug as CategorySlug)} />
+      <ShopBrowser base={`/shop/${c.slug}`} products={await getProductsIn(c.slug as CategorySlug)} browse={parseBrowse(sp)} />
     </div>
   );
 }
