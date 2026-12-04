@@ -13,5 +13,8 @@ export const site = {
   /** When "true", search engines may index the site and the preview password is off. */
   live: process.env.SITE_LIVE === "true",
   /** On-site checkout: needs CHECKOUT_OPEN="true" and a Stripe key. Otherwise buy buttons go to eBay. */
-  checkoutOpen: process.env.CHECKOUT_OPEN?.trim() === "true" && !!process.env.STRIPE_SECRET_KEY?.trim(),
+  /** Read on every request (a getter), so flipping CHECKOUT_OPEN in Cloudflare works without a rebuild. */
+  get checkoutOpen() {
+    return process.env.CHECKOUT_OPEN?.trim() === "true" && !!process.env.STRIPE_SECRET_KEY?.trim();
+  },
 };

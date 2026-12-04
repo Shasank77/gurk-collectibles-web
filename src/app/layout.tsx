@@ -26,6 +26,9 @@ export const metadata: Metadata = {
 // Dark browser chrome on phones to match the site.
 export const viewport: Viewport = { themeColor: "#0a0a12", colorScheme: "dark" };
 
+// Render per request so the header (cart link, banners) follows CHECKOUT_OPEN without a rebuild.
+export const dynamic = "force-dynamic";
+
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="en-AU">
