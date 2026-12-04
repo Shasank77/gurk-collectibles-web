@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { Metadata } from "next";
-import { ProductGrid } from "@/components/ProductCard";
+import { ShopBrowser } from "@/components/ShopBrowser";
+import { parseBrowse } from "@/lib/browse";
 import { categories, getProducts } from "@/lib/catalogue";
 
 export const metadata: Metadata = {
@@ -11,8 +12,10 @@ export const metadata: Metadata = {
 
 export const dynamic = "force-dynamic";
 
-export default async function Shop() {
-  const products = await getProducts();
+type Props = { searchParams: Promise<Record<string, string | string[] | undefined>> };
+
+export default async function Shop({ searchParams }: Props) {
+  const [products, sp] = await Promise.all([getProducts(), searchParams]);
   return (
     <div className="space-y-6">
       <div>
@@ -24,7 +27,7 @@ export default async function Shop() {
           <Link key={c.slug} href={`/shop/${c.slug}`} className="rounded-full border border-border px-4 py-1.5 text-sm hover:border-brand">{c.name}</Link>
         ))}
       </div>
-      <ProductGrid products={products} />
+      <ShopBrowser base="/shop" products={products} browse={parseBrowse(sp)} />
     </div>
   );
 }

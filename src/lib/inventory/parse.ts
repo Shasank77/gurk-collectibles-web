@@ -20,6 +20,8 @@ export type InventoryRow = {
   photos: string;
   /** Optional "Description" column: public text shown on the product page. */
   description: string;
+  /** Optional "Stock image" column: an official card scan URL (or "none"), used only when there are no photos. */
+  stockImage: string;
 };
 
 /** Header text in the Sheet -> field. Matched by prefix, case-insensitive, so small renames don't break it. */
@@ -41,6 +43,7 @@ const HEADERS: [string, keyof InventoryRow][] = [
   ["notes", "notes"],
   ["photo", "photos"],
   ["description", "description"],
+  ["stock image", "stockImage"],
 ];
 
 const NUMBER_FIELDS = new Set<keyof InventoryRow>(["cost", "marketValue", "listPrice", "soldPrice", "fees", "postage"]);

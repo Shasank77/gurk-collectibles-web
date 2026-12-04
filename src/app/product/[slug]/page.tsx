@@ -5,7 +5,7 @@ import { ProductImage } from "@/components/ProductCard";
 import { AddToCart } from "@/components/cart";
 import { Gallery } from "@/components/Gallery";
 import { categories, categoryOf, ebayLinkOf, getProductBySlug, productUrl, sellsOnSite, slugOf } from "@/lib/catalogue";
-import { afterpayInstalment } from "@/lib/checkout";
+import { afterpayInstalment, freeShippingOver } from "@/lib/checkout";
 import { formatAUD, gstIncluded } from "@/lib/money";
 import { requiredTier } from "@/lib/shipping";
 import { site } from "@/lib/site";
@@ -71,7 +71,7 @@ export default async function ProductPage({ params }: Props) {
       </p>
       <div className="grid md:grid-cols-2 gap-8">
         <div className="max-w-sm w-full mx-auto space-y-3">
-          {p.images.length ? <Gallery images={p.images} alt={p.name} /> : <ProductImage product={p} large />}
+          {p.images.length && !p.stockImage ? <Gallery images={p.images} alt={p.name} /> : <ProductImage product={p} large />}
         </div>
         <div className="space-y-5">
           <h1 className="text-3xl font-bold">
@@ -86,7 +86,9 @@ export default async function ProductPage({ params }: Props) {
                 <p className="text-3xl font-semibold">{formatAUD(p.price)}</p>
                 <p className="text-sm text-muted">
                   Includes GST of {formatAUD(gstIncluded(p.price))}.{" "}
-                  {sellsOnSite(p) ? "Postage calculated at checkout." : "Coins are sold through our eBay store."}
+                  {sellsOnSite(p)
+                    ? `Postage calculated at checkout, free on orders over $${freeShippingOver()}.`
+                    : "Coins are sold through our eBay store."}
                 </p>
                 {site.checkoutOpen && site.afterpay && sellsOnSite(p) && afterpayInstalment(p.price) !== null && (
                   <p className="text-sm">
@@ -134,7 +136,14 @@ export default async function ProductPage({ params }: Props) {
             ))}
           </dl>
           <div className="rounded-2xl glass p-4 text-sm space-y-1">
-            <p>The item in the photos is the exact one you&apos;ll receive.</p>
+            {p.stockImage ? (
+              <p>
+                The picture is the official card image, not a photo of this copy. You&apos;ll get this card in the condition listed.{" "}
+                <Link href="/contact" className="underline">Ask for real photos</Link> before you buy.
+              </p>
+            ) : (
+              <p>The item in the photos is the exact one you&apos;ll receive.</p>
+            )}
             {tier && <p>Sent as: <strong>{tier.label}</strong> ({tier.description}).</p>}
             <p>Dispatched from {site.location} within 2 business days. <Link href="/shipping-returns" className="underline">Shipping and returns</Link></p>
           </div>

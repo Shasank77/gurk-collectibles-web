@@ -1,3 +1,4 @@
+import { freeShippingOver } from "@/lib/checkout";
 import Link from "next/link";
 import { site } from "@/lib/site";
 import { CartLink } from "@/components/cart";
@@ -20,7 +21,7 @@ export function Header() {
         </div>
       ) : (
         <div className="bg-brand text-center text-xs font-medium py-1.5 px-4">
-          Christmas: order by 18 December for delivery before Christmas (Australia Post).
+          Free shipping over ${freeShippingOver()} · Christmas: order by 18 December for delivery before Christmas.
         </div>
       )}
       <div className="max-w-6xl mx-auto px-4 py-4 flex flex-wrap items-center justify-between gap-3">

@@ -84,6 +84,8 @@ type Quote = {
   subtotal: number;
   tier: string;
   shipping: number;
+  freeShipping?: boolean;
+  freeOver?: number;
   total: number;
   gst: number;
   unavailable: string[];
@@ -169,10 +171,13 @@ export function CartView({ testMode }: { testMode: boolean }) {
       </ul>
       <dl className="grid grid-cols-[1fr_auto] gap-y-1 text-sm tabular-nums">
         <dt>Items</dt><dd>{aud(quote.subtotal)}</dd>
-        <dt>Postage: {quote.tier}</dt><dd>{aud(quote.shipping)}</dd>
+        <dt>Postage: {quote.tier}</dt><dd>{quote.freeShipping ? "Free" : aud(quote.shipping)}</dd>
         <dt className="font-semibold text-base">Total</dt><dd className="font-semibold text-base">{aud(quote.total)}</dd>
         <dt className="text-muted">Includes GST of</dt><dd className="text-muted">{aud(quote.gst)}</dd>
       </dl>
+      {!quote.freeShipping && !!quote.freeOver && quote.subtotal > 0 && (
+        <p className="text-sm text-accent">Add {aud(quote.freeOver - quote.subtotal)} more for free postage.</p>
+      )}
       {error && <p className="text-sm text-brand">{error}</p>}
       <button disabled={busy || !quote.lines.length} onClick={checkout} className="w-full rounded-full bg-brand text-brand-ink px-6 py-3 font-medium disabled:opacity-60">
         {busy ? "Opening secure checkout…" : "Checkout"}

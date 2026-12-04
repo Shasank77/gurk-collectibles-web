@@ -60,7 +60,7 @@ export async function startCheckout(skus: string[]): Promise<{ url: string } | {
       {
         shipping_rate_data: {
           type: "fixed_amount",
-          display_name: `${cart.tier.label} (Australia Post)`,
+          display_name: `${cart.freeShipping ? "Free postage: " : ""}${cart.tier.label} (Australia Post)`,
           fixed_amount: { amount: toCents(cart.shipping), currency: "aud" },
           tax_behavior: "inclusive",
           delivery_estimate: { minimum: { unit: "business_day", value: 2 }, maximum: { unit: "business_day", value: 8 } },
