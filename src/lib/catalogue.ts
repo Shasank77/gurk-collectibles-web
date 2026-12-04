@@ -53,11 +53,11 @@ export function categoryOf(p: Product): CategorySlug {
  * or "Paldea Evolved Elite Trainer Box (Paldea Evolved)", into its parts.
  */
 /**
- * Categories shown on the site but sold through eBay only (no cart). Default "coins" (decided 4 Dec 2026,
- * "for now"). Set EBAY_ONLY_CATEGORIES in Cloudflare to change it, e.g. "none" to sell coins on the site again.
+ * Categories shown on the site but sold through eBay only (no cart). Default none: since 4 Dec 2026 the
+ * owner sells everything, coins included, on the site. Set EBAY_ONLY_CATEGORIES in Cloudflare to change it, e.g. "none" to sell coins on the site again.
  */
 export function sellsOnSite(p: Product, env: Record<string, string | undefined> = process.env): boolean {
-  const list = (env.EBAY_ONLY_CATEGORIES ?? "coins").toLowerCase().split(/[\s,]+/).filter(Boolean);
+  const list = (env.EBAY_ONLY_CATEGORIES ?? "none").toLowerCase().split(/[\s,]+/).filter(Boolean);
   return !list.includes(categoryOf(p));
 }
 

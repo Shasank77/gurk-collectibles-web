@@ -78,12 +78,12 @@ describe("verifyStripeSignature", () => {
 });
 
 describe("sellsOnSite", () => {
-  it("keeps coins off website checkout", async () => {
+  it("sells everything on the site unless a category is set eBay-only", async () => {
     const { sellsOnSite } = await import("../catalogue");
     const base = { sku: "X", name: "x", set: "", number: "", condition: "", price: 10, images: [], status: "Listed" };
-    expect(sellsOnSite({ ...base, type: "Coin" } as never)).toBe(false);
-    expect(sellsOnSite({ ...base, type: "Pokémon card" } as never)).toBe(true);
-    expect(sellsOnSite({ ...base, type: "Coin" } as never, { EBAY_ONLY_CATEGORIES: "none" })).toBe(true);
+    expect(sellsOnSite({ ...base, type: "Coin" } as never, {})).toBe(true);
+    expect(sellsOnSite({ ...base, type: "Pokémon card" } as never, {})).toBe(true);
+    expect(sellsOnSite({ ...base, type: "Coin" } as never, { EBAY_ONLY_CATEGORIES: "coins" })).toBe(false);
   });
 });
 
