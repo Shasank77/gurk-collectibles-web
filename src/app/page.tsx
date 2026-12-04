@@ -1,11 +1,13 @@
+import { freeShippingOver } from "@/lib/checkout";
 import Link from "next/link";
+import { browseHref, priceBands } from "@/lib/browse";
 import { ProductGrid, ProductImage } from "@/components/ProductCard";
 import { formatAUD } from "@/lib/money";
 import { categories, getProducts, slugOf } from "@/lib/catalogue";
 import { site } from "@/lib/site";
 
 const reasons = [
-  ["Real photos", "The exact card you'll get, front and back. Label close-ups on slabs."],
+  ["Honest pictures", "Real photos of graded and higher-value items, label close-ups on slabs. Other cards show the official image, clearly labelled."],
   ["Fair prices", "Priced from recent sold prices, not hype."],
   ["Packed properly", "Penny sleeve and top loader on every card. Tracked and insured on bigger orders."],
   ["A real person", "Run from Grafton NSW. Messages answered by the owner."],
@@ -31,7 +33,7 @@ export default async function Home() {
             Pokémon cards, <span className="holo-text">slabs and sealed</span>, from an Aussie collector.
           </h1>
           <p className="mt-5 text-lg text-muted max-w-xl">
-            Real photos, fair prices and proper packing. Shipped Australia-wide from Grafton NSW within 2 business days.
+            Fair prices, honest condition notes and proper packing. Shipped Australia-wide from Grafton NSW within 2 business days.
           </p>
           <div className="mt-8 flex flex-wrap gap-3">
             <Link href="/shop/singles" className="rounded-full bg-brand text-brand-ink px-6 py-3 font-medium shadow-lg shadow-fuchsia-500/20">Shop singles</Link>
@@ -54,11 +56,22 @@ export default async function Home() {
           </Link>
         ) : (
           <ul className="relative grid grid-cols-2 gap-3 text-sm">
-            {["Prices include GST", "Tracked over $20", "Insured over $100", "Owner-run"].map((t) => (
+            {["Prices include GST", `Free shipping over $${freeShippingOver()}`, "Insured over $100", "Owner-run"].map((t) => (
               <li key={t} className="rounded-2xl glass p-4 font-medium">{t}</li>
             ))}
           </ul>
         )}
+      </section>
+
+      <section className="space-y-3">
+        <h2 className="text-2xl font-bold">Christmas gift ideas</h2>
+        <div className="flex flex-wrap gap-2">
+          {priceBands.map((b) => (
+            <Link key={b.label} href={browseHref("/shop", { min: b.min, max: b.max, sort: "price-asc" })} className="rounded-full glass holo-hover px-4 py-2 text-sm font-medium">
+              {b.label}
+            </Link>
+          ))}
+        </div>
       </section>
 
       <section>
