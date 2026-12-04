@@ -1,32 +1,24 @@
 @import "tailwindcss";
 
+/* Dark marketplace look: deep navy base, glassy panels, holo (violet to cyan) accent, gold for prices. */
 :root {
-  --background: #fbfaf7;
-  --surface: #ffffff;
-  --foreground: #1b1b1f;
-  --muted: #5d5d66;
-  --border: #e6e3dc;
-  --brand: #d6401f;
+  color-scheme: dark;
+  --background: #0a0a12;
+  --surface: rgba(255, 255, 255, 0.045);
+  --surface-solid: #14141f;
+  --foreground: #f3f2f8;
+  --muted: #a09fb4;
+  --border: rgba(255, 255, 255, 0.1);
+  --brand: #a78bfa;
   --brand-ink: #ffffff;
-  --accent: #f4c430;
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #121214;
-    --surface: #1c1c20;
-    --foreground: #f1f0ec;
-    --muted: #a5a4ad;
-    --border: #2e2e34;
-    --brand: #ef5a37;
-    --brand-ink: #ffffff;
-    --accent: #f4c430;
-  }
+  --accent: #f6c945;
+  --holo: linear-gradient(120deg, #8b5cf6 0%, #ec4899 45%, #22d3ee 100%);
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-surface: var(--surface);
+  --color-surface-solid: var(--surface-solid);
   --color-foreground: var(--foreground);
   --color-muted: var(--muted);
   --color-border: var(--border);
@@ -37,6 +29,53 @@
 }
 
 body {
-  background: var(--background);
+  background:
+    radial-gradient(60rem 30rem at 10% -10%, rgba(139, 92, 246, 0.18), transparent 60%),
+    radial-gradient(50rem 30rem at 100% 0%, rgba(34, 211, 238, 0.1), transparent 60%),
+    var(--background);
+  background-attachment: fixed;
   color: var(--foreground);
+}
+
+@layer components {
+  .glass {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+  }
+  /* Primary buttons: holo gradient. Overrides the bg-brand utility used across the site. */
+  .bg-brand {
+    background-image: var(--holo);
+    color: #fff;
+  }
+  .holo-text {
+    background-image: var(--holo);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+  /* Where a card photo sits: soft spotlight so white-background scans don't glare. */
+  .card-stage {
+    background: radial-gradient(circle at 50% 35%, #2a2a3d 0%, #12121c 75%);
+  }
+  .holo-hover {
+    transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease;
+  }
+  .holo-hover:hover {
+    transform: translateY(-4px);
+    border-color: rgba(167, 139, 250, 0.6);
+    box-shadow: 0 12px 40px -12px rgba(139, 92, 246, 0.55);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .holo-hover, .holo-hover:hover { transition: none; transform: none; }
+}
+
+/* Invoices and anything printed: plain black on white. */
+@media print {
+  :root { --foreground: #000; --muted: #444; --border: #ccc; --surface: #fff; }
+  body { background: #fff; }
+  header, footer { display: none; }
 }
