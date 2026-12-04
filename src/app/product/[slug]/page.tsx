@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { ProductImage } from "@/components/ProductCard";
 import { AddToCart } from "@/components/cart";
-import { categories, categoryOf, ebayLinkOf, getProductBySlug, productUrl, slugOf } from "@/lib/catalogue";
+import { categories, categoryOf, ebayLinkOf, getProductBySlug, productUrl, sellsOnSite, slugOf } from "@/lib/catalogue";
 import { formatAUD, gstIncluded } from "@/lib/money";
 import { requiredTier } from "@/lib/shipping";
 import { site } from "@/lib/site";
@@ -85,12 +85,15 @@ export default async function ProductPage({ params }: Props) {
             ) : (
               <>
                 <p className="text-3xl font-semibold">{formatAUD(p.price)}</p>
-                <p className="text-sm text-muted">Includes GST of {formatAUD(gstIncluded(p.price))}. Postage calculated at checkout.</p>
+                <p className="text-sm text-muted">
+                  Includes GST of {formatAUD(gstIncluded(p.price))}.{" "}
+                  {sellsOnSite(p) ? "Postage calculated at checkout." : "Coins are sold through our eBay store."}
+                </p>
               </>
             )}
           </div>
           <div className="flex flex-wrap gap-3">
-            {site.checkoutOpen && p.price !== null ? (
+            {site.checkoutOpen && p.price !== null && sellsOnSite(p) ? (
               <AddToCart sku={p.sku} />
             ) : (
               <a href={ebayLinkOf(p)} className="rounded-full bg-brand text-brand-ink px-6 py-3 font-medium" rel="nofollow">

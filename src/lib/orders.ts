@@ -1,5 +1,5 @@
 import "server-only";
-import { isPublic, toProduct } from "@/lib/catalogue";
+import { isPublic, sellsOnSite, toProduct } from "@/lib/catalogue";
 import { priceCart, stripeFeeShare, type CartLine, type PricedCart } from "@/lib/checkout";
 import { loadInventory } from "@/lib/inventory/source";
 import { writeSheet } from "@/lib/inventory/write";
@@ -17,11 +17,11 @@ export async function quoteCart(skus: string[]): Promise<PricedCart & { unavaila
   const prev: Record<string, string> = {};
   for (const sku of wanted) {
     const row = rows.find((r) => r.sku.toUpperCase() === sku);
-    if (!row || !isPublic(row) || row.listPrice === null || row.listPrice <= 0) {
+    const p = row && toProduct(row);
+    if (!row || !p || !isPublic(row) || !sellsOnSite(p) || row.listPrice === null || row.listPrice <= 0) {
       unavailable.push(sku);
       continue;
     }
-    const p = toProduct(row);
     lines.push({ sku: row.sku, name: [p.name, p.number].filter(Boolean).join(" "), price: row.listPrice, image: p.images[0] });
     prev[row.sku] = row.status;
   }

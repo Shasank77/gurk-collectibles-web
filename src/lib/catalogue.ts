@@ -48,6 +48,15 @@ export function categoryOf(p: Product): CategorySlug {
  * Splits a Collectr-style name, e.g. "Baxcalibur (Paldea Evolved, Illustration Rare • 210/193)"
  * or "Paldea Evolved Elite Trainer Box (Paldea Evolved)", into its parts.
  */
+/**
+ * Categories shown on the site but sold through eBay only (no cart). Default "coins" (decided 4 Dec 2026,
+ * "for now"). Set EBAY_ONLY_CATEGORIES in Cloudflare to change it, e.g. "none" to sell coins on the site again.
+ */
+export function sellsOnSite(p: Product, env: Record<string, string | undefined> = process.env): boolean {
+  const list = (env.EBAY_ONLY_CATEGORIES ?? "coins").toLowerCase().split(/[\s,]+/).filter(Boolean);
+  return !list.includes(categoryOf(p));
+}
+
 export function splitItemName(item: string) {
   let name = item.trim();
   let language: Product["language"] = "English";
