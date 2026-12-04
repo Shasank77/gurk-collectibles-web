@@ -147,3 +147,20 @@ export async function updateListing(form: FormData) {
   }
   redirect(`${back}${back.includes("?") ? "&" : "?"}msg=${encodeURIComponent(msg)}`);
 }
+
+/** Fills stock card images in batches (the free API allows about 30 lookups a minute without a key). */
+export async function findStockImages(form: FormData) {
+  const back = String(form.get("back") ?? "/admin/items");
+  let msg: string;
+  try {
+    const r = await writeSheet({ action: "stockImages", limit: 25 });
+    clearCatalogueCache();
+    msg =
+      `Stock images: ${r.filled ?? 0} found, ${r.notFound ?? 0} not found` +
+      (r.failed ? `, ${r.failed} skipped (API busy, wait a minute)` : "") +
+      `. ${r.remaining ?? 0} left${r.remaining ? ": press again to continue." : "."}`;
+  } catch (e) {
+    msg = `Stock images: ${(e as Error).message}`;
+  }
+  redirect(`${back}${back.includes("?") ? "&" : "?"}msg=${encodeURIComponent(msg)}`);
+}

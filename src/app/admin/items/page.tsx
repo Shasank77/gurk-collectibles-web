@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { updateListing } from "../actions";
+import { findStockImages, updateListing } from "../actions";
 import { EditForm } from "./EditForm";
 import { isRemoved, isSold } from "@/lib/inventory/metrics";
 import { loadInventory } from "@/lib/inventory/source";
@@ -26,6 +26,7 @@ export default async function Items({ searchParams }: Props) {
     .filter((r) => !needle || `${r.sku} ${r.item} ${r.type}`.toLowerCase().includes(needle))
     .sort((a, b) => (b.listPrice ?? b.marketValue ?? 0) - (a.listPrice ?? a.marketValue ?? 0))
     .slice(0, 100);
+  const stockLeft = inv.rows.filter((r) => !isSold(r) && !isRemoved(r) && !r.photos && !r.stockImage && /card/i.test(r.type)).length;
   const back = `/admin/items?q=${encodeURIComponent(q)}&show=${show}`;
 
   return (
@@ -44,6 +45,13 @@ export default async function Items({ searchParams }: Props) {
         </select>
         <button className={btn}>Search</button>
       </form>
+      <form action={findStockImages} className="flex flex-wrap items-center gap-2">
+        <input type="hidden" name="back" value={back} />
+        <button className={btn}>Find stock images</button>
+        <span className="text-xs text-muted">
+          Official card scans for English singles with no photos ({stockLeft} without a photo or stock image). Your own photos always show instead.
+        </span>
+      </form>
       <p className="text-xs text-muted">Showing {rows.length} items, highest value first.</p>
 
       <ul className="space-y-2">
@@ -55,7 +63,7 @@ export default async function Items({ searchParams }: Props) {
                   <span className="block font-medium">{r.item}</span>
                   <span className="block text-xs text-muted">
                     {r.sku} · {r.status} · {r.condition}
-                    {r.photos ? ` · ${photoList(r.photos).length} photo(s)` : " · no photos"}
+                    {r.photos ? ` · ${photoList(r.photos).length} photo(s)` : /^https:/.test(r.stockImage) ? " · stock image only" : " · no photos"}
                   </span>
                 </span>
                 <span className="text-sm tabular-nums text-right whitespace-nowrap">
