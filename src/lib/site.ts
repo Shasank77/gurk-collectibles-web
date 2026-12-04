@@ -17,6 +17,10 @@ export const site = {
   live: process.env.SITE_LIVE === "true",
   /** On-site checkout: needs CHECKOUT_OPEN="true" and a Stripe key. Otherwise buy buttons go to eBay. */
   /** Read on every request (a getter), so flipping CHECKOUT_OPEN in Cloudflare works without a rebuild. */
+  /** AFTERPAY="true" once Afterpay is switched on in Stripe: shows "4 payments of $X" on product pages. */
+  get afterpay() {
+    return process.env.AFTERPAY?.trim() === "true";
+  },
   get checkoutOpen() {
     return process.env.CHECKOUT_OPEN?.trim() === "true" && !!process.env.STRIPE_SECRET_KEY?.trim();
   },

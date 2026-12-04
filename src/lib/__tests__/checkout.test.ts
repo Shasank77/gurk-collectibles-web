@@ -1,6 +1,6 @@
 import { createHmac } from "node:crypto";
 import { describe, expect, it, vi } from "vitest";
-import { priceCart, shippingPrices, stripeFeeShare } from "../checkout";
+import { afterpayInstalment, priceCart, shippingPrices, splitFee, stripeFeeShare } from "../checkout";
 
 vi.mock("server-only", () => ({}));
 const { toForm, verifyStripeSignature } = await import("../stripe");
@@ -69,5 +69,21 @@ describe("sellsOnSite", () => {
     expect(sellsOnSite({ ...base, type: "Coin" } as never)).toBe(false);
     expect(sellsOnSite({ ...base, type: "Pokémon card" } as never)).toBe(true);
     expect(sellsOnSite({ ...base, type: "Coin" } as never, { EBAY_ONLY_CATEGORIES: "none" })).toBe(true);
+  });
+});
+
+describe("Afterpay and real Stripe fees", () => {
+  it("shows a quarter of the price within Afterpay's $1 to $4,000 range", () => {
+    expect(afterpayInstalment(250)).toBe(62.5);
+    expect(afterpayInstalment(99.99)).toBe(25);
+    expect(afterpayInstalment(0.5)).toBeNull();
+    expect(afterpayInstalment(4000.01)).toBeNull();
+    expect(afterpayInstalment(null)).toBeNull();
+  });
+  it("splits the order's fee by price and keeps the total exact", () => {
+    const shares = splitFee(15.31, [200, 50, 10.01]);
+    expect(shares.reduce((a, b) => a + b, 0)).toBeCloseTo(15.31, 2);
+    expect(shares[0]).toBeCloseTo(11.78, 2);
+    expect(splitFee(1, [])).toEqual([]);
   });
 });
