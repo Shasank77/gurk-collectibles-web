@@ -63,6 +63,12 @@ Locally: `npm run cf:preview` runs the Worker build on http://localhost:8787.
    End the matching eBay listing the same day (rule C5). `/order/success` is the buyer's tax invoice.
 4. Test card: 4242 4242 4242 4242, any future date and CVC.
 
+## Google Shopping feed
+
+`/feeds/google.xml` lists every item a shopper can buy here (priced, with a photo, not eBay-only) in
+Google Merchant Center's RSS format. Add it in Merchant Center as a scheduled fetch (daily). Cost, notes
+and market value never appear in it.
+
 ## Business rules baked in
 - Prices are GST-inclusive AUD; GST shown as price ÷ 11 (rule P2).
 - Postage tiers: under $20 letter, $20+ tracked, $100+ tracked with signature and insurance (rules D1, D2).
