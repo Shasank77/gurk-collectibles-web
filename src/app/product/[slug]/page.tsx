@@ -4,8 +4,8 @@ import type { Metadata } from "next";
 import { ProductImage } from "@/components/ProductCard";
 import { AddToCart } from "@/components/cart";
 import { Gallery } from "@/components/Gallery";
-import { categories, categoryOf, ebayLinkOf, getProductBySlug, productUrl, sellsOnSite, slugOf } from "@/lib/catalogue";
-import { afterpayInstalment, freeShippingOver } from "@/lib/checkout";
+import { altOf, categories, categoryOf, ebayLinkOf, getProductBySlug, photoLabels, productUrl, sellsOnSite, slugOf } from "@/lib/catalogue";
+import { afterpayInstalment, freeShippingOver, shippingPrices } from "@/lib/checkout";
 import { formatAUD, gstIncluded } from "@/lib/money";
 import { requiredTier } from "@/lib/shipping";
 import { site } from "@/lib/site";
@@ -25,8 +25,15 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     title,
     description,
     alternates: { canonical: `/product/${slugOf(p)}` },
-    openGraph: { title, description, url: productUrl(p), images: p.images.length ? p.images.slice(0, 1) : ["/og.jpg"] },
-    twitter: { card: "summary_large_image", title, description, images: p.images.length ? p.images.slice(0, 1) : ["/og.jpg"] },
+    // Primary (front) photo is the share image; the brand card when there's no photo yet.
+    openGraph: {
+      title,
+      description,
+      url: productUrl(p),
+      type: "website",
+      images: p.images.length ? [{ url: p.images[0], alt: altOf(p, "front") }] : [{ url: "/og.jpg", width: 1200, height: 630 }],
+    },
+    twitter: { card: "summary_large_image", title, description, images: p.images.length ? [p.images[0]] : ["/og.jpg"] },
     // Price tags that Facebook, Messenger and Pinterest show on shared product links.
     ...(p.price !== null && {
       other: { "product:price:amount": p.price.toFixed(2), "product:price:currency": "AUD", "og:availability": "instock" },
@@ -45,10 +52,13 @@ export default async function ProductPage({ params }: Props) {
   const jsonLd = {
     "@context": "https://schema.org",
     "@type": "Product",
+    "@id": `${productUrl(p)}#product`,
+    url: productUrl(p),
     name: [p.name, p.number].filter(Boolean).join(" "),
     sku: p.sku,
+    mpn: p.number || undefined,
     category: cat.name,
-    image: p.images,
+    image: p.images.length ? p.images : undefined,
     description: p.description || [p.set, p.rarity, p.condition, categoryOf(p) === "coins" ? null : p.language].filter(Boolean).join(", "),
     brand: categoryOf(p) === "coins" ? undefined : { "@type": "Brand", name: "Pokémon" },
     ...(p.price !== null && {
@@ -57,11 +67,32 @@ export default async function ProductPage({ params }: Props) {
         url: productUrl(p),
         priceCurrency: "AUD",
         price: p.price.toFixed(2),
+        // GST-inclusive, as shown on the page.
+        valueAddedTaxIncluded: true,
         availability: "https://schema.org/InStock",
-        itemCondition: /sealed/i.test(p.condition) ? "https://schema.org/NewCondition" : "https://schema.org/UsedCondition",
+        itemCondition: categoryOf(p) === "sealed" ? "https://schema.org/NewCondition" : "https://schema.org/UsedCondition",
+        shippingDetails: {
+          "@type": "OfferShippingDetails",
+          shippingDestination: { "@type": "DefinedRegion", addressCountry: "AU" },
+          shippingRate: {
+            "@type": "MonetaryAmount",
+            currency: "AUD",
+            value: freeShippingOver() > 0 && p.price >= freeShippingOver() ? 0 : shippingPrices()[requiredTier(p.price).id],
+          },
+        },
         seller: { "@type": "Organization", name: site.name },
       },
     }),
+  };
+
+  const breadcrumbs = {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    itemListElement: [
+      { "@type": "ListItem", position: 1, name: "Shop", item: `${site.url}/shop` },
+      { "@type": "ListItem", position: 2, name: cat.name, item: `${site.url}/shop/${cat.slug}` },
+      { "@type": "ListItem", position: 3, name: p.name, item: productUrl(p) },
+    ],
   };
 
   return (
@@ -71,7 +102,11 @@ export default async function ProductPage({ params }: Props) {
       </p>
       <div className="grid md:grid-cols-2 gap-8">
         <div className="max-w-sm w-full mx-auto space-y-3">
-          {p.images.length && !p.stockImage ? <Gallery images={p.images} alt={p.name} /> : <ProductImage product={p} large />}
+          {p.images.length && !p.stockImage ? (
+            <Gallery images={p.images} labels={photoLabels(p)} alt={altOf(p)} />
+          ) : (
+            <ProductImage product={p} large eager />
+          )}
         </div>
         <div className="space-y-5">
           <h1 className="text-3xl font-bold">
@@ -150,6 +185,7 @@ export default async function ProductPage({ params }: Props) {
         </div>
       </div>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbs).replace(/</g, "\\u003c") }} />
     </div>
   );
 }

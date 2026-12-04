@@ -115,6 +115,29 @@ export function slugOf(p: Product): string {
   return `${words}-${p.sku.toLowerCase()}`;
 }
 
+/**
+ * Image alt text per rulebook L1: Year + Set + Name + Number/Theme + Grade/Condition, then which
+ * photo it is (front, back, label). Year only when the item name carries one (coins, dated promos).
+ */
+export function altOf(p: Product, view?: string): string {
+  const year = p.name.match(/\b(19[5-9]\d|20[0-4]\d)\b/)?.[1];
+  const name = year ? p.name.replace(year, "").replace(/\s+/g, " ").trim() : p.name;
+  const base = [year, p.set, name, p.number, p.condition].filter(Boolean).join(" ");
+  return view ? `${base}, ${view}` : base;
+}
+
+/**
+ * What each photo shows, by position (owner's photo order: front first, then back). Graded slabs
+ * get a label close-up third; anything after is a detail shot. Stock images are the card front.
+ */
+export function photoLabels(p: Product): string[] {
+  if (p.stockImage) return ["front (official image)"];
+  const graded = categoryOf(p) === "graded";
+  return p.images.map((_, i) =>
+    i === 0 ? "front" : i === 1 ? "back" : i === 2 && graded ? "grading label" : `detail ${i - (graded ? 2 : 1)}`,
+  );
+}
+
 /** Listing title per rulebook L1: name, number, rarity, language. */
 export function titleOf(p: Product): string {
   return [p.name, p.number, p.rarity, p.language === "English" ? null : p.language].filter(Boolean).join(" · ");

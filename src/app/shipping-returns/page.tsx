@@ -2,7 +2,7 @@ import { freeShippingOver } from "@/lib/checkout";
 import type { Metadata } from "next";
 import { Prose } from "@/components/Prose";
 
-export const metadata: Metadata = { title: "Shipping and returns" };
+export const metadata: Metadata = { title: "Shipping and returns", alternates: { canonical: "/shipping-returns" } };
 
 export default function ShippingReturns() {
   return (
