@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { ProductImage } from "@/components/ProductCard";
 import { AddToCart } from "@/components/cart";
+import { Gallery } from "@/components/Gallery";
 import { categories, categoryOf, ebayLinkOf, getProductBySlug, productUrl, slugOf } from "@/lib/catalogue";
 import { formatAUD, gstIncluded } from "@/lib/money";
 import { requiredTier } from "@/lib/shipping";
@@ -42,7 +43,7 @@ export default async function ProductPage({ params }: Props) {
     sku: p.sku,
     category: cat.name,
     image: p.images,
-    description: [p.set, p.rarity, p.condition, categoryOf(p) === "coins" ? null : p.language].filter(Boolean).join(", "),
+    description: p.description || [p.set, p.rarity, p.condition, categoryOf(p) === "coins" ? null : p.language].filter(Boolean).join(", "),
     brand: categoryOf(p) === "coins" ? undefined : { "@type": "Brand", name: "Pokémon" },
     ...(p.price !== null && {
       offers: {
@@ -64,15 +65,7 @@ export default async function ProductPage({ params }: Props) {
       </p>
       <div className="grid md:grid-cols-2 gap-8">
         <div className="max-w-sm w-full mx-auto space-y-3">
-          <ProductImage product={p} large />
-          {p.images.length > 1 && (
-            <div className="grid grid-cols-4 gap-2">
-              {p.images.slice(1).map((src) => (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img key={src} src={src} alt={`${p.name} photo`} loading="lazy" className="aspect-square object-contain card-stage rounded" />
-              ))}
-            </div>
-          )}
+          {p.images.length ? <Gallery images={p.images} alt={p.name} /> : <ProductImage product={p} large />}
         </div>
         <div className="space-y-5">
           <h1 className="text-3xl font-bold">
@@ -104,6 +97,7 @@ export default async function ProductPage({ params }: Props) {
           {!site.checkoutOpen && (
             <p className="text-sm text-muted">Checkout on this site opens soon. Until then, buy through our eBay store for full buyer protection.</p>
           )}
+          {p.description && <p className="whitespace-pre-line leading-relaxed">{p.description}</p>}
           <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-1 text-sm">
             {details.filter(([, v]) => v).map(([k, v]) => (
               <div key={k} className="contents"><dt className="text-muted">{k}</dt><dd>{v}</dd></div>

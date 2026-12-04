@@ -7,6 +7,8 @@ const sum = (xs: number[]) => Math.round(xs.reduce((a, b) => a + b, 0) * 100) / 
 export const isSold = (r: InventoryRow) => r.status.toLowerCase() === "sold" || r.soldPrice !== null;
 /** Rule S4: personal-collection stock is marked "Keep (PC)" and is never suggested for sale. */
 export const isKept = (r: InventoryRow) => /keep/i.test(r.status) || /keep \(pc\)/i.test(r.notes);
+/** Taken off the website without deleting the row (wrong entry, damaged, gifted). Not counted as stock. */
+export const isRemoved = (r: InventoryRow) => r.status.toLowerCase() === "removed";
 export const isCoin = (r: InventoryRow) => /coin|banknote/i.test(r.type);
 
 /** Fees for a sold row: the Sheet's value if entered, else the eBay formula. */
@@ -30,7 +32,7 @@ export type Totals = {
 };
 
 export function totals(rows: InventoryRow[]): Totals {
-  const stock = rows.filter((r) => !isSold(r));
+  const stock = rows.filter((r) => !isSold(r) && !isRemoved(r));
   const sold = rows.filter((r) => isSold(r) && r.soldPrice !== null);
   const profits = sold.map((r) => profitAfterGst(r.soldPrice!, feesFor(r), r.postage ?? 0, r.cost ?? 0));
   return {
@@ -106,6 +108,6 @@ export function lotCandidates(rows: InventoryRow[]) {
 
 /** Coins still unsold (rule S2: exit coins by end of Feb 2027). */
 export function coinsLeft(rows: InventoryRow[]) {
-  const left = rows.filter((r) => isCoin(r) && !isSold(r));
+  const left = rows.filter((r) => isCoin(r) && !isSold(r) && !isRemoved(r));
   return { lines: left.length, value: sum(left.map((r) => r.marketValue ?? r.listPrice ?? 0)) };
 }

@@ -55,6 +55,11 @@ describe("metrics", () => {
     expect(t.soldMissingCost).toBe(1);
     expect(t.profit).toBeCloseTo(profitAfterGst(110, ebayFee(110), 12, 60) + profitAfterGst(220, 6.68, 0, 0), 2);
   });
+  it("leaves Removed items out of stock", () => {
+    const removed = parseInventory([...grid.slice(0, -1), row({ SKU: "R1", Item: "Gone", Type: "Coin", Status: "Removed", "Market value": 500 })]);
+    expect(totals(removed).stockLines).toBe(5);
+    expect(coinsLeft(removed).lines).toBe(1);
+  });
   it("groups by type, biggest stock value first", () => expect(byType(rows).map((x) => x.type)).toEqual(["Pokémon card", "Coin", "Pokémon sealed"]));
   it("puts sales in the right plan month", () => {
     const plan = salesVsPlan(rows);
