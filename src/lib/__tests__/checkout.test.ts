@@ -61,3 +61,13 @@ describe("verifyStripeSignature", () => {
     expect(await verifyStripeSignature(payload, null, secret, now)).toBe(false);
   });
 });
+
+describe("sellsOnSite", () => {
+  it("keeps coins off website checkout", async () => {
+    const { sellsOnSite } = await import("../catalogue");
+    const base = { sku: "X", name: "x", set: "", number: "", condition: "", price: 10, images: [], status: "Listed" };
+    expect(sellsOnSite({ ...base, type: "Coin" } as never)).toBe(false);
+    expect(sellsOnSite({ ...base, type: "Pokémon card" } as never)).toBe(true);
+    expect(sellsOnSite({ ...base, type: "Coin" } as never, { EBAY_ONLY_CATEGORIES: "none" })).toBe(true);
+  });
+});

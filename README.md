@@ -45,10 +45,11 @@ Locally: `npm run cf:preview` runs the Worker build on http://localhost:8787.
 | `INVENTORY_SOURCE_URL`, `INVENTORY_TOKEN` | Apps Script feed of the Sheet (setup steps in `scripts/apps-script/Code.gs`). Unset = sample data |
 | `SITE_URL` | Public base URL for canonical links and the sitemap (default: the workers.dev address). Set to the domain once connected |
 | `GOOGLE_SITE_VERIFICATION`, `BING_SITE_VERIFICATION` | Meta-tag verification codes for Search Console and Bing Webmaster Tools |
-| `NEXT_PUBLIC_ABN` | Shown in the footer, About page and tax invoice |
+| `ABN` | Your ABN, shown in the footer, About page and tax invoice (read at runtime) |
 | `STRIPE_SECRET_KEY` | Stripe secret key (`sk_test_…` while testing). Add as a Cloudflare **secret**, never commit it |
 | `STRIPE_WEBHOOK_SECRET` | Signing secret (`whsec_…`) of the webhook below. Cloudflare secret |
 | `CHECKOUT_OPEN` | `true` shows the cart and checkout (needs `STRIPE_SECRET_KEY`). Add as a secret so it can be flipped without a deploy |
+| `EBAY_ONLY_CATEGORIES` | Categories shown but sold on eBay only (default `coins`; `none` sells everything on the site) |
 | `SHIP_LETTER`, `SHIP_TRACKED`, `SHIP_SIGNATURE` | Postage charged per tier, GST-inclusive AUD (defaults 3.50 / 11 / 16) |
 
 ## Checkout (Stripe)
