@@ -5,7 +5,7 @@ import { ProductImage } from "@/components/ProductCard";
 import { AddToCart } from "@/components/cart";
 import { Gallery } from "@/components/Gallery";
 import { categories, categoryOf, ebayLinkOf, getProductBySlug, productUrl, sellsOnSite, slugOf } from "@/lib/catalogue";
-import { afterpayInstalment } from "@/lib/checkout";
+import { afterpayInstalment, freeShippingOver } from "@/lib/checkout";
 import { formatAUD, gstIncluded } from "@/lib/money";
 import { requiredTier } from "@/lib/shipping";
 import { site } from "@/lib/site";
@@ -81,7 +81,9 @@ export default async function ProductPage({ params }: Props) {
                 <p className="text-3xl font-semibold">{formatAUD(p.price)}</p>
                 <p className="text-sm text-muted">
                   Includes GST of {formatAUD(gstIncluded(p.price))}.{" "}
-                  {sellsOnSite(p) ? "Postage calculated at checkout." : "Coins are sold through our eBay store."}
+                  {sellsOnSite(p)
+                    ? `Postage calculated at checkout, free on orders over $${freeShippingOver()}.`
+                    : "Coins are sold through our eBay store."}
                 </p>
                 {site.checkoutOpen && site.afterpay && sellsOnSite(p) && afterpayInstalment(p.price) !== null && (
                   <p className="text-sm">

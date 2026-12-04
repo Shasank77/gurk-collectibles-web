@@ -1,3 +1,4 @@
+import { freeShippingOver } from "@/lib/checkout";
 import Link from "next/link";
 import { ProductGrid, ProductImage } from "@/components/ProductCard";
 import { formatAUD } from "@/lib/money";
@@ -54,7 +55,7 @@ export default async function Home() {
           </Link>
         ) : (
           <ul className="relative grid grid-cols-2 gap-3 text-sm">
-            {["Prices include GST", "Tracked over $20", "Insured over $100", "Owner-run"].map((t) => (
+            {["Prices include GST", `Free shipping over $${freeShippingOver()}`, "Insured over $100", "Owner-run"].map((t) => (
               <li key={t} className="rounded-2xl glass p-4 font-medium">{t}</li>
             ))}
           </ul>

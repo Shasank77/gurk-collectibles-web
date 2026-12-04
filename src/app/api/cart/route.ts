@@ -7,8 +7,8 @@ export const dynamic = "force-dynamic";
 export async function GET(req: Request) {
   const skus = (new URL(req.url).searchParams.get("skus") ?? "").split(",");
   try {
-    const { lines, subtotal, tier, shipping, total, gst, unavailable } = await quoteCart(skus);
-    return NextResponse.json({ lines, subtotal, tier: tier.label, shipping, total, gst, unavailable });
+    const { lines, subtotal, tier, shipping, freeShipping, freeOver, total, gst, unavailable } = await quoteCart(skus);
+    return NextResponse.json({ lines, subtotal, tier: tier.label, shipping, freeShipping, freeOver, total, gst, unavailable });
   } catch {
     return NextResponse.json({ error: "Couldn't load the cart. Try again in a minute." }, { status: 502 });
   }
