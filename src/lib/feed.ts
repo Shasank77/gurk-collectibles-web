@@ -14,6 +14,7 @@ const esc = (s: string) =>
 
 /** Google's "Collectible Trading Cards" category. */
 const GOOGLE_CATEGORY = "Arts & Entertainment > Hobbies & Creative Arts > Collectibles > Collectible Trading Cards";
+const COIN_CATEGORY = "Arts & Entertainment > Hobbies & Creative Arts > Collectibles > Collectible Coins & Currency";
 
 export function describeProduct(p: Product): string {
   if (p.description.trim()) return p.description.trim();
@@ -30,6 +31,7 @@ export function describeProduct(p: Product): string {
 export function googleFeed(products: Product[], siteUrl: string, siteName: string, env: Record<string, string | undefined> = process.env): string {
   const items = feedItems(products, env).map((p) => {
     const [image, ...more] = p.images;
+    const coin = categoryOf(p) === "coins";
     const fields: [string, string][] = [
       ["g:id", p.sku],
       ["title", titleOf(p).slice(0, 150)],
@@ -40,9 +42,9 @@ export function googleFeed(products: Product[], siteUrl: string, siteName: strin
       ["g:availability", "in_stock"],
       ["g:price", `${p.price!.toFixed(2)} AUD`],
       ["g:condition", categoryOf(p) === "sealed" ? "new" : "used"],
-      ["g:brand", "Pokémon"],
+      ["g:brand", coin ? "" : "Pokémon"],
       ["g:identifier_exists", "no"],
-      ["g:google_product_category", GOOGLE_CATEGORY],
+      ["g:google_product_category", coin ? COIN_CATEGORY : GOOGLE_CATEGORY],
       ["g:product_type", [p.type, p.set].filter(Boolean).join(" > ")],
     ];
     const body = fields
