@@ -25,7 +25,12 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     title,
     description,
     alternates: { canonical: `/product/${slugOf(p)}` },
-    openGraph: { title, description, url: productUrl(p), images: p.images.slice(0, 1) },
+    openGraph: { title, description, url: productUrl(p), images: p.images.length ? p.images.slice(0, 1) : ["/og.jpg"] },
+    twitter: { card: "summary_large_image", title, description, images: p.images.length ? p.images.slice(0, 1) : ["/og.jpg"] },
+    // Price tags that Facebook, Messenger and Pinterest show on shared product links.
+    ...(p.price !== null && {
+      other: { "product:price:amount": p.price.toFixed(2), "product:price:currency": "AUD", "og:availability": "instock" },
+    }),
   };
 }
 
@@ -103,6 +108,22 @@ export default async function ProductPage({ params }: Props) {
               Ask a question
             </Link>
           </div>
+          <ul className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs">
+            {[
+              ["★ " + site.ebayFeedback, `${site.ebayOrders} eBay orders`, site.ebayUrl],
+              ["Ships in 2 business days", `From ${site.location}, Australia Post`, "/shipping-returns"],
+              site.checkoutOpen
+                ? ["Secure checkout", "Stripe: card, Apple Pay, Google Pay", "/shipping-returns"]
+                : ["eBay buyer protection", "Buy through our eBay store", site.ebayUrl],
+            ].map(([t, s, href]) => (
+              <li key={t}>
+                <a href={href} className="block rounded-xl glass px-3 py-2 hover:border-brand">
+                  <span className="block font-semibold">{t}</span>
+                  <span className="block text-muted">{s}</span>
+                </a>
+              </li>
+            ))}
+          </ul>
           {!site.checkoutOpen && (
             <p className="text-sm text-muted">Checkout on this site opens soon. Until then, buy through our eBay store for full buyer protection.</p>
           )}
