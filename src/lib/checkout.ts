@@ -43,6 +43,17 @@ export function splitFee(fee: number, prices: number[]): number[] {
   return shares;
 }
 
+/**
+ * Free postage when the items come to at least this much (GST-inclusive AUD). One value for the
+ * site's messages and checkout. Override with FREE_SHIPPING_OVER in Cloudflare; "0" turns it off.
+ */
+export function freeShippingOver(env: Record<string, string | undefined> = process.env): number {
+  const v = env.FREE_SHIPPING_OVER?.trim();
+  if (v === undefined || v === "") return 199;
+  const n = Number(v);
+  return Number.isFinite(n) && n >= 0 ? n : 199;
+}
+
 export type CartLine = { sku: string; name: string; price: number; image?: string };
 
 export type PricedCart = {
@@ -50,6 +61,10 @@ export type PricedCart = {
   subtotal: number;
   tier: ShippingTier;
   shipping: number;
+  /** True when the order qualifies for free postage. */
+  freeShipping: boolean;
+  /** The free-postage threshold used (0 = off). */
+  freeOver: number;
   total: number;
   gst: number;
 };
@@ -57,13 +72,15 @@ export type PricedCart = {
 const cents = (n: number) => Math.round(n * 100) / 100;
 
 /** One of each item (collectibles are one-offs). Postage tier follows the order value (rules D1, D2). */
-export function priceCart(lines: CartLine[], prices = shippingPrices()): PricedCart {
+export function priceCart(lines: CartLine[], prices = shippingPrices(), freeOver = freeShippingOver()): PricedCart {
   const unique = [...new Map(lines.map((l) => [l.sku, l])).values()];
   const subtotal = cents(unique.reduce((a, l) => a + l.price, 0));
   const tier = requiredTier(subtotal);
-  const shipping = prices[tier.id];
+  // Still sent with the tier's packing and tracking; the business pays the postage.
+  const freeShipping = freeOver > 0 && subtotal >= freeOver;
+  const shipping = freeShipping ? 0 : prices[tier.id];
   const total = cents(subtotal + shipping);
-  return { lines: unique, subtotal, tier, shipping, total, gst: gstIncluded(total) };
+  return { lines: unique, subtotal, tier, shipping, freeShipping, freeOver, total, gst: gstIncluded(total) };
 }
 
 /** Stripe fee for one line of a multi-item order: the fixed 30c is split across the items. */

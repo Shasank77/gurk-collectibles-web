@@ -1,3 +1,4 @@
+import { freeShippingOver } from "@/lib/checkout";
 import type { Metadata } from "next";
 import { Prose } from "@/components/Prose";
 
@@ -17,7 +18,10 @@ export default function ShippingReturns() {
           <tr><td>Over $100</td><td>Tracked, signature on delivery, insured</td></tr>
         </tbody>
       </table>
-      <p>Postage is calculated at checkout and paid by the buyer.</p>
+      <p>
+        <strong>Free shipping on orders over ${freeShippingOver()}</strong> (items total, sent as above). Below that, postage is
+        calculated at checkout and paid by the buyer.
+      </p>
       <h2>Returns</h2>
       <ul>
         <li>If an item arrives damaged or isn&apos;t as described, message us within 7 days with photos and we&apos;ll refund or replace it.</li>

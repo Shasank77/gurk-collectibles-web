@@ -46,6 +46,7 @@ Locally: `npm run cf:preview` runs the Worker build on http://localhost:8787.
 | `SITE_URL` | Public base URL for canonical links and the sitemap (default: the workers.dev address). Set to the domain once connected |
 | `GOOGLE_SITE_VERIFICATION`, `BING_SITE_VERIFICATION` | Meta-tag verification codes for Search Console and Bing Webmaster Tools |
 | `ABN` | Your ABN, shown in the footer, About page and tax invoice (read at runtime) |
+| `FREE_SHIPPING_OVER` | Free postage when items total at least this, default `199`; `0` turns it off. Used by checkout and every message on the site |
 | `AFTERPAY` | `true` after Afterpay is enabled in Stripe: shows "4 interest-free payments of $X" on product pages and the cart. Payment methods themselves (cards, Apple Pay, Google Pay, Afterpay) are switched on in the Stripe Dashboard; checkout uses whatever is enabled there. |
 | `STRIPE_SECRET_KEY` | Stripe secret key (`sk_test_…` while testing). Add as a Cloudflare **secret**, never commit it |
 | `STRIPE_WEBHOOK_SECRET` | Signing secret (`whsec_…`) of the webhook below. Cloudflare secret |
