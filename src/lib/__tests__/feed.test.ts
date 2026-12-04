@@ -5,7 +5,7 @@ import { feedItems, googleFeed } from "../feed";
 const p = (o: Partial<Product>): Product => ({
   sku: "P001", name: "Pikachu ex", set: "Ascended Heroes", number: "276/217", rarity: "Special Illustration Rare",
   type: "Pokémon card", condition: "Near Mint", language: "English", price: 798, images: ["https://x/a.jpg", "https://x/b.jpg"],
-  description: "", ...o,
+  description: "", stockImage: false, ...o,
 });
 
 describe("Google product feed", () => {
@@ -15,7 +15,7 @@ describe("Google product feed", () => {
       p({ sku: "P2", price: null }),
       p({ sku: "P3", images: [] }),
       p({ sku: "N1", type: "Coin" }),
-    ]);
+    ], { EBAY_ONLY_CATEGORIES: "coins" });
     expect(items.map((i) => i.sku)).toEqual(["P001"]);
   });
 
