@@ -5,7 +5,10 @@ export const site = {
   location: "Grafton, NSW",
   /** Public base URL, no trailing slash. Set SITE_URL to the domain once it's connected. */
   url: (process.env.SITE_URL ?? "https://gurk-collectibles-web.ghimiresha.workers.dev").replace(/\/$/, ""),
-  abn: process.env.NEXT_PUBLIC_ABN ?? "",
+  /** Read per request from the ABN variable in Cloudflare (NEXT_PUBLIC_ABN only works if set at build time). */
+  get abn() {
+    return (process.env.ABN || process.env.NEXT_PUBLIC_ABN || "").trim();
+  },
   ebayUrl: "https://www.ebay.com.au/str/gurkcollectibles",
   instagram: "gurkcollectibles",
   ebayFeedback: "100% positive feedback",
