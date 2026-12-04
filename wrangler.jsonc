@@ -7,5 +7,8 @@
   "assets": { "directory": ".open-next/assets", "binding": "ASSETS" },
   "observability": { "enabled": true },
   // Semi-live from Dec 2026: indexed, browse-only, buying via eBay. Set "false" to go back to password preview.
-  "vars": { "SITE_LIVE": "true" }
+  "vars": { "SITE_LIVE": "true" },
+  // Keep variables set in the Cloudflare dashboard (e.g. CHECKOUT_OPEN) when a git deploy runs.
+  // CHECKOUT_OPEN lives only in the dashboard so checkout can be switched off without a deploy.
+  "keep_vars": true
 }
