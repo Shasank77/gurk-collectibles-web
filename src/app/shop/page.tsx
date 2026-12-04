@@ -3,6 +3,8 @@ import type { Metadata } from "next";
 import { ShopBrowser } from "@/components/ShopBrowser";
 import { parseBrowse } from "@/lib/browse";
 import { categories, getProducts } from "@/lib/catalogue";
+import { FeaturedDeal } from "@/components/FeaturedDeal";
+import { featuredDeal } from "@/lib/featured";
 
 export const metadata: Metadata = {
   title: "Shop Pokémon cards and sealed product",
@@ -16,6 +18,7 @@ type Props = { searchParams: Promise<Record<string, string | string[] | undefine
 
 export default async function Shop({ searchParams }: Props) {
   const [products, sp] = await Promise.all([getProducts(), searchParams]);
+  const deal = featuredDeal(products);
   return (
     <div className="space-y-6">
       <div>
@@ -27,6 +30,7 @@ export default async function Shop({ searchParams }: Props) {
           <Link key={c.slug} href={`/shop/${c.slug}`} className="rounded-full border border-border px-4 py-1.5 text-sm hover:border-brand">{c.name}</Link>
         ))}
       </div>
+      {deal && <FeaturedDeal deal={deal} compact />}
       <ShopBrowser base="/shop" products={products} browse={parseBrowse(sp)} />
     </div>
   );

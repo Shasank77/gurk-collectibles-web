@@ -5,6 +5,8 @@ import { ProductGrid, ProductImage } from "@/components/ProductCard";
 import { formatAUD } from "@/lib/money";
 import { categories, getProducts, slugOf } from "@/lib/catalogue";
 import { site } from "@/lib/site";
+import { FeaturedDeal } from "@/components/FeaturedDeal";
+import { featuredDeal } from "@/lib/featured";
 
 const reasons = [
   ["Honest pictures", "Real photos of graded and higher-value items, label close-ups on slabs. Other cards show the official image, clearly labelled."],
@@ -18,6 +20,7 @@ export const dynamic = "force-dynamic";
 export default async function Home() {
   const products = await getProducts();
   const latest = products.slice(0, 8);
+  const deal = featuredDeal(products);
   // Hero: the priciest item that has a photo.
   const hero = products.filter((p) => p.images.length).sort((a, b) => (b.price ?? 0) - (a.price ?? 0))[0];
   return (
@@ -62,6 +65,8 @@ export default async function Home() {
           </ul>
         )}
       </section>
+
+      {deal && <FeaturedDeal deal={deal} />}
 
       <section className="space-y-3">
         <h2 className="text-2xl font-bold">Christmas gift ideas</h2>
