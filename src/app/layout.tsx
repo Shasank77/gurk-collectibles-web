@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Geist } from "next/font/google";
 import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
@@ -22,6 +22,9 @@ export const metadata: Metadata = {
   // Keep search engines out until launch (rulebook C6).
   robots: site.live ? undefined : { index: false, follow: false },
 };
+
+// Dark browser chrome on phones to match the site.
+export const viewport: Viewport = { themeColor: "#0a0a12", colorScheme: "dark" };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (

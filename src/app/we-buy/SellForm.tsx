@@ -18,7 +18,7 @@ function Field({ label, name, error, children }: { label: string; name: string; 
 
 export function SellForm() {
   const [state, action, pending] = useActionState(submitCollection, initial);
-  if (state.ok) return <p className="rounded-xl border border-border bg-surface p-4">{state.message}</p>;
+  if (state.ok) return <p className="rounded-2xl glass p-4">{state.message}</p>;
   const e = state.errors ?? {};
   return (
     <form action={action} className="space-y-4 max-w-xl">

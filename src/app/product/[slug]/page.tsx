@@ -68,7 +68,7 @@ export default async function ProductPage({ params }: Props) {
             <div className="grid grid-cols-4 gap-2">
               {p.images.slice(1).map((src) => (
                 // eslint-disable-next-line @next/next/no-img-element
-                <img key={src} src={src} alt={`${p.name} photo`} loading="lazy" className="aspect-square object-contain bg-white rounded" />
+                <img key={src} src={src} alt={`${p.name} photo`} loading="lazy" className="aspect-square object-contain card-stage rounded" />
               ))}
             </div>
           )}
@@ -102,7 +102,7 @@ export default async function ProductPage({ params }: Props) {
               <div key={k} className="contents"><dt className="text-muted">{k}</dt><dd>{v}</dd></div>
             ))}
           </dl>
-          <div className="rounded-xl border border-border bg-surface p-4 text-sm space-y-1">
+          <div className="rounded-2xl glass p-4 text-sm space-y-1">
             <p>The item in the photos is the exact one you&apos;ll receive.</p>
             {tier && <p>Sent as: <strong>{tier.label}</strong> ({tier.description}).</p>}
             <p>Dispatched from {site.location} within 2 business days. <Link href="/shipping-returns" className="underline">Shipping and returns</Link></p>
