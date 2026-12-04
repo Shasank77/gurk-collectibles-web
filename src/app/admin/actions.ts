@@ -164,3 +164,18 @@ export async function findStockImages(form: FormData) {
   }
   redirect(`${back}${back.includes("?") ? "&" : "?"}msg=${encodeURIComponent(msg)}`);
 }
+
+export type LookupState = { ok: boolean; message: string; hits: import("@/lib/cardLookup").CardHit[] };
+
+/** Admin → Add: search the Pokémon TCG API for a card (POKEMONTCG_KEY optional, raises rate limits). */
+export async function lookupCards(query: string): Promise<LookupState> {
+  const { searchCards } = await import("@/lib/cardLookup");
+  const q = query.trim().slice(0, 80);
+  if (q.length < 2) return { ok: false, message: "Type a card name, and the number if you have it.", hits: [] };
+  try {
+    const hits = await searchCards(q, { apiKey: process.env.POKEMONTCG_KEY?.trim() || undefined });
+    return { ok: true, message: hits.length ? "" : "No cards found. Try just the name, or name and number.", hits };
+  } catch (e) {
+    return { ok: false, message: (e as Error).message, hits: [] };
+  }
+}
