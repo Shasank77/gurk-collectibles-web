@@ -11,13 +11,24 @@ export type AddListing = {
   cost?: number | null;
   listPrice?: number | null;
   notes?: string;
+  description?: string;
   photos: PhotoUpload[];
 };
+
+/** A photo in its final position: one already saved (url) or a new upload. */
+export type PhotoEntry = { url: string } | PhotoUpload;
+
+export const MAX_PHOTOS = 5;
+
+export type ListingStatus = "In stock" | "Listed" | "Sold" | "Keep (PC)" | "Reserved" | "Removed";
 
 export type UpdateListing = {
   action: "update";
   sku: string;
-  status?: "In stock" | "Listed" | "Sold" | "Keep (PC)" | "Reserved";
+  item?: string;
+  condition?: string;
+  description?: string;
+  status?: ListingStatus;
   listPrice?: number | null;
   soldPrice?: number | null;
   soldDate?: string;
@@ -27,12 +38,17 @@ export type UpdateListing = {
   /** Added to the end of the row's notes instead of replacing them. */
   appendNote?: string;
   addPhotos?: PhotoUpload[];
+  /** Replaces all photos, in this order (at most MAX_PHOTOS). */
+  photos?: PhotoEntry[];
 };
+
+/** Copies a row as another unit of the same item: new SKU <base>-N, In stock. */
+export type DuplicateListing = { action: "duplicate"; sku: string };
 
 type Result = { ok?: boolean; sku?: string; error?: string; photos?: string[] };
 
 /** Sends a change to the Inventory Sheet through the Apps Script web app (doPost). */
-export async function writeSheet(body: AddListing | UpdateListing): Promise<{ sku: string; photos?: string[] }> {
+export async function writeSheet(body: AddListing | UpdateListing | DuplicateListing): Promise<{ sku: string; photos?: string[] }> {
   const url = process.env.INVENTORY_SOURCE_URL?.trim();
   const token = process.env.INVENTORY_TOKEN?.trim();
   if (!url || !token) throw new Error("The Sheet isn't connected (INVENTORY_SOURCE_URL / INVENTORY_TOKEN missing).");

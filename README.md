@@ -8,7 +8,7 @@ Own web shop for Gurk Collectibles (Pokémon singles, graded and sealed, Grafton
 
 ## Phases
 1. **Catalogue** (this) — home, shop + categories, product pages, about, shipping and returns, we buy collections, contact. Products come from the Inventory Sheet (In stock and Listed rows, never Keep (PC)); only safe fields are shown, never cost or notes.
-2. **Google Sheet sync + admin dashboard** — `/admin` reads the Inventory Sheet (the Sheet stays master) and shows stock value, sales vs the sell-down plan, profit after fees and GST, sell-through, coins left and today's 5 items to list.
+2. **Google Sheet sync + admin dashboard** — `/admin` reads the Inventory Sheet (the Sheet stays master) and shows stock value, sales vs the sell-down plan, profit after fees and GST, sell-through, coins left and today's 5 items to list. `/admin/items` edits an item (name, condition, public Description column, up to 5 photos in order), adds another unit (copies the row as `<SKU>-2`, `-3`, ...), and removes an item from the site (status **Removed**: hidden, row kept, not counted as stock).
 3. Checkout — Stripe test mode, postage tiers, GST tax invoices, orders written back to the Sheet.
 4. eBay link — sold on one channel ends the listing on the other.
 5. Launch check.

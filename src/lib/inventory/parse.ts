@@ -18,6 +18,8 @@ export type InventoryRow = {
   notes: string;
   /** Optional "Photos" column: image URLs separated by spaces, commas or new lines. */
   photos: string;
+  /** Optional "Description" column: public text shown on the product page. */
+  description: string;
 };
 
 /** Header text in the Sheet -> field. Matched by prefix, case-insensitive, so small renames don't break it. */
@@ -38,6 +40,7 @@ const HEADERS: [string, keyof InventoryRow][] = [
   ["postage", "postage"],
   ["notes", "notes"],
   ["photo", "photos"],
+  ["description", "description"],
 ];
 
 const NUMBER_FIELDS = new Set<keyof InventoryRow>(["cost", "marketValue", "listPrice", "soldPrice", "fees", "postage"]);

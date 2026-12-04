@@ -19,6 +19,8 @@ export type Product = {
   /** GST-inclusive AUD price, or null when not priced yet (shown as "make an offer"). */
   price: number | null;
   images: string[];
+  /** Public description from the Sheet's Description column (may be empty). */
+  description: string;
 };
 
 export type CategorySlug = "singles" | "graded" | "sealed" | "japanese" | "coins" | "lots";
@@ -84,7 +86,8 @@ export function toProduct(r: InventoryRow): Product {
     type: r.type,
     condition: r.condition.replace(/\s*•\s*/g, ", "),
     price: r.listPrice,
-    images: r.photos ? r.photos.split(/[\s,]+/).filter((u) => /^https:\/\//.test(u)) : [],
+    images: r.photos ? r.photos.split(/[\s,]+/).filter((u) => /^https:\/\//.test(u)).slice(0, 5) : [],
+    description: r.description ?? "",
   };
 }
 
