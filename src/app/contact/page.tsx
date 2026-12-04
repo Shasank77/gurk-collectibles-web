@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { Prose } from "@/components/Prose";
 import { site } from "@/lib/site";
 
-export const metadata: Metadata = { title: "Contact" };
+export const metadata: Metadata = { title: "Contact", alternates: { canonical: "/contact" } };
 
 export default function Contact() {
   return (

@@ -48,7 +48,7 @@ export default async function Home() {
           <Link href={`/product/${slugOf(hero)}`} className="relative mx-auto w-56 sm:w-64 group">
             <div aria-hidden className="absolute inset-0 -z-10 rounded-3xl blur-2xl opacity-70" style={{ backgroundImage: "var(--holo)" }} />
             <div className="rounded-2xl glass p-3 rotate-3 group-hover:rotate-0 transition-transform duration-300">
-              <ProductImage product={hero} large />
+              <ProductImage product={hero} large eager />
               <div className="mt-3 flex items-center justify-between gap-2">
                 <p className="text-sm font-medium line-clamp-1">{hero.name}</p>
                 {hero.price !== null && (

@@ -1,14 +1,23 @@
 import Link from "next/link";
-import { type Product, slugOf, titleOf } from "@/lib/catalogue";
+import { altOf, type Product, slugOf, titleOf } from "@/lib/catalogue";
 import { formatAUD } from "@/lib/money";
+import { sized } from "@/lib/images";
 
-export function ProductImage({ product, large = false }: { product: Product; large?: boolean }) {
+export function ProductImage({ product, large = false, eager = false }: { product: Product; large?: boolean; eager?: boolean }) {
   const src = product.images[0];
   if (src) {
     return (
       <div className="relative">
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={src} alt={product.name} loading="lazy" className="w-full aspect-[3/4] object-contain card-stage rounded-lg" />
+        <img
+          src={sized(src, large ? 800 : 400)}
+          alt={altOf(product, product.stockImage ? "official card image" : "front")}
+          width={large ? 600 : 300}
+          height={large ? 800 : 400}
+          loading={eager ? "eager" : "lazy"}
+          decoding="async"
+          className="w-full h-auto aspect-[3/4] object-contain card-stage rounded-lg"
+        />
         {product.stockImage && <StockBadge />}
       </div>
     );
@@ -29,10 +38,10 @@ export function StockBadge() {
   );
 }
 
-export function ProductCard({ product }: { product: Product }) {
+export function ProductCard({ product, eager = false }: { product: Product; eager?: boolean }) {
   return (
     <Link href={`/product/${slugOf(product)}`} className="group glass holo-hover rounded-2xl p-3 flex flex-col gap-3">
-      <ProductImage product={product} />
+      <ProductImage product={product} eager={eager} />
       <div className="flex-1">
         <p className="font-medium leading-snug line-clamp-2">{product.name}</p>
         <p className="text-xs text-muted">{[product.set, product.number].filter(Boolean).join(" · ")}</p>
@@ -54,7 +63,8 @@ export function ProductGrid({ products }: { products: Product[] }) {
   }
   return (
     <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-5">
-      {products.map((p) => <ProductCard key={p.sku} product={p} />)}
+      {/* First row loads straight away; the rest lazily as you scroll. */}
+      {products.map((p, i) => <ProductCard key={p.sku} product={p} eager={i < 2} />)}
     </div>
   );
 }

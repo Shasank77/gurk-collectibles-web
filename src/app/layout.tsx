@@ -14,7 +14,6 @@ export const metadata: Metadata = {
     "Pokémon singles, graded slabs and sealed product from an Australian seller in Grafton NSW. 100% positive eBay feedback, prices include GST, shipped Australia-wide.",
   openGraph: { siteName: site.name, locale: "en_AU", type: "website", images: [{ url: "/og.jpg", width: 1200, height: 630 }] },
   twitter: { card: "summary_large_image", images: ["/og.jpg"] },
-  alternates: { canonical: "/" },
   // Search Console / Bing verification tokens, set once you've added the site there.
   verification: {
     google: process.env.GOOGLE_SITE_VERIFICATION || undefined,

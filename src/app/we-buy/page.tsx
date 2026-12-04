@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { Prose } from "@/components/Prose";
 import { SellForm } from "./SellForm";
 
-export const metadata: Metadata = { title: "We buy Pokémon collections" };
+export const metadata: Metadata = { title: "We buy Pokémon collections", alternates: { canonical: "/we-buy" } };
 
 export default function WeBuy() {
   return (

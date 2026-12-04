@@ -1,3 +1,4 @@
+import { sized } from "@/lib/images";
 import { categoryOf, sellsOnSite, slugOf, titleOf, type Product } from "@/lib/catalogue";
 
 /**
@@ -30,7 +31,7 @@ export function describeProduct(p: Product): string {
 
 export function googleFeed(products: Product[], siteUrl: string, siteName: string, env: Record<string, string | undefined> = process.env): string {
   const items = feedItems(products, env).map((p) => {
-    const [image, ...more] = p.images;
+    const [image, ...more] = p.images.map((u) => sized(u, 1200, true));
     const coin = categoryOf(p) === "coins";
     const fields: [string, string][] = [
       ["g:id", p.sku],
