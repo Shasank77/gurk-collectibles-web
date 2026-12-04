@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { startCheckout } from "@/lib/orders";
 import { site } from "@/lib/site";
+import { isTestMode } from "@/lib/stripe";
 
 export const dynamic = "force-dynamic";
 
@@ -13,6 +14,8 @@ export async function POST(req: Request) {
     return NextResponse.json(out, { status: "error" in out ? 409 : 200 });
   } catch (e) {
     console.error("[checkout]", e);
-    return NextResponse.json({ error: "Checkout couldn't start. Please try again." }, { status: 502 });
+    // In Stripe test mode, show the reason so setup problems can be fixed from a screenshot.
+    const reason = isTestMode() && e instanceof Error ? ` (${e.message})` : "";
+    return NextResponse.json({ error: `Checkout couldn't start. Please try again.${reason}` }, { status: 502 });
   }
 }

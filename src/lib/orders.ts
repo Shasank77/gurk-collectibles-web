@@ -43,8 +43,9 @@ export async function startCheckout(skus: string[]): Promise<{ url: string } | {
     currency: "aud",
     success_url: `${site.url}/order/success?session_id={CHECKOUT_SESSION_ID}`,
     cancel_url: `${site.url}/cart`,
-    // 30 minutes is Stripe's minimum; reserved items return to the shop when it expires.
-    expires_at: Math.floor(Date.now() / 1000) + 30 * 60,
+    // Stripe's minimum is 30 minutes after it receives the request, so ask for 31 (exactly 30 is rejected
+    // once network time is counted). Reserved items return to the shop when it expires.
+    expires_at: Math.floor(Date.now() / 1000) + 31 * 60,
     line_items: cart.lines.map((l) => ({
       quantity: 1,
       price_data: {
