@@ -1,11 +1,11 @@
 /**
  * "Order today, arrives about ..." on product pages. Same numbers as the product JSON-LD
- * (dispatch within 2 business days, Australia Post 2 to 8 business days), worked out in Sydney time.
+ * (dispatch within 2 business days, Australia Post 2 to 10 business days, as on /shipping), worked out in Sydney time.
  */
 
 const HANDLING_DAYS = 2;
 const TRANSIT_MIN = 2;
-const TRANSIT_MAX = 8;
+const TRANSIT_MAX = 10;
 /** Last order date for Christmas delivery (matches the site banner). Month is 1-based. */
 export const CHRISTMAS_CUTOFF = { month: 12, day: 18 };
 
@@ -44,7 +44,7 @@ const fmt = (date: Date) =>
   new Intl.DateTimeFormat("en-AU", { timeZone: "UTC", weekday: "short", day: "numeric", month: "short" }).format(date);
 
 export type DeliveryEstimate = {
-  /** e.g. "Tue, 8 Dec – Fri, 18 Dec" */
+  /** e.g. "Tue, 8 Dec – Tue, 22 Dec" */
   arrives: string;
   /** Whole days left to order for Christmas delivery, or null outside 1–18 December. */
   christmasDaysLeft: number | null;

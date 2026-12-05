@@ -17,9 +17,9 @@ describe("addBusinessDays", () => {
 
 describe("deliveryEstimate", () => {
   it("gives a date range and Christmas days left in early December", () => {
-    // Sun 6 Dec (Sydney): earliest Tue 8 Dec, dispatch by Tue 8 Dec, latest 8 business days later = Fri 18 Dec.
+    // Sun 6 Dec (Sydney): earliest Tue 8 Dec, dispatch by Tue 8 Dec, latest 10 business days later = Tue 22 Dec.
     const e = deliveryEstimate(new Date("2026-12-05T21:34:00Z"));
-    expect(e.arrives).toBe("Tue, 8 Dec – Fri, 18 Dec");
+    expect(e.arrives).toBe("Tue, 8 Dec – Tue, 22 Dec");
     expect(e.christmasDaysLeft).toBe(12);
   });
 
