@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { site } from "@/lib/site";
+import { policyLinks } from "@/components/PolicyPage";
 
 export function Footer() {
   return (
@@ -21,7 +22,9 @@ export function Footer() {
         <div className="space-y-1">
           <p><a href={site.ebayUrl} className="hover:text-brand">Our eBay store</a></p>
           <p><a href={`https://instagram.com/${site.instagram}`} className="hover:text-brand">Instagram @{site.instagram}</a></p>
-          <p><Link prefetch={false} href="/shipping-returns" className="hover:text-brand">Shipping and returns</Link></p>
+          {policyLinks.map((l) => (
+            <p key={l.href}><Link prefetch={false} href={l.href} className="hover:text-brand">{l.label}</Link></p>
+          ))}
         </div>
       </div>
     </footer>

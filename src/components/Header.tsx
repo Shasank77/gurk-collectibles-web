@@ -7,7 +7,7 @@ const nav = [
   { href: "/shop", label: "Shop" },
   { href: "/we-buy", label: "We buy collections" },
   { href: "/about", label: "About" },
-  { href: "/shipping-returns", label: "Shipping" },
+  { href: "/shipping", label: "Shipping" },
   { href: "/contact", label: "Contact" },
 ];
 
