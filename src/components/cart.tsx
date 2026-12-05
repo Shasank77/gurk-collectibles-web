@@ -183,7 +183,8 @@ export function CartView({ testMode }: { testMode: boolean }) {
         {busy ? "Opening secure checkout…" : "Checkout"}
       </button>
       <p className="text-xs text-muted">
-        Secure payment by Stripe: card, Apple Pay or Google Pay. Items are held for you for 30 minutes during checkout.
+        Secure payment by Stripe: card, Apple Pay or Google Pay. Have a promo code? Enter it on the payment page. Items
+        are held for you for 30 minutes during checkout.
         {testMode && " TEST MODE: use card 4242 4242 4242 4242, any future date and any CVC. No real money moves."}
       </p>
     </div>

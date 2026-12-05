@@ -102,3 +102,16 @@ describe("Afterpay and real Stripe fees", () => {
     expect(splitFee(1, [])).toEqual([]);
   });
 });
+
+describe("promo codes", () => {
+  it("are on unless PROMO_CODES is false", async () => {
+    const { site } = await import("../site");
+    const old = process.env.PROMO_CODES;
+    delete process.env.PROMO_CODES;
+    expect(site.promoCodes).toBe(true);
+    process.env.PROMO_CODES = "false";
+    expect(site.promoCodes).toBe(false);
+    if (old === undefined) delete process.env.PROMO_CODES;
+    else process.env.PROMO_CODES = old;
+  });
+});

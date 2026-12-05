@@ -69,6 +69,9 @@ export async function startCheckout(skus: string[]): Promise<{ url: string } | {
       },
     ],
     phone_number_collection: { enabled: true },
+    // Promo codes made in the Stripe Dashboard (Product catalogue → Coupons). Discounts apply to items, not postage,
+    // and each line's amount_total is after the discount, so the Sheet records what was really paid.
+    ...(site.promoCodes && { allow_promotion_codes: true }),
     custom_text: {
       submit: { message: "Prices include GST. Dispatched from Grafton NSW within 2 business days. Your tax invoice is on the next page." },
     },
