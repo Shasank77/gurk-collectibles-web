@@ -83,22 +83,19 @@ export default async function ProductPage({ params }: Props) {
             currency: "AUD",
             value: freeShippingOver() > 0 && p.price >= freeShippingOver() ? 0 : shippingPrices()[requiredTier(p.price).id],
           },
-          // Dispatched within 2 business days from Grafton, then Australia Post 2 to 8 business days.
+          // Dispatched within 2 business days from Grafton, then Australia Post 2 to 10 business days (/shipping).
           deliveryTime: {
             "@type": "ShippingDeliveryTime",
             handlingTime: { "@type": "QuantitativeValue", minValue: 0, maxValue: 2, unitCode: "DAY" },
-            transitTime: { "@type": "QuantitativeValue", minValue: 2, maxValue: 8, unitCode: "DAY" },
+            transitTime: { "@type": "QuantitativeValue", minValue: 2, maxValue: 10, unitCode: "DAY" },
           },
         },
-        // Matches /shipping-returns: 14 days, by post, buyer pays return postage (sealed must be unopened).
+        // Matches /returns: no change-of-mind returns (faulty or incorrect items are covered by the ACL).
         hasMerchantReturnPolicy: {
           "@type": "MerchantReturnPolicy",
           applicableCountry: "AU",
-          returnPolicyCategory: "https://schema.org/MerchantReturnFiniteReturnWindow",
-          merchantReturnDays: 14,
-          returnMethod: "https://schema.org/ReturnByMail",
-          returnFees: "https://schema.org/ReturnShippingFees",
-          merchantReturnLink: `${site.url}/shipping-returns`,
+          returnPolicyCategory: "https://schema.org/MerchantReturnNotPermitted",
+          merchantReturnLink: `${site.url}/returns`,
         },
         seller: { "@type": "Organization", name: site.name },
       },
@@ -168,9 +165,9 @@ export default async function ProductPage({ params }: Props) {
           <ul className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs">
             {[
               ["★ " + site.ebayFeedback, `${site.ebayOrders} eBay orders`, site.ebayUrl],
-              ["Ships in 2 business days", `From ${site.location}, Australia Post`, "/shipping-returns"],
+              ["Ships in 2 business days", `From ${site.location}, Australia Post`, "/shipping"],
               site.checkoutOpen
-                ? ["Secure checkout", "Stripe: card, Apple Pay, Google Pay", "/shipping-returns"]
+                ? ["Secure checkout", "Stripe: card, Apple Pay, Google Pay", "/shipping"]
                 : ["eBay buyer protection", "Buy through our eBay store", site.ebayUrl],
             ].map(([t, s, href]) => (
               <li key={t}>
@@ -200,7 +197,7 @@ export default async function ProductPage({ params }: Props) {
               <p>The item in the photos is the exact one you&apos;ll receive.</p>
             )}
             {tier && <p>Sent as: <strong>{tier.label}</strong> ({tier.description}).</p>}
-            <p>Dispatched from {site.location} within 2 business days. <Link prefetch={false} href="/shipping-returns" className="underline">Shipping and returns</Link></p>
+            <p>Dispatched from {site.location} within 2 business days. <Link prefetch={false} href="/shipping" className="underline">Shipping policy</Link></p>
           </div>
         </div>
       </div>

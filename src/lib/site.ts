@@ -7,7 +7,16 @@ export const site = {
   url: (process.env.SITE_URL ?? "https://gurk-collectibles-web.ghimiresha.workers.dev").replace(/\/$/, ""),
   /** Read per request from the ABN variable in Cloudflare (NEXT_PUBLIC_ABN only works if set at build time). */
   get abn() {
-    return (process.env.ABN || process.env.NEXT_PUBLIC_ABN || "").trim();
+    const env = process.env as Record<string, string | undefined>;
+    return (env["ABN"] || env["NEXT_PUBLIC_ABN"] || "").trim();
+  },
+  /**
+   * Support email for the policy pages. Read per request (SUPPORT_EMAIL, or NEXT_PUBLIC_SUPPORT_EMAIL) so it
+   * can be set in Cloudflare without a code change. Empty when not set.
+   */
+  get supportEmail() {
+    const env = process.env as Record<string, string | undefined>;
+    return (env["SUPPORT_EMAIL"] || env["NEXT_PUBLIC_SUPPORT_EMAIL"] || "").trim();
   },
   ebayUrl: "https://www.ebay.com.au/str/gurkcollectibles",
   instagram: "gurkcollectibles",
