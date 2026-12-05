@@ -83,6 +83,22 @@ export default async function ProductPage({ params }: Props) {
             currency: "AUD",
             value: freeShippingOver() > 0 && p.price >= freeShippingOver() ? 0 : shippingPrices()[requiredTier(p.price).id],
           },
+          // Dispatched within 2 business days from Grafton, then Australia Post 2 to 8 business days.
+          deliveryTime: {
+            "@type": "ShippingDeliveryTime",
+            handlingTime: { "@type": "QuantitativeValue", minValue: 0, maxValue: 2, unitCode: "DAY" },
+            transitTime: { "@type": "QuantitativeValue", minValue: 2, maxValue: 8, unitCode: "DAY" },
+          },
+        },
+        // Matches /shipping-returns: 14 days, by post, buyer pays return postage (sealed must be unopened).
+        hasMerchantReturnPolicy: {
+          "@type": "MerchantReturnPolicy",
+          applicableCountry: "AU",
+          returnPolicyCategory: "https://schema.org/MerchantReturnFiniteReturnWindow",
+          merchantReturnDays: 14,
+          returnMethod: "https://schema.org/ReturnByMail",
+          returnFees: "https://schema.org/ReturnShippingFees",
+          merchantReturnLink: `${site.url}/shipping-returns`,
         },
         seller: { "@type": "Organization", name: site.name },
       },
@@ -194,7 +210,10 @@ export default async function ProductPage({ params }: Props) {
           <ProductGrid products={related} />
         </section>
       )}
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
+      {/* Google requires an image for product results: items with no photo yet skip the Product markup. */}
+      {p.images.length > 0 && (
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
+      )}
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbs).replace(/</g, "\\u003c") }} />
     </div>
   );
