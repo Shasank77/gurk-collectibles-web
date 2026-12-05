@@ -1,0 +1,28 @@
+/**
+ * Worker entry: the OpenNext (Next.js) worker behind an edge page cache. See src/lib/edgeCache.ts
+ * for why (Cloudflare free-plan CPU limit). Built by `opennextjs-cloudflare build`, bundled by wrangler.
+ */
+// eslint-disable-next-line @typescript-eslint/ban-ts-comment
+// @ts-ignore -- generated at build time by opennextjs-cloudflare
+import nextWorker from "./.open-next/worker.js";
+import { isCacheable, servePage } from "./src/lib/edgeCache";
+
+// eslint-disable-next-line @typescript-eslint/ban-ts-comment
+// @ts-ignore -- generated at build time by opennextjs-cloudflare
+export { DOQueueHandler, DOShardedTagCache, BucketCachePurge } from "./.open-next/worker.js";
+
+type Env = { SITE_LIVE?: string };
+type Ctx = { waitUntil(p: Promise<unknown>): void; passThroughOnException(): void };
+type Handler = { fetch(req: Request, env: Env, ctx: Ctx): Promise<Response> };
+
+const next = nextWorker as Handler;
+
+const worker = {
+  async fetch(req: Request, env: Env, ctx: Ctx): Promise<Response> {
+    const cache = (caches as unknown as { default: Cache }).default;
+    if (!isCacheable(req, env.SITE_LIVE === "true")) return next.fetch(req, env, ctx);
+    return servePage(req, ctx, cache, () => next.fetch(req, env, ctx));
+  },
+};
+
+export default worker;

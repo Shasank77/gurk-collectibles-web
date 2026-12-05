@@ -21,7 +21,7 @@ export function Footer() {
         <div className="space-y-1">
           <p><a href={site.ebayUrl} className="hover:text-brand">Our eBay store</a></p>
           <p><a href={`https://instagram.com/${site.instagram}`} className="hover:text-brand">Instagram @{site.instagram}</a></p>
-          <p><Link href="/shipping-returns" className="hover:text-brand">Shipping and returns</Link></p>
+          <p><Link prefetch={false} href="/shipping-returns" className="hover:text-brand">Shipping and returns</Link></p>
         </div>
       </div>
     </footer>
