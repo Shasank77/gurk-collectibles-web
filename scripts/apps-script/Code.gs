@@ -231,7 +231,7 @@ function stockImages_(b) {
   if (n < 1) return { ok: true, filled: 0, notFound: 0, remaining: 0 };
   var width = sheet.getLastColumn();
   var grid = sheet.getRange(FIRST_DATA_ROW, 1, n, width).getValues();
-  var limit = Math.min(Number(b.limit) || 25, 60);
+  var limit = Math.min(Number(b.limit) || 15, 60);
 
   var todo = [];
   grid.forEach(function (r, i) {
@@ -251,6 +251,16 @@ function stockImages_(b) {
     };
   });
   var responses = requests.length ? UrlFetchApp.fetchAll(requests) : [];
+  // pokemontcg.io sometimes answers 429/500/504 under load: retry those once, one at a time, after a pause.
+  var retry = [];
+  responses.forEach(function (res, i) { if (res.getResponseCode() !== 200) retry.push(i); });
+  if (retry.length) {
+    Utilities.sleep(2000);
+    retry.forEach(function (i) {
+      try { responses[i] = UrlFetchApp.fetch(requests[i].url, requests[i]); } catch (err) { /* keep the failed one */ }
+      Utilities.sleep(300);
+    });
+  }
   var filled = 0, notFound = 0, failed = 0;
   responses.forEach(function (res, i) {
     var t = batch[i];

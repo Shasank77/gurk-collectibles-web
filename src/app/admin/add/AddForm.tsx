@@ -6,6 +6,7 @@ import { PhotoPicker, toPayload, type PickedPhoto } from "../PhotoPicker";
 import { ebayFee, ebayTakeHome } from "@/lib/inventory/fees";
 import { formatAUD } from "@/lib/money";
 import { CardLookup } from "./CardLookup";
+import { ConditionField } from "../ConditionField";
 
 const input = "w-full rounded-lg border border-border bg-surface px-3 py-2.5 text-base";
 
@@ -59,10 +60,10 @@ export function AddForm() {
             <option>Lot</option>
           </select>
         </label>
-        <label className="block space-y-1">
+        <div className="col-span-2 block space-y-1">
           <span className="text-sm font-medium">Condition / grade</span>
-          <input name="condition" className={input} placeholder="Near Mint, PSA 10, Sealed" />
-        </label>
+          <ConditionField key={type} defaultValue={type === "Pokémon sealed" ? "Sealed" : ""} className={input} />
+        </div>
       </div>
 
       <div className="grid grid-cols-2 gap-3">
