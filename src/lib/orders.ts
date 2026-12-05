@@ -6,6 +6,7 @@ import { writeSheet } from "@/lib/inventory/write";
 import { stripe } from "@/lib/stripe";
 import { site } from "@/lib/site";
 import { sized } from "@/lib/images";
+import { isHighValue, orderNote } from "@/lib/shipping";
 
 const MAX_ITEMS = 20;
 
@@ -69,6 +70,8 @@ export async function startCheckout(skus: string[]): Promise<{ url: string } | {
       },
     ],
     phone_number_collection: { enabled: true },
+    // Full billing address lets Stripe run address (AVS) checks alongside the CVC check.
+    billing_address_collection: "required",
     // Promo codes made in the Stripe Dashboard (Product catalogue → Coupons). Discounts apply to items, not postage,
     // and each line's amount_total is after the discount, so the Sheet records what was really paid.
     ...(site.promoCodes && { allow_promotion_codes: true }),
@@ -77,6 +80,9 @@ export async function startCheckout(skus: string[]): Promise<{ url: string } | {
     },
     metadata: { skus: cart.lines.map((l) => l.sku).join(","), prev: cart.lines.map((l) => cart.prev[l.sku]).join("|") },
     payment_intent_data: { description: `Gurk Collectibles order: ${cart.lines.map((l) => l.sku).join(", ")}` },
+    // $100+ orders: ask the bank for 3D Secure whenever the card supports it. A fraud dispute on a 3DS-authenticated
+    // payment is usually the card issuer's liability, not ours. Smaller orders skip it so checkout stays one step.
+    ...(isHighValue(cart.subtotal) && { payment_method_options: { card: { request_three_d_secure: "any" } } }),
   });
 
   try {
@@ -92,7 +98,7 @@ type CompletedSession = {
   id: string;
   payment_status: string;
   metadata?: { skus?: string; prev?: string };
-  line_items?: { data: { amount_total: number; price?: { product?: { metadata?: { sku?: string } } } }[] };
+  line_items?: { data: { amount_total: number; amount_subtotal?: number; price?: { product?: { metadata?: { sku?: string } } } }[] };
   payment_intent?: { latest_charge?: { balance_transaction?: { fee: number } | string | null } | string | null } | string | null;
 };
 
@@ -115,6 +121,8 @@ export async function completeOrder(sessionId: string) {
   const fee = actualFee(s);
   // Postage is part of the charge too, so its share of the fee lands on the items (the business pays it either way).
   const shares = fee === null ? null : splitFee(fee, lines.map((l) => l.amount_total / 100));
+  // Judged on item prices before any promo code, the same way checkout picked the postage tier.
+  const highValue = isHighValue(lines.reduce((a, l) => a + (l.amount_subtotal ?? l.amount_total), 0) / 100);
   await Promise.all(
     lines.map((l, i) => {
       const sku = l.price?.product?.metadata?.sku;
@@ -127,7 +135,7 @@ export async function completeOrder(sessionId: string) {
         soldPrice: price,
         soldDate: today,
         fees: shares ? shares[i] : stripeFeeShare(price, lines.length),
-        appendNote: `Website order ${s.id}`,
+        appendNote: orderNote(s.id, highValue),
       });
     }),
   );

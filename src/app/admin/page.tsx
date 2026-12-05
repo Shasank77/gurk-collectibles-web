@@ -3,6 +3,7 @@ import { formatAUD } from "@/lib/money";
 import { byType, coinsLeft, lotCandidates, salesVsPlan, todaysPicks, totals } from "@/lib/inventory/metrics";
 import { COIN_EXIT_DEADLINE, DAILY_LISTING_COUNT, LOT_THRESHOLD } from "@/lib/inventory/plan";
 import { loadInventory, type Inventory } from "@/lib/inventory/source";
+import { HIGH_VALUE_CHECK, HIGH_VALUE_SHIP, highValueToPack } from "@/lib/shipping";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Dashboard", robots: { index: false, follow: false } };
@@ -55,6 +56,7 @@ export default async function Dashboard() {
   const picks = todaysPicks(rows);
   const lots = lotCandidates(rows);
   const coins = coinsLeft(rows);
+  const toPack = highValueToPack(rows, new Date());
   const maxTarget = Math.max(...plan.map((m) => Math.max(m.target, m.sales)), 1);
   const maxTypeValue = Math.max(...types.map((x) => x.stockValue), 1);
 
@@ -66,6 +68,25 @@ export default async function Dashboard() {
           {inv.source === "sheet" ? "Live from the Inventory Sheet" : "Sample data (Sheet not connected yet)"} · updated {sydneyTime(inv.updatedAt)}
         </p>
       </div>
+
+      {toPack.length > 0 && (
+        <section className="rounded-xl border-2 border-amber-400 bg-amber-400/10 p-4 space-y-2">
+          <h2 className="text-lg font-semibold">⚠ High-value website orders (last 14 days)</h2>
+          <p className="text-sm">
+            {HIGH_VALUE_CHECK}. Send as <strong>{HIGH_VALUE_SHIP}</strong>.
+          </p>
+          <ul className="text-sm space-y-1">
+            {toPack.map((r) => (
+              <li key={r.sku} className="flex flex-wrap gap-x-3">
+                <span className="font-mono">{r.sku}</span>
+                <span>{r.item}</span>
+                {r.soldPrice !== null && <span className="tabular-nums">{formatAUD(r.soldPrice)}</span>}
+                <span className="text-muted">sold {r.soldDate}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       <div className="grid grid-cols-2 lg:grid-cols-5 gap-3">
         <Tile label="Stock at market value" value={formatAUD(t.stockValue)} note={`${t.stockLines} lines in stock`} />

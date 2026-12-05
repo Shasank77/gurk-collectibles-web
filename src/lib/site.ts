@@ -34,6 +34,10 @@ export const site = {
   get promoCodes() {
     return process.env.PROMO_CODES?.trim() !== "false";
   },
+  /** PACKING_VIDEO_NOTE="true" once every $100+ order is packed on video with tamper seals: shows that promise to buyers. */
+  get packingVideoNote() {
+    return process.env.PACKING_VIDEO_NOTE?.trim() === "true";
+  },
   get checkoutOpen() {
     return process.env.CHECKOUT_OPEN?.trim() === "true" && !!process.env.STRIPE_SECRET_KEY?.trim();
   },

@@ -19,3 +19,28 @@ export const shippingTiers: ShippingTier[] = [
 export function requiredTier(orderTotal: number): ShippingTier {
   return [...shippingTiers].reverse().find((t) => orderTotal >= t.minOrder) ?? shippingTiers[0];
 }
+
+/** Orders with items worth this much or more (AUD) get 3D Secure, signature + Extra Cover, and a packing checklist. */
+export const HIGH_VALUE_MIN = 100;
+
+export const isHighValue = (itemsTotal: number) => itemsTotal >= HIGH_VALUE_MIN;
+
+/** What the owner must do before posting a high-value order (written to the Sheet's Notes). */
+export const HIGH_VALUE_SHIP = "Tracked + Signature + Extra Cover";
+export const HIGH_VALUE_CHECK = "HIGH VALUE ($100+): Record Packing Video + Void Seal + AusPost Signature";
+export const HIGH_VALUE_MARK = "HIGH VALUE ($100+)";
+
+/** Note appended to each sold row of a website order. */
+export function orderNote(sessionId: string, highValue: boolean): string {
+  return highValue ? `Website order ${sessionId} · ⚠ ${HIGH_VALUE_CHECK} · Ship: ${HIGH_VALUE_SHIP}` : `Website order ${sessionId}`;
+}
+
+type SoldRow = { sku: string; item: string; status: string; soldDate: string | null; soldPrice?: number | null; notes: string };
+
+/** Recent website sales flagged high value, newest first: the admin dashboard's "pack on video" list. */
+export function highValueToPack<R extends SoldRow>(rows: R[], today: Date, days = 14): R[] {
+  const since = new Date(today.getTime() - days * 86_400_000).toISOString().slice(0, 10);
+  return rows
+    .filter((r) => r.status.toLowerCase() === "sold" && r.notes.includes(HIGH_VALUE_MARK) && (r.soldDate ?? "") >= since)
+    .sort((a, b) => (b.soldDate ?? "").localeCompare(a.soldDate ?? ""));
+}
