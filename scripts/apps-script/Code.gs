@@ -179,6 +179,8 @@ function duplicate_(b) {
 /* ---------- stock images (Pokémon TCG API) ---------- */
 
 var NOT_FOUND = 'none';
+/** Written when neither source has the item, so it isn't looked up again. Clear the cell to retry. */
+var NOT_FOUND_ANY = 'none (both sources)';
 
 /**
  * "Baxcalibur (Paldea Evolved, Illustration Rare • 210/193)" -> { name: 'Baxcalibur', set: 'Paldea Evolved',
@@ -234,11 +236,16 @@ function stockImages_(b) {
   var grid = sheet.getRange(FIRST_DATA_ROW, 1, n, width).getValues();
   var limit = Math.min(Number(b.limit) || 15, 60);
 
-  var todo = [];
+  var todo = [], recheck = [];
   grid.forEach(function (r, i) {
-    if (!String(r[cSku - 1]).trim() || String(r[cPhoto - 1]).trim() || String(r[cStock - 1]).trim()) return;
+    var stock = String(r[cStock - 1]).trim();
+    if (!String(r[cSku - 1]).trim() || String(r[cPhoto - 1]).trim()) return;
+    if (stock && stock !== NOT_FOUND) return;
     var q = cardQuery_(r[cItem - 1], r[cType - 1]);
-    if (q) todo.push({ row: FIRST_DATA_ROW + i, q: q });
+    if (!q) return;
+    var t = { row: FIRST_DATA_ROW + i, sku: String(r[cSku - 1]).trim(), q: q };
+    // "none" from an earlier run means the Pokémon TCG API had no image: only TCGplayer is left to check.
+    if (stock === NOT_FOUND) recheck.push(t); else todo.push(t);
   });
   var batch = todo.slice(0, limit);
   var key = String(PropertiesService.getScriptProperties().getProperty('POKEMONTCG_KEY') || '').trim();
@@ -265,23 +272,45 @@ function stockImages_(b) {
   var cat = tcgcsvCatalog_();
   var sealed = sealedImages_(sheet, grid, cols, cat);
   var filled = sealed.filled, notFound = sealed.notFound, failed = sealed.failed;
+  var missing = sealed.missing.slice();
+  /** TCGplayer (via TCGCSV) for a single: same set, same card number, unique name match. '' when no clean match. */
+  var backup = function (t) {
+    var g = cat.group(t.q.set);
+    // A named set must have its own group: never guess from Miscellaneous for it.
+    if (!g || (t.q.set && g.name === MISC_GROUP)) return '';
+    var hit = pickSingle_(t.q, cat.products(g));
+    return hit ? cat.image(hit.imageUrl) : '';
+  };
+  var settle = function (t, url) {
+    sheet.getRange(t.row, cStock).setValue(url || NOT_FOUND_ANY);
+    if (url) filled++; else { notFound++; missing.push(t.sku); }
+  };
   responses.forEach(function (res, i) {
     var t = batch[i];
     if (res.getResponseCode() !== 200) {
-      // Pokémon TCG API down or rate limited: try TCGCSV (TCGplayer's catalogue) for this card instead.
-      var g = t.q.set ? cat.group(t.q.set) : cat.group('');
-      var hit = pickSingle_(t.q, cat.products(g));
-      var backup = hit ? cat.image(hit.imageUrl) : '';
-      if (backup) { sheet.getRange(t.row, cStock).setValue(backup); filled++; } else failed++; // else try again later
+      // Pokémon TCG API down or rate limited: use TCGplayer if it matches cleanly, otherwise try again later.
+      var url = cat.groups() ? backup(t) : '';
+      if (url) { sheet.getRange(t.row, cStock).setValue(url); filled++; } else failed++;
       return;
     }
     var data = JSON.parse(res.getContentText()).data || [];
     var card = pickCard_(t.q, data);
-    var url = card && card.images ? card.images.large || card.images.small : '';
-    sheet.getRange(t.row, cStock).setValue(url || NOT_FOUND);
-    if (url) filled++; else notFound++;
+    var first = card && card.images ? card.images.large || card.images.small : '';
+    if (first) { sheet.getRange(t.row, cStock).setValue(first); filled++; return; }
+    // No image from the first source: TCGplayer is the second source.
+    if (!cat.groups()) { sheet.getRange(t.row, cStock).setValue(NOT_FOUND); failed++; return; }
+    settle(t, backup(t));
   });
-  return { ok: true, filled: filled, notFound: notFound, failed: failed, remaining: todo.length - (filled - sealed.filled) - (notFound - sealed.notFound) + sealed.failed };
+  // Earlier "none" rows: second source only (no extra Pokémon TCG API calls).
+  var rechecked = 0;
+  if (cat.groups()) {
+    recheck.slice(0, Math.max(0, limit * 2)).forEach(function (t) { settle(t, backup(t)); rechecked++; });
+  }
+  var singlesDone = batch.length - failed + sealed.failed;
+  return {
+    ok: true, filled: filled, notFound: notFound, failed: failed, missing: missing,
+    remaining: todo.length - singlesDone + recheck.length - rechecked,
+  };
 }
 
 /* ---------- sealed product images (TCGCSV) ---------- */
@@ -411,9 +440,9 @@ function sealedImages_(sheet, grid, cols, cat) {
   grid.forEach(function (r, i) {
     if (!String(r[cSku - 1]).trim() || String(r[cPhoto - 1]).trim() || String(r[cStock - 1]).trim()) return;
     var q = sealedQuery_(r[cItem - 1], r[cType - 1]);
-    if (q) todo.push({ row: FIRST_DATA_ROW + i, q: q });
+    if (q) todo.push({ row: FIRST_DATA_ROW + i, sku: String(r[cSku - 1]).trim(), q: q });
   });
-  var out = { filled: 0, notFound: 0, failed: 0 };
+  var out = { filled: 0, notFound: 0, failed: 0, missing: [] };
   if (!todo.length) return out;
   if (!cat.groups()) { out.failed = todo.length; return out; }
   todo.forEach(function (t) {
@@ -428,7 +457,7 @@ function sealedImages_(sheet, grid, cols, cat) {
     }
     var url = p ? cat.image(p.imageUrl) : '';
     sheet.getRange(t.row, cStock).setValue(url || NOT_FOUND);
-    if (url) out.filled++; else out.notFound++;
+    if (url) out.filled++; else { out.notFound++; out.missing.push(t.sku); }
   });
   return out;
 }

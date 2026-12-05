@@ -48,7 +48,7 @@ export type DuplicateListing = { action: "duplicate"; sku: string };
 /** Fills the Sheet's "Stock image" column for up to `limit` English singles that have no photos. */
 export type StockImagesRequest = { action: "stockImages"; limit?: number };
 
-export type StockImagesResult = { filled: number; notFound: number; failed: number; remaining: number };
+export type StockImagesResult = { filled: number; notFound: number; failed: number; remaining: number; missing?: string[] };
 
 type Result = { ok?: boolean; sku?: string; error?: string; photos?: string[] } & Partial<StockImagesResult>;
 

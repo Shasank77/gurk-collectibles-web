@@ -49,7 +49,7 @@ export default async function Items({ searchParams }: Props) {
         <input type="hidden" name="back" value={back} />
         <button className={btn}>Find stock images</button>
         <span className="text-xs text-muted">
-          Official images for English singles (Pokémon TCG API, TCGplayer as backup) and sealed product (TCGplayer via TCGCSV) with no photos ({stockLeft} without a photo or stock image). Your own photos always show instead.
+          Official images for English singles (Pokémon TCG API first, TCGplayer when it has none) and sealed product (TCGplayer via TCGCSV). Only clean set + number matches are used; Japanese items are skipped with no photos ({stockLeft} without a photo or stock image). Your own photos always show instead.
         </span>
       </form>
       <p className="text-xs text-muted">Showing {rows.length} items, highest value first.</p>
