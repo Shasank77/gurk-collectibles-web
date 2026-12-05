@@ -2,6 +2,8 @@
 
 import Link from "next/link";
 import { useEffect, useState, useSyncExternalStore } from "react";
+import { HighValueBadge } from "@/components/HighValueBadge";
+import { isHighValue } from "@/lib/shipping";
 
 const KEY = "gurk-cart";
 const EVENT = "gurk-cart-change";
@@ -175,6 +177,7 @@ export function CartView({ testMode }: { testMode: boolean }) {
         <dt className="font-semibold text-base">Total</dt><dd className="font-semibold text-base">{aud(quote.total)}</dd>
         <dt className="text-muted">Includes GST of</dt><dd className="text-muted">{aud(quote.gst)}</dd>
       </dl>
+      {isHighValue(quote.subtotal) && <HighValueBadge />}
       {!quote.freeShipping && !!quote.freeOver && quote.subtotal > 0 && (
         <p className="text-sm text-accent">Add {aud(quote.freeOver - quote.subtotal)} more for free postage.</p>
       )}

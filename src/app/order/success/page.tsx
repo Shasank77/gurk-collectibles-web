@@ -3,6 +3,8 @@ import { ClearCart } from "@/components/cart";
 import { formatAUD, gstIncluded } from "@/lib/money";
 import { site } from "@/lib/site";
 import { stripe } from "@/lib/stripe";
+import { HighValueBadge } from "@/components/HighValueBadge";
+import { isHighValue } from "@/lib/shipping";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Thank you", robots: { index: false, follow: false } };
@@ -38,6 +40,7 @@ export default async function Success({ searchParams }: Props) {
   }
 
   const total = s.amount_total / 100;
+  const highValue = isHighValue((s.line_items?.data ?? []).reduce((a, l) => a + (l.amount_subtotal ?? l.amount_total), 0) / 100);
   const ship = s.collected_information?.shipping_details ?? s.shipping_details;
   const addr = ship?.address ?? {};
   const date = new Date(s.created * 1000).toLocaleDateString("en-AU", { timeZone: "Australia/Sydney", day: "numeric", month: "long", year: "numeric" });
@@ -49,6 +52,15 @@ export default async function Success({ searchParams }: Props) {
         <h1 className="text-3xl font-bold">Thanks{s.customer_details?.name ? `, ${s.customer_details.name.split(" ")[0]}` : ""}!</h1>
         <p className="text-muted">Your order is paid. We&apos;ll post it from Grafton within 2 business days and email tracking where the postage tier has it.</p>
       </div>
+
+      {highValue && (
+        <div className="space-y-2">
+          <HighValueBadge />
+          {site.packingVideoNote && (
+            <p className="text-sm text-muted">To protect both buyer and seller, all orders over $100 are packed on video with tamper-evident seals.</p>
+          )}
+        </div>
+      )}
 
       <section className="rounded-2xl glass p-5 space-y-4 print:border-0">
         <div className="flex flex-wrap justify-between gap-2">
