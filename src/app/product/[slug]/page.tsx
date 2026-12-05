@@ -10,6 +10,7 @@ import { altOf, categories, categoryOf, ebayLinkOf, getProductBySlug, getProduct
 import { afterpayInstalment, freeShippingOver, shippingPrices } from "@/lib/checkout";
 import { formatAUD, gstIncluded } from "@/lib/money";
 import { requiredTier } from "@/lib/shipping";
+import { christmasLine, deliveryEstimate } from "@/lib/delivery";
 import { site } from "@/lib/site";
 import { sized } from "@/lib/images";
 
@@ -50,6 +51,7 @@ export default async function ProductPage({ params }: Props) {
   const related = relatedProducts(p, await getProducts());
   const cat = categories.find((c) => c.slug === categoryOf(p))!;
   const tier = p.price === null ? null : requiredTier(p.price);
+  const delivery = deliveryEstimate(new Date());
   const details: [string, string | undefined][] = [
     ["Set", p.set], ["Number", p.number], ["Rarity", p.rarity], ["Language", p.language], ["Condition", p.condition], ["SKU", p.sku],
   ];
@@ -162,6 +164,14 @@ export default async function ProductPage({ params }: Props) {
               Ask a question
             </Link>
           </div>
+          {sellsOnSite(p) && p.price !== null && (
+            <div className="rounded-xl border border-border px-4 py-3 text-sm">
+              <p>
+                Order today, arrives around <strong>{delivery.arrives}</strong> with Australia Post.
+              </p>
+              {delivery.christmasDaysLeft !== null && <p className="text-brand font-medium">🎄 {christmasLine(delivery.christmasDaysLeft)}</p>}
+            </div>
+          )}
           <ul className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs">
             {[
               ["★ " + site.ebayFeedback, `${site.ebayOrders} eBay orders`, site.ebayUrl],

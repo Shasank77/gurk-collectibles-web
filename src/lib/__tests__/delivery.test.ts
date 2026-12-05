@@ -1,0 +1,36 @@
+import { describe, expect, it } from "vitest";
+import { addBusinessDays, christmasLine, deliveryEstimate, sydneyToday } from "@/lib/delivery";
+
+describe("sydneyToday", () => {
+  it("uses Sydney time, not UTC", () => {
+    // 21:34 UTC on 5 Dec is 8:34 AM on 6 Dec in Sydney.
+    expect(sydneyToday(new Date("2026-12-05T21:34:00Z"))).toEqual({ y: 2026, m: 12, d: 6 });
+  });
+});
+
+describe("addBusinessDays", () => {
+  it("skips weekends and Christmas holidays", () => {
+    // Mon 21 Dec + 4 business days: Tue 22, Wed 23, Thu 24, (Fri 25 holiday, weekend) Mon 28.
+    expect(addBusinessDays(new Date(Date.UTC(2026, 11, 21)), 4).toISOString().slice(0, 10)).toBe("2026-12-28");
+  });
+});
+
+describe("deliveryEstimate", () => {
+  it("gives a date range and Christmas days left in early December", () => {
+    // Sun 6 Dec (Sydney): earliest Tue 8 Dec, dispatch by Tue 8 Dec, latest 10 business days later = Tue 22 Dec.
+    const e = deliveryEstimate(new Date("2026-12-05T21:34:00Z"));
+    expect(e.arrives).toBe("Tue, 8 Dec – Tue, 22 Dec");
+    expect(e.christmasDaysLeft).toBe(12);
+  });
+
+  it("drops the Christmas line after the cutoff and outside December", () => {
+    expect(deliveryEstimate(new Date("2026-12-19T01:00:00Z")).christmasDaysLeft).toBeNull();
+    expect(deliveryEstimate(new Date("2026-11-20T01:00:00Z")).christmasDaysLeft).toBeNull();
+    expect(deliveryEstimate(new Date("2026-12-18T01:00:00Z")).christmasDaysLeft).toBe(0);
+  });
+
+  it("words the Christmas line", () => {
+    expect(christmasLine(0)).toBe("Last day to order for Christmas delivery.");
+    expect(christmasLine(1)).toMatch(/^1 day left/);
+  });
+});
