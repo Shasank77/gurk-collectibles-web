@@ -11,7 +11,7 @@ export function FeaturedDeal({ deal, compact = false }: { deal: Deal; compact?: 
   return (
     <section aria-label="Featured deal" className="relative overflow-hidden rounded-3xl glass p-5 sm:p-7 grid gap-5 sm:grid-cols-[auto_1fr] items-center">
       <div aria-hidden className="pointer-events-none absolute -top-24 right-0 h-64 w-64 rounded-full bg-amber-400/20 blur-3xl" />
-      <Link href={href} className={`relative mx-auto ${compact ? "w-28" : "w-36 sm:w-44"}`}>
+      <Link prefetch={false} href={href} className={`relative mx-auto ${compact ? "w-28" : "w-36 sm:w-44"}`}>
         <ProductImage product={p} />
       </Link>
       <div className="relative space-y-3">
@@ -25,7 +25,7 @@ export function FeaturedDeal({ deal, compact = false }: { deal: Deal; compact?: 
         </p>
         <div className="flex flex-wrap items-center gap-3">
           <span className="text-3xl font-semibold">{formatAUD(p.price!)}</span>
-          <Link href={href} className="rounded-full bg-brand text-brand-ink px-6 py-3 font-medium shadow-lg shadow-fuchsia-500/20">
+          <Link prefetch={false} href={href} className="rounded-full bg-brand text-brand-ink px-6 py-3 font-medium shadow-lg shadow-fuchsia-500/20">
             Buy now
           </Link>
         </div>

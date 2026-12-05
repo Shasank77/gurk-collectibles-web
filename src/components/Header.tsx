@@ -25,12 +25,12 @@ export function Header() {
         </div>
       )}
       <div className="max-w-6xl mx-auto px-4 py-4 flex flex-wrap items-center justify-between gap-3">
-        <Link href="/" className="text-xl font-bold tracking-tight">
+        <Link prefetch={false} href="/" className="text-xl font-bold tracking-tight">
           Gurk <span className="holo-text">Collectibles</span>
         </Link>
         <nav className="-mx-4 px-4 sm:mx-0 sm:px-0 w-[calc(100%+2rem)] sm:w-auto flex gap-x-5 text-sm overflow-x-auto whitespace-nowrap [scrollbar-width:none]">
           {nav.map((n) => (
-            <Link key={n.href} href={n.href} className="text-muted hover:text-foreground transition-colors">
+            <Link prefetch={false} key={n.href} href={n.href} className="text-muted hover:text-foreground transition-colors">
               {n.label}
             </Link>
           ))}

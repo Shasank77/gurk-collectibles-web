@@ -118,7 +118,7 @@ export default async function ProductPage({ params }: Props) {
   return (
     <div className="space-y-6">
       <p className="text-sm text-muted">
-        <Link href="/shop" className="hover:text-brand">Shop</Link> / <Link href={`/shop/${cat.slug}`} className="hover:text-brand">{cat.name}</Link>
+        <Link prefetch={false} href="/shop" className="hover:text-brand">Shop</Link> / <Link prefetch={false} href={`/shop/${cat.slug}`} className="hover:text-brand">{cat.name}</Link>
       </p>
       <div className="grid md:grid-cols-2 gap-8">
         <div className="max-w-sm w-full mx-auto space-y-3">
@@ -161,7 +161,7 @@ export default async function ProductPage({ params }: Props) {
                 Buy on eBay
               </a>
             )}
-            <Link href="/contact" className="rounded-full border border-border px-6 py-3 font-medium hover:border-brand">
+            <Link prefetch={false} href="/contact" className="rounded-full border border-border px-6 py-3 font-medium hover:border-brand">
               Ask a question
             </Link>
           </div>
@@ -194,13 +194,13 @@ export default async function ProductPage({ params }: Props) {
             {p.stockImage ? (
               <p>
                 The picture is the official card image, not a photo of this copy. You&apos;ll get this card in the condition listed.{" "}
-                <Link href="/contact" className="underline">Ask for real photos</Link> before you buy.
+                <Link prefetch={false} href="/contact" className="underline">Ask for real photos</Link> before you buy.
               </p>
             ) : (
               <p>The item in the photos is the exact one you&apos;ll receive.</p>
             )}
             {tier && <p>Sent as: <strong>{tier.label}</strong> ({tier.description}).</p>}
-            <p>Dispatched from {site.location} within 2 business days. <Link href="/shipping-returns" className="underline">Shipping and returns</Link></p>
+            <p>Dispatched from {site.location} within 2 business days. <Link prefetch={false} href="/shipping-returns" className="underline">Shipping and returns</Link></p>
           </div>
         </div>
       </div>
