@@ -27,7 +27,7 @@ export default async function CategoryPage({ params, searchParams }: Props) {
   if (!c) notFound();
   return (
     <div className="space-y-6">
-      <p className="text-sm text-muted"><Link href="/shop" className="hover:text-brand">Shop</Link> / {c.name}</p>
+      <p className="text-sm text-muted"><Link prefetch={false} href="/shop" className="hover:text-brand">Shop</Link> / {c.name}</p>
       <div>
         <h1 className="text-3xl font-bold">{c.name}</h1>
         <p className="text-muted mt-1">{c.blurb}</p>

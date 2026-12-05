@@ -40,7 +40,7 @@ export function StockBadge() {
 
 export function ProductCard({ product, eager = false }: { product: Product; eager?: boolean }) {
   return (
-    <Link href={`/product/${slugOf(product)}`} className="group glass holo-hover rounded-2xl p-3 flex flex-col gap-3">
+    <Link prefetch={false} href={`/product/${slugOf(product)}`} className="group glass holo-hover rounded-2xl p-3 flex flex-col gap-3">
       <ProductImage product={product} eager={eager} />
       <div className="flex-1">
         <p className="font-medium leading-snug line-clamp-2">{product.name}</p>

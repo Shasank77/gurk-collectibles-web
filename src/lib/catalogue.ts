@@ -2,6 +2,7 @@ import { isKept, isSold } from "@/lib/inventory/metrics";
 import type { InventoryRow } from "@/lib/inventory/parse";
 import { loadInventory } from "@/lib/inventory/source";
 import { site } from "@/lib/site";
+import { purgeShopPages } from "@/lib/edgeCache";
 
 /**
  * Public catalogue, built from the Inventory Sheet (the master record). Only safe fields leave
@@ -169,6 +170,8 @@ export async function getProducts(): Promise<Product[]> {
 /** Call after a change to the Sheet so the shop shows it straight away. */
 export function clearCatalogueCache() {
   cache = null;
+  // Also drop the cached home and shop pages (product pages refresh within 5 minutes).
+  void purgeShopPages(site.url, categories.map((c) => c.slug));
 }
 
 export async function getProductsIn(slug: CategorySlug): Promise<Product[]> {

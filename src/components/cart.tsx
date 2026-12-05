@@ -54,7 +54,7 @@ export function useCart(): string[] {
 export function CartLink() {
   const items = useCart();
   return (
-    <Link href="/cart" className="hover:text-brand">
+    <Link prefetch={false} href="/cart" className="hover:text-brand">
       Cart{items.length ? ` (${items.length})` : ""}
     </Link>
   );
@@ -64,7 +64,7 @@ export function AddToCart({ sku }: { sku: string }) {
   const items = useCart();
   const inCart = items.includes(sku);
   return inCart ? (
-    <Link href="/cart" className="rounded-full bg-brand text-brand-ink px-6 py-3 font-medium">
+    <Link prefetch={false} href="/cart" className="rounded-full bg-brand text-brand-ink px-6 py-3 font-medium">
       In your cart: check out
     </Link>
   ) : (
@@ -141,7 +141,7 @@ export function CartView({ testMode }: { testMode: boolean }) {
   if (!items.length) {
     return (
       <p className="text-muted">
-        Your cart is empty. <Link href="/shop" className="text-brand underline">Browse the shop</Link>.
+        Your cart is empty. <Link prefetch={false} href="/shop" className="text-brand underline">Browse the shop</Link>.
       </p>
     );
   }

@@ -39,13 +39,13 @@ export default async function Home() {
             Fair prices, honest condition notes and proper packing. Shipped Australia-wide from Grafton NSW within 2 business days.
           </p>
           <div className="mt-8 flex flex-wrap gap-3">
-            <Link href="/shop/singles" className="rounded-full bg-brand text-brand-ink px-6 py-3 font-medium shadow-lg shadow-fuchsia-500/20">Shop singles</Link>
-            <Link href="/shop/sealed" className="rounded-full glass px-6 py-3 font-medium hover:border-brand">Shop sealed</Link>
-            <Link href="/we-buy" className="rounded-full px-6 py-3 font-medium text-muted hover:text-foreground">Sell us your collection →</Link>
+            <Link prefetch={false} href="/shop/singles" className="rounded-full bg-brand text-brand-ink px-6 py-3 font-medium shadow-lg shadow-fuchsia-500/20">Shop singles</Link>
+            <Link prefetch={false} href="/shop/sealed" className="rounded-full glass px-6 py-3 font-medium hover:border-brand">Shop sealed</Link>
+            <Link prefetch={false} href="/we-buy" className="rounded-full px-6 py-3 font-medium text-muted hover:text-foreground">Sell us your collection →</Link>
           </div>
         </div>
         {hero ? (
-          <Link href={`/product/${slugOf(hero)}`} className="relative mx-auto w-56 sm:w-64 group">
+          <Link prefetch={false} href={`/product/${slugOf(hero)}`} className="relative mx-auto w-56 sm:w-64 group">
             <div aria-hidden className="absolute inset-0 -z-10 rounded-3xl blur-2xl opacity-70" style={{ backgroundImage: "var(--holo)" }} />
             <div className="rounded-2xl glass p-3 rotate-3 group-hover:rotate-0 transition-transform duration-300">
               <ProductImage product={hero} large eager />
@@ -72,7 +72,7 @@ export default async function Home() {
         <h2 className="text-2xl font-bold">Christmas gift ideas</h2>
         <div className="flex flex-wrap gap-2">
           {priceBands.map((b) => (
-            <Link key={b.label} href={browseHref("/shop", { min: b.min, max: b.max, sort: "price-asc" })} className="rounded-full glass holo-hover px-4 py-2 text-sm font-medium">
+            <Link prefetch={false} key={b.label} href={browseHref("/shop", { min: b.min, max: b.max, sort: "price-asc" })} className="rounded-full glass holo-hover px-4 py-2 text-sm font-medium">
               {b.label}
             </Link>
           ))}
@@ -83,7 +83,7 @@ export default async function Home() {
         <h2 className="text-2xl sm:text-3xl font-bold tracking-tight mb-5">Shop by category</h2>
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
           {categories.map((c) => (
-            <Link key={c.slug} href={`/shop/${c.slug}`} className="rounded-2xl glass holo-hover p-4">
+            <Link prefetch={false} key={c.slug} href={`/shop/${c.slug}`} className="rounded-2xl glass holo-hover p-4">
               <p className="font-medium">{c.name}</p>
               <p className="text-xs text-muted mt-1">{c.blurb}</p>
             </Link>
@@ -94,7 +94,7 @@ export default async function Home() {
       <section>
         <div className="flex items-baseline justify-between mb-4">
           <h2 className="text-2xl sm:text-3xl font-bold tracking-tight">Featured</h2>
-          <Link href="/shop" className="text-sm hover:text-brand">See everything</Link>
+          <Link prefetch={false} href="/shop" className="text-sm hover:text-brand">See everything</Link>
         </div>
         <ProductGrid products={latest} />
       </section>

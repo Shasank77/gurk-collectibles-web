@@ -40,7 +40,7 @@ export function ShopBrowser({ base, products, browse }: { base: string; products
         {priceBands.map((band) => {
           const active = browse.min === band.min && browse.max === band.max;
           return (
-            <Link
+            <Link prefetch={false}
               key={band.label}
               href={browseHref(base, { ...browse, min: active ? null : band.min, max: active ? null : band.max, page: 1 })}
               className={`${chip} ${active ? "border-brand text-brand" : "border-border hover:border-brand"}`}
@@ -57,7 +57,7 @@ export function ShopBrowser({ base, products, browse }: { base: string; products
           {CARD_CONDITIONS.map((c) => {
             const active = browse.cond === c;
             return (
-              <Link
+              <Link prefetch={false}
                 key={c}
                 href={browseHref(base, { ...browse, cond: active ? null : c, page: 1 })}
                 className={`${chip} ${active ? "border-brand text-brand" : "border-border hover:border-brand"}`}
@@ -74,7 +74,7 @@ export function ShopBrowser({ base, products, browse }: { base: string; products
         {found.length} {found.length === 1 ? "item" : "items"}
         {filtered && (
           <>
-            {" "}· <Link href={browseHref(base, { sort: browse.sort })} className="underline">Clear filters</Link>
+            {" "}· <Link prefetch={false} href={browseHref(base, { sort: browse.sort })} className="underline">Clear filters</Link>
           </>
         )}
       </p>
@@ -83,9 +83,9 @@ export function ShopBrowser({ base, products, browse }: { base: string; products
 
       {pages > 1 && (
         <nav className="flex items-center justify-center gap-4 pt-2 text-sm" aria-label="Pages">
-          {page > 1 ? <Link href={browseHref(base, { ...browse, page: page - 1 })} className={`${chip} border-border`}>← Previous</Link> : <span />}
+          {page > 1 ? <Link prefetch={false} href={browseHref(base, { ...browse, page: page - 1 })} className={`${chip} border-border`}>← Previous</Link> : <span />}
           <span className="text-muted">Page {page} of {pages}</span>
-          {page < pages ? <Link href={browseHref(base, { ...browse, page: page + 1 })} className={`${chip} border-border`}>Next →</Link> : <span />}
+          {page < pages ? <Link prefetch={false} href={browseHref(base, { ...browse, page: page + 1 })} className={`${chip} border-border`}>Next →</Link> : <span />}
         </nav>
       )}
     </div>

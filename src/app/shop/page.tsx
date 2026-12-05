@@ -27,7 +27,7 @@ export default async function Shop({ searchParams }: Props) {
       </div>
       <div className="flex flex-wrap gap-2">
         {categories.map((c) => (
-          <Link key={c.slug} href={`/shop/${c.slug}`} className="rounded-full border border-border px-4 py-1.5 text-sm hover:border-brand">{c.name}</Link>
+          <Link prefetch={false} key={c.slug} href={`/shop/${c.slug}`} className="rounded-full border border-border px-4 py-1.5 text-sm hover:border-brand">{c.name}</Link>
         ))}
       </div>
       {deal && <FeaturedDeal deal={deal} compact />}
