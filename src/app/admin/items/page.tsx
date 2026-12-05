@@ -26,7 +26,7 @@ export default async function Items({ searchParams }: Props) {
     .filter((r) => !needle || `${r.sku} ${r.item} ${r.type}`.toLowerCase().includes(needle))
     .sort((a, b) => (b.listPrice ?? b.marketValue ?? 0) - (a.listPrice ?? a.marketValue ?? 0))
     .slice(0, 100);
-  const stockLeft = inv.rows.filter((r) => !isSold(r) && !isRemoved(r) && !r.photos && !r.stockImage && /card/i.test(r.type)).length;
+  const stockLeft = inv.rows.filter((r) => !isSold(r) && !isRemoved(r) && !r.photos && !r.stockImage && /card|sealed/i.test(r.type) && !/\(JP\)/.test(r.item)).length;
   const back = `/admin/items?q=${encodeURIComponent(q)}&show=${show}`;
 
   return (
@@ -49,7 +49,7 @@ export default async function Items({ searchParams }: Props) {
         <input type="hidden" name="back" value={back} />
         <button className={btn}>Find stock images</button>
         <span className="text-xs text-muted">
-          Official card scans for English singles with no photos ({stockLeft} without a photo or stock image). Your own photos always show instead.
+          Official images for English singles (Pokémon TCG API, TCGplayer as backup) and sealed product (TCGplayer via TCGCSV) with no photos ({stockLeft} without a photo or stock image). Your own photos always show instead.
         </span>
       </form>
       <p className="text-xs text-muted">Showing {rows.length} items, highest value first.</p>

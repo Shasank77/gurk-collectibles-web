@@ -200,7 +200,9 @@ export default async function ProductPage({ params }: Props) {
           <div className="rounded-2xl glass p-4 text-sm space-y-1">
             {p.stockImage ? (
               <p>
-                The picture is the official card image, not a photo of this copy. You&apos;ll get this card in the condition listed.{" "}
+                {cat.slug === "sealed"
+                  ? "The picture is the official product image, not a photo of this box. You'll get it factory sealed."
+                  : "The picture is the official card image, not a photo of this copy. You'll get this card in the condition listed."}{" "}
                 <Link prefetch={false} href="/contact" className="underline">Ask for real photos</Link> before you buy.
               </p>
             ) : (

@@ -21,8 +21,9 @@
  *                    notes?, appendNote?, addPhotos?: [...], photos?: [ { url } | { name, mimeType, data } ] (final order, replaces all) }
  * POST ?token=...  { action: "duplicate", sku }  -> copies the row as another unit with SKU <sku>-2, -3, ... (In stock)
  *
- * POST ?token=...  { action: "stockImages", limit? }  -> fills the "Stock image" column for English singles without
- *                    one, from the free Pokémon TCG API (official card scans). Never touches the Photos column.
+ * POST ?token=...  { action: "stockImages", limit? }  -> fills the "Stock image" column for rows without photos:
+ *                    English singles from the free Pokémon TCG API (official card scans), sealed product from TCGCSV
+ *                    (tcgcsv.com, a free daily mirror of the TCGplayer catalogue). Never touches the Photos column.
  *                    Optional script property POKEMONTCG_KEY (free key from pokemontcg.io) raises the API's rate limit.
  *
  * Status "Removed" hides an item from the website without deleting its row (the history stays).
@@ -261,17 +262,175 @@ function stockImages_(b) {
       Utilities.sleep(300);
     });
   }
-  var filled = 0, notFound = 0, failed = 0;
+  var cat = tcgcsvCatalog_();
+  var sealed = sealedImages_(sheet, grid, cols, cat);
+  var filled = sealed.filled, notFound = sealed.notFound, failed = sealed.failed;
   responses.forEach(function (res, i) {
     var t = batch[i];
-    if (res.getResponseCode() !== 200) { failed++; return; } // rate limited or down: try again later
+    if (res.getResponseCode() !== 200) {
+      // Pokémon TCG API down or rate limited: try TCGCSV (TCGplayer's catalogue) for this card instead.
+      var g = t.q.set ? cat.group(t.q.set) : cat.group('');
+      var hit = pickSingle_(t.q, cat.products(g));
+      var backup = hit ? cat.image(hit.imageUrl) : '';
+      if (backup) { sheet.getRange(t.row, cStock).setValue(backup); filled++; } else failed++; // else try again later
+      return;
+    }
     var data = JSON.parse(res.getContentText()).data || [];
     var card = pickCard_(t.q, data);
     var url = card && card.images ? card.images.large || card.images.small : '';
     sheet.getRange(t.row, cStock).setValue(url || NOT_FOUND);
     if (url) filled++; else notFound++;
   });
-  return { ok: true, filled: filled, notFound: notFound, failed: failed, remaining: todo.length - filled - notFound };
+  return { ok: true, filled: filled, notFound: notFound, failed: failed, remaining: todo.length - (filled - sealed.filled) - (notFound - sealed.notFound) + sealed.failed };
+}
+
+/* ---------- sealed product images (TCGCSV) ---------- */
+
+var TCGCSV = 'https://tcgcsv.com/tcgplayer/3'; // category 3 = Pokémon (English)
+var TCGCSV_HEADERS = { 'User-Agent': 'GurkCollectibles/1.0 (+https://gurkcollectibles.com.au)' };
+var MISC_GROUP = 'Miscellaneous Cards & Products';
+
+/** "Surging Sparks Booster Box (Surging Sparks)" -> { name: 'Surging Sparks Booster Box', set: 'Surging Sparks' }. Null if not sealed or Japanese. */
+function sealedQuery_(item, type) {
+  if (String(type || '').toLowerCase().indexOf('sealed') < 0) return null;
+  var s = String(item || '').trim();
+  if (/\(JP\)|japanese/i.test(s)) return null;
+  var m = s.match(/^(.*\S)\s*\(([^()]*)\)$/);
+  var name = (m ? m[1] : s).trim();
+  var set = m ? m[2].trim() : '';
+  return name ? { name: name, set: set } : null;
+}
+
+/** Lowercase words for matching ("&" -> "and", "Pokémon"/"Pokemon" dropped, punctuation ignored). */
+function words_(s) {
+  return String(s || '').toLowerCase().replace(/&/g, ' and ').replace(/pok[eé]mon/g, ' ')
+    .replace(/[^a-z0-9]+/g, ' ').trim().split(' ').filter(function (w) { return w; });
+}
+
+/** Set name without TCGplayer's code prefix: "SV08: Surging Sparks" -> "surging sparks". */
+function groupKey_(name) {
+  return words_(String(name || '').replace(/^[A-Za-z]{1,4}\d{0,3}[a-z]?:\s*/, '')).join(' ');
+}
+
+/** The TCGCSV group for a Collectr set name ("Surging Sparks", "SV: 151"); blank or unknown sets use Miscellaneous. */
+function pickGroup_(set, groups) {
+  var misc = groups.filter(function (g) { return g.name === MISC_GROUP; })[0] || null;
+  if (!set || set === MISC_GROUP) return misc;
+  var key = groupKey_(set);
+  var exact = groups.filter(function (g) { return groupKey_(g.name) === key; });
+  if (exact.length) return exact[0];
+  var ends = groups.filter(function (g) { var k = groupKey_(g.name); return k.slice(-key.length - 1) === ' ' + key; });
+  return ends.length === 1 ? ends[0] : misc;
+}
+
+/** Sealed product, not a single card: TCGplayer gives cards a Number or Rarity. */
+function isSealedProduct_(p) {
+  return !(p.extendedData || []).some(function (d) { return d.name === 'Number' || d.name === 'Rarity'; });
+}
+
+/**
+ * Best sealed product for a name: shares the most words with it (Jaccard), at least 60% alike and a clear winner.
+ * Collectr uses TCGplayer's names, so most are near-exact ("Temporal Forces Elite Trainer Box [Walking" still matches).
+ */
+function pickSealed_(name, products) {
+  var want = words_(name);
+  var best = null, bestScore = 0, tie = false;
+  products.filter(isSealedProduct_).forEach(function (p) {
+    var have = words_(p.name);
+    var inter = want.filter(function (w) { return have.indexOf(w) >= 0; }).length;
+    var union = want.length + have.filter(function (w) { return want.indexOf(w) < 0; }).length;
+    var score = union ? inter / union : 0;
+    if (score > bestScore + 1e-9) { best = p; bestScore = score; tie = false; }
+    else if (Math.abs(score - bestScore) < 1e-9) tie = true;
+  });
+  return best && bestScore >= 0.6 && !tie ? best : null;
+}
+
+/** TCGplayer's bigger product image (TCGCSV docs: swap _200w for _in_1000x1000). */
+function largeImage_(url) {
+  return String(url || '').replace(/_200w\.(jpg|png)$/, '_in_1000x1000.$1');
+}
+
+function tcgcsv_(path) {
+  Utilities.sleep(150); // TCGCSV asks for a short pause between requests
+  var res = UrlFetchApp.fetch(TCGCSV + path, { headers: TCGCSV_HEADERS, muteHttpExceptions: true });
+  if (res.getResponseCode() !== 200) return null;
+  var body = JSON.parse(res.getContentText());
+  return body && body.success !== false ? body.results || [] : null;
+}
+
+/** TCGCSV groups and products, fetched once per run and shared by sealed and fallback single lookups. */
+function tcgcsvCatalog_() {
+  var groups, products = {}, sized = {};
+  var cat = {
+    groups: function () { if (groups === undefined) groups = tcgcsv_('/groups'); return groups; },
+    group: function (set) { var gs = cat.groups(); return gs ? pickGroup_(set, gs) : null; },
+    products: function (g) {
+      if (!g) return null;
+      if (!(g.groupId in products)) products[g.groupId] = tcgcsv_('/' + g.groupId + '/products');
+      return products[g.groupId];
+    },
+    /** The large image when TCGplayer has it, else the 200px one. */
+    image: function (url) {
+      if (!url) return '';
+      if (!(url in sized)) {
+        var big = largeImage_(url), ok = false;
+        try {
+          var res = UrlFetchApp.fetch(big, { muteHttpExceptions: true });
+          ok = res.getResponseCode() === 200 && String(res.getHeaders()['Content-Type'] || '').indexOf('image/') === 0;
+        } catch (err) { /* keep the small one */ }
+        sized[url] = ok ? big : url;
+      }
+      return sized[url];
+    },
+  };
+  return cat;
+}
+
+/**
+ * Fallback for singles when the Pokémon TCG API is down: the TCGplayer card with the same number in the same set
+ * (or Miscellaneous for promos), whose name contains the card's name.
+ */
+function pickSingle_(q, products) {
+  var num = function (v) { return String(v || '').split('/')[0].trim().toUpperCase().replace(/^0+(?=\w)/, ''); };
+  var want = words_(q.name);
+  var hits = (products || []).filter(function (p) {
+    var n = (p.extendedData || []).filter(function (d) { return d.name === 'Number'; })[0];
+    if (!n || num(n.value) !== String(q.number).toUpperCase()) return false;
+    var have = words_(p.name);
+    return want.every(function (w) { return have.indexOf(w) >= 0; });
+  });
+  return hits.length === 1 ? hits[0] : null;
+}
+
+/** Fills Stock image for sealed rows with no photo. One request per set, so a run covers every sealed row. */
+function sealedImages_(sheet, grid, cols, cat) {
+  var cSku = colFor_(cols, 'sku'), cItem = colFor_(cols, 'item'), cType = colFor_(cols, 'type');
+  var cPhoto = colFor_(cols, 'photo'), cStock = colFor_(cols, 'stock image');
+  var todo = [];
+  grid.forEach(function (r, i) {
+    if (!String(r[cSku - 1]).trim() || String(r[cPhoto - 1]).trim() || String(r[cStock - 1]).trim()) return;
+    var q = sealedQuery_(r[cItem - 1], r[cType - 1]);
+    if (q) todo.push({ row: FIRST_DATA_ROW + i, q: q });
+  });
+  var out = { filled: 0, notFound: 0, failed: 0 };
+  if (!todo.length) return out;
+  if (!cat.groups()) { out.failed = todo.length; return out; }
+  todo.forEach(function (t) {
+    var g = cat.group(t.q.set);
+    var list = cat.products(g);
+    if (g && !list) { out.failed++; return; }
+    var p = list ? pickSealed_(t.q.name, list) : null;
+    // Not in its set's group: some boxes are filed under Miscellaneous instead.
+    if (!p && g && g.name !== MISC_GROUP) {
+      var misc = cat.products(cat.group(''));
+      if (misc) p = pickSealed_(t.q.name, misc);
+    }
+    var url = p ? cat.image(p.imageUrl) : '';
+    sheet.getRange(t.row, cStock).setValue(url || NOT_FOUND);
+    if (url) out.filled++; else out.notFound++;
+  });
+  return out;
 }
 
 /* ---------- helpers ---------- */
