@@ -2,6 +2,7 @@ import Link from "next/link";
 import { ProductGrid } from "@/components/ProductCard";
 import { browseHref, filterProducts, paginate, priceBands, type Browse } from "@/lib/browse";
 import type { Product } from "@/lib/catalogue";
+import { CARD_CONDITIONS, conditionGroup } from "@/lib/conditions";
 
 const chip = "rounded-full border px-3 py-1.5 text-sm whitespace-nowrap";
 
@@ -9,7 +10,9 @@ const chip = "rounded-full border px-3 py-1.5 text-sm whitespace-nowrap";
 export function ShopBrowser({ base, products, browse }: { base: string; products: Product[]; browse: Browse }) {
   const found = filterProducts(products, browse);
   const { items, page, pages } = paginate(found, browse.page);
-  const filtered = !!browse.q || browse.min !== null || browse.max !== null;
+  const filtered = !!browse.q || browse.min !== null || browse.max !== null || !!browse.cond;
+  // Condition chips only where raw cards are listed (not on sealed or coins pages).
+  const hasRaw = products.some((p) => conditionGroup(p.condition));
 
   return (
     <div className="space-y-4">
@@ -29,6 +32,7 @@ export function ShopBrowser({ base, products, browse }: { base: string; products
         </select>
         {browse.min !== null && <input type="hidden" name="min" value={browse.min} />}
         {browse.max !== null && <input type="hidden" name="max" value={browse.max} />}
+        {browse.cond && <input type="hidden" name="cond" value={browse.cond.toLowerCase().replace(/\s+/g, "-")} />}
         <button className="rounded-full bg-brand text-brand-ink px-5 py-2 text-sm font-medium">Search</button>
       </form>
 
@@ -47,6 +51,24 @@ export function ShopBrowser({ base, products, browse }: { base: string; products
           );
         })}
       </div>
+
+      {hasRaw && (
+        <div className="-mx-4 px-4 flex gap-2 overflow-x-auto [scrollbar-width:none]" aria-label="Card condition">
+          {CARD_CONDITIONS.map((c) => {
+            const active = browse.cond === c;
+            return (
+              <Link
+                key={c}
+                href={browseHref(base, { ...browse, cond: active ? null : c, page: 1 })}
+                className={`${chip} ${active ? "border-brand text-brand" : "border-border hover:border-brand"}`}
+                aria-current={active || undefined}
+              >
+                {c}
+              </Link>
+            );
+          })}
+        </div>
+      )}
 
       <p className="text-sm text-muted">
         {found.length} {found.length === 1 ? "item" : "items"}

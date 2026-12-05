@@ -9,7 +9,7 @@ const all = [p("P1", "Charizard ex", 120, "Obsidian Flames"), p("P2", "Pokémon 
 
 describe("shop browsing", () => {
   it("reads filters from the URL and ignores junk", () => {
-    expect(parseBrowse({ q: "  char ", sort: "price-asc", min: "20", max: "x", page: "2" })).toEqual({ q: "char", sort: "price-asc", min: 20, max: null, page: 2 });
+    expect(parseBrowse({ q: "  char ", sort: "price-asc", min: "20", max: "x", page: "2" })).toEqual({ q: "char", sort: "price-asc", min: 20, max: null, page: 2, cond: null });
     expect(parseBrowse({ sort: "evil", page: "-3" })).toMatchObject({ sort: "price-desc", page: 1 });
   });
   it("searches every word across name and set, accent-insensitive", () => {
