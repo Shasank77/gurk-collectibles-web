@@ -4,7 +4,9 @@ import type { Metadata } from "next";
 import { ProductImage } from "@/components/ProductCard";
 import { AddToCart } from "@/components/cart";
 import { Gallery } from "@/components/Gallery";
-import { altOf, categories, categoryOf, ebayLinkOf, getProductBySlug, photoLabels, productUrl, sellsOnSite, slugOf } from "@/lib/catalogue";
+import { relatedProducts } from "@/lib/related";
+import { ProductGrid } from "@/components/ProductCard";
+import { altOf, categories, categoryOf, ebayLinkOf, getProductBySlug, getProducts, photoLabels, productUrl, sellsOnSite, slugOf } from "@/lib/catalogue";
 import { afterpayInstalment, freeShippingOver, shippingPrices } from "@/lib/checkout";
 import { formatAUD, gstIncluded } from "@/lib/money";
 import { requiredTier } from "@/lib/shipping";
@@ -45,6 +47,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function ProductPage({ params }: Props) {
   const p = await getProductBySlug((await params).slug);
   if (!p) notFound();
+  const related = relatedProducts(p, await getProducts());
   const cat = categories.find((c) => c.slug === categoryOf(p))!;
   const tier = p.price === null ? null : requiredTier(p.price);
   const details: [string, string | undefined][] = [
@@ -201,6 +204,12 @@ export default async function ProductPage({ params }: Props) {
           </div>
         </div>
       </div>
+      {related.length > 0 && (
+        <section className="space-y-4 pt-6">
+          <h2 className="text-2xl font-bold">You might also like</h2>
+          <ProductGrid products={related} />
+        </section>
+      )}
       {/* Google requires an image for product results: items with no photo yet skip the Product markup. */}
       {p.images.length > 0 && (
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
