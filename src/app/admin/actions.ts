@@ -153,7 +153,7 @@ export async function findStockImages(form: FormData) {
   const back = String(form.get("back") ?? "/admin/items");
   let msg: string;
   try {
-    const r = await writeSheet({ action: "stockImages", limit: 25 });
+    const r = await writeSheet({ action: "stockImages", limit: 15 });
     clearCatalogueCache();
     msg =
       `Stock images: ${r.filled ?? 0} found, ${r.notFound ?? 0} not found` +

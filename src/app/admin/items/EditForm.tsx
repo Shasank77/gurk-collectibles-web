@@ -2,6 +2,7 @@
 
 import { useActionState, useEffect, useState } from "react";
 import { editListing, type EditState } from "../actions";
+import { ConditionField } from "../ConditionField";
 import { PhotoPicker, fromUrls, toPayload, type PickedPhoto } from "../PhotoPicker";
 
 const input = "w-full rounded-lg border border-border bg-background px-3 py-2 text-base";
@@ -26,10 +27,10 @@ export function EditForm({ sku, item, condition, description, photos: urls }: Pr
         <span className="block text-muted">Item name</span>
         <input name="item" defaultValue={item} required className={input} />
       </label>
-      <label className="block space-y-1 text-sm">
+      <div className="block space-y-1 text-sm">
         <span className="block text-muted">Condition / grade</span>
-        <input name="condition" defaultValue={condition} className={input} />
-      </label>
+        <ConditionField defaultValue={condition} className={input} />
+      </div>
       <label className="block space-y-1 text-sm">
         <span className="block text-muted">Description (shown on the website)</span>
         <textarea name="description" defaultValue={description} rows={3} className={input} />

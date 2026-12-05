@@ -1,7 +1,8 @@
 import type { Product } from "@/lib/catalogue";
+import { conditionGroup, fromSlug, condSlug, type CardCondition } from "@/lib/conditions";
 
 /** Shop filters from the URL: ?q=charizard&sort=price-asc&min=20&max=50&page=2 */
-export type Browse = { q: string; sort: Sort; min: number | null; max: number | null; page: number };
+export type Browse = { q: string; sort: Sort; min: number | null; max: number | null; page: number; cond?: CardCondition | null };
 export type Sort = "price-desc" | "price-asc" | "name";
 
 export const PAGE_SIZE = 48;
@@ -32,6 +33,7 @@ export function parseBrowse(sp: Record<string, string | string[] | undefined>): 
     min: num(one("min")),
     max: num(one("max")),
     page: Math.max(1, Math.floor(num(one("page")) ?? 1)),
+    cond: fromSlug(one("cond")),
   };
 }
 
@@ -49,6 +51,7 @@ export function filterProducts(products: Product[], b: Browse): Product[] {
       const hay = fold([p.name, p.set, p.number, p.rarity, p.condition, p.type, p.sku].filter(Boolean).join(" "));
       if (!words.every((w) => hay.includes(w))) return false;
     }
+    if (b.cond && conditionGroup(p.condition) !== b.cond) return false;
     if (b.min !== null && (p.price === null || p.price < b.min)) return false;
     if (b.max !== null && (p.price === null || p.price >= b.max)) return false;
     return true;
@@ -73,6 +76,7 @@ export function browseHref(base: string, b: Partial<Browse>): string {
   if (b.sort && b.sort !== "price-desc") sp.set("sort", b.sort);
   if (b.min !== null && b.min !== undefined) sp.set("min", String(b.min));
   if (b.max !== null && b.max !== undefined) sp.set("max", String(b.max));
+  if (b.cond) sp.set("cond", condSlug(b.cond));
   if (b.page && b.page > 1) sp.set("page", String(b.page));
   const s = sp.toString();
   return s ? `${base}?${s}` : base;
