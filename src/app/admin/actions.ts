@@ -148,7 +148,10 @@ export async function updateListing(form: FormData) {
   redirect(`${back}${back.includes("?") ? "&" : "?"}msg=${encodeURIComponent(msg)}`);
 }
 
-/** Fills stock card images in batches (the free API allows about 30 lookups a minute without a key). */
+/**
+ * Fills stock images in batches: singles from the Pokémon TCG API, then TCGplayer (TCGCSV) when it has no image or is
+ * down; sealed from TCGplayer. Lists the SKUs neither source matched cleanly.
+ */
 export async function findStockImages(form: FormData) {
   const back = String(form.get("back") ?? "/admin/items");
   let msg: string;
@@ -158,7 +161,10 @@ export async function findStockImages(form: FormData) {
     msg =
       `Stock images: ${r.filled ?? 0} found, ${r.notFound ?? 0} not found` +
       (r.failed ? `, ${r.failed} skipped (API busy, wait a minute)` : "") +
-      `. ${r.remaining ?? 0} left${r.remaining ? ": press again to continue." : "."}`;
+      `. ${r.remaining ?? 0} left${r.remaining ? ": press again to continue." : "."}` +
+      (r.missing?.length
+        ? ` No clean match, add your own photo: ${r.missing.slice(0, 30).join(", ")}${r.missing.length > 30 ? ` and ${r.missing.length - 30} more` : ""}.`
+        : "");
   } catch (e) {
     msg = `Stock images: ${(e as Error).message}`;
   }

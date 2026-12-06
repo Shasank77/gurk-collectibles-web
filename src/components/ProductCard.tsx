@@ -11,7 +11,7 @@ export function ProductImage({ product, large = false, eager = false }: { produc
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src={sized(src, large ? 800 : 400)}
-          alt={altOf(product, product.stockImage ? "official card image" : "front")}
+          alt={altOf(product, product.stockImage ? (/sealed/i.test(product.type) ? "official product image" : "official card image") : "front")}
           width={large ? 600 : 300}
           height={large ? 800 : 400}
           loading={eager ? "eager" : "lazy"}
