@@ -3,6 +3,7 @@ import type { InventoryRow } from "@/lib/inventory/parse";
 import { loadInventory } from "@/lib/inventory/source";
 import { site } from "@/lib/site";
 import { purgeShopPages } from "@/lib/edgeCache";
+import { bestSale, salePrice, sydneyDay, type Sale } from "@/lib/sales";
 
 /**
  * Public catalogue, built from the Inventory Sheet (the master record). Only safe fields leave
@@ -29,6 +30,9 @@ export type Product = {
    * Set on grouped listings; a single row is just [sku].
    */
   units?: string[];
+  /** Set while a sale covers the item: `price` is then the sale price and this is the normal list price. */
+  wasPrice?: number;
+  sale?: { name: string; percent: number; ends: string };
 };
 
 /** SKU without the unit suffix, e.g. "S003-2" -> "S003". */
@@ -132,6 +136,14 @@ export function toProduct(r: InventoryRow): Product {
   };
 }
 
+/** The item at its sale price when a running sale covers it (see lib/sales). */
+export function withSale(p: Product, sales: Sale[], today: string = sydneyDay()): Product {
+  if (p.price === null || p.price <= 0 || !sales.length) return p;
+  const s = bestSale(sales, p.sku, categoryOf(p), today);
+  if (!s) return p;
+  return { ...p, price: salePrice(p.price, s.percent), wasPrice: p.price, sale: { name: s.name, percent: s.percent, ends: s.ends } };
+}
+
 export const isPublic = (r: InventoryRow) =>
   PUBLIC_STATUSES.has(r.status.toLowerCase()) && !isSold(r) && !isKept(r);
 
@@ -186,15 +198,22 @@ function sortProducts(a: Product, b: Product) {
 }
 
 const TTL_MS = 5 * 60 * 1000;
-let cache: { at: number; products: Product[] } | null = null;
+let cache: { at: number; products: Product[]; sales: Sale[] } | null = null;
 
 /** Every public unit (one per Sheet row), cached for 5 minutes per worker so the Sheet isn't hit on every page view. */
 async function getUnits(): Promise<Product[]> {
   if (cache && Date.now() - cache.at < TTL_MS) return cache.products;
   const inv = await loadInventory();
-  const products = inv.rows.filter(isPublic).map(toProduct).sort(sortProducts);
-  cache = { at: Date.now(), products };
+  const today = sydneyDay();
+  const products = inv.rows.filter(isPublic).map((r) => withSale(toProduct(r), inv.sales, today)).sort(sortProducts);
+  cache = { at: Date.now(), products, sales: inv.sales };
   return products;
+}
+
+/** Sales from the Sheet's Sales tab (cached with the catalogue). */
+export async function getSales(): Promise<Sale[]> {
+  await getUnits();
+  return cache?.sales ?? [];
 }
 
 /** Public listings: one per item, with all its units for sale (see groupUnits). */

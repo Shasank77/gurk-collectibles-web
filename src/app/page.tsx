@@ -3,7 +3,8 @@ import Link from "next/link";
 import { browseHref, priceBands } from "@/lib/browse";
 import { ProductGrid, ProductImage } from "@/components/ProductCard";
 import { formatAUD } from "@/lib/money";
-import { categories, getProducts, slugOf } from "@/lib/catalogue";
+import { categories, getProducts, getSales, slugOf } from "@/lib/catalogue";
+import { SaleBanner } from "@/components/SaleBadge";
 import { site } from "@/lib/site";
 import { FeaturedDeal } from "@/components/FeaturedDeal";
 import { featuredDeal } from "@/lib/featured";
@@ -18,13 +19,14 @@ const reasons = [
 export const dynamic = "force-dynamic";
 
 export default async function Home() {
-  const products = await getProducts();
+  const [products, sales] = await Promise.all([getProducts(), getSales()]);
   const latest = products.slice(0, 8);
   const deal = featuredDeal(products);
   // Hero: the priciest item that has a photo.
   const hero = products.filter((p) => p.images.length).sort((a, b) => (b.price ?? 0) - (a.price ?? 0))[0];
   return (
     <div className="space-y-14">
+      <SaleBanner sales={sales} />
       <section className="relative overflow-hidden rounded-3xl glass px-6 py-10 sm:px-12 sm:py-14 grid gap-10 md:grid-cols-[1.3fr_1fr] items-center">
         <div aria-hidden className="pointer-events-none absolute -top-32 -right-24 h-80 w-80 rounded-full bg-fuchsia-500/25 blur-3xl" />
         <div aria-hidden className="pointer-events-none absolute -bottom-32 -left-24 h-80 w-80 rounded-full bg-cyan-400/15 blur-3xl" />

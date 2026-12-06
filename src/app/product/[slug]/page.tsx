@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
+import { SaleLine } from "@/components/SaleBadge";
 import { ProductImage } from "@/components/ProductCard";
 import { AddToCart } from "@/components/cart";
 import { Gallery } from "@/components/Gallery";
@@ -73,6 +74,8 @@ export default async function ProductPage({ params }: Props) {
         url: productUrl(p),
         priceCurrency: "AUD",
         price: p.price.toFixed(2),
+        // A sale price is only valid until the sale ends.
+        ...(p.sale?.ends && { priceValidUntil: p.sale.ends }),
         // GST-inclusive, as shown on the page.
         valueAddedTaxIncluded: true,
         availability: "https://schema.org/InStock",
@@ -137,7 +140,11 @@ export default async function ProductPage({ params }: Props) {
               <p className="text-2xl font-semibold">Make an offer</p>
             ) : (
               <>
-                <p className="text-3xl font-semibold">{formatAUD(p.price)}</p>
+                <p className="text-3xl font-semibold">
+                  {formatAUD(p.price)}
+                  {p.wasPrice !== undefined && <s className="ml-3 text-lg font-normal text-muted">{formatAUD(p.wasPrice)}</s>}
+                </p>
+                {p.sale && <SaleLine sale={p.sale} />}
                 {unitsOf(p).length > 1 && <p className="text-sm font-medium text-accent">{unitsOf(p).length} available</p>}
                 <p className="text-sm text-muted">
                   Includes GST of {formatAUD(gstIncluded(p.price))}.{" "}

@@ -26,6 +26,9 @@
  *                    (tcgcsv.com, a free daily mirror of the TCGplayer catalogue). Never touches the Photos column.
  *                    Optional script property POKEMONTCG_KEY (free key from pokemontcg.io) raises the API's rate limit.
  *
+ * POST ?token=...  { action: "sales", rows: [[Name, % off, Applies to, Except, Starts, Ends], ...] }
+ *                    -> replaces the "Sales" tab (created if missing). GET also returns that tab as `sales`.
+ *
  * Status "Removed" hides an item from the website without deleting its row (the history stays).
  */
 var HEADER_ROW = 7; // SKU, Item, Type, ... (rows 1-5 are summary formulas)
@@ -48,7 +51,35 @@ function doGet(e) {
     .map(function (r) {
       return r.map(function (v) { return v instanceof Date ? Utilities.formatDate(v, tz, 'yyyy-MM-dd') : v; });
     });
-  return json_({ updatedAt: new Date().toISOString(), values: rows });
+  return json_({ updatedAt: new Date().toISOString(), values: rows, sales: salesValues_(tz) });
+}
+
+var SALES_TAB = 'Sales';
+
+/** The Sales tab (header row first), dates as yyyy-MM-dd. Empty when the tab doesn't exist yet. */
+function salesValues_(tz) {
+  var sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(SALES_TAB);
+  if (!sheet || sheet.getLastRow() < 1) return [];
+  return sheet.getRange(1, 1, sheet.getLastRow(), Math.max(sheet.getLastColumn(), 6)).getValues()
+    .filter(function (r) { return String(r[0]).trim() !== ''; })
+    .map(function (r) {
+      return r.map(function (v) { return v instanceof Date ? Utilities.formatDate(v, tz, 'yyyy-MM-dd') : v; });
+    });
+}
+
+/** Rewrites the Sales tab from the admin page. Dates stay plain text (yyyy-MM-dd) so the Sheet can't reinterpret them. */
+function saveSales_(b) {
+  var rows = b.rows || [];
+  if (!rows.length || !rows.every(function (r) { return r && r.length === 6; })) throw new Error('Sales rows must have 6 columns');
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var sheet = ss.getSheetByName(SALES_TAB) || ss.insertSheet(SALES_TAB);
+  sheet.clearContents();
+  sheet.getRange(1, 5, Math.max(rows.length, 1), 2).setNumberFormat('@');
+  sheet.getRange(1, 1, rows.length, 6).setValues(rows.map(function (r) {
+    return r.map(function (v) { return v === null || v === undefined ? '' : v; });
+  }));
+  sheet.getRange(1, 1, 1, 6).setFontWeight('bold');
+  return { ok: true, count: rows.length - 1 };
 }
 
 function doPost(e) {
@@ -67,6 +98,7 @@ function doPost(e) {
     if (body.action === 'update') return json_(update_(body));
     if (body.action === 'duplicate') return json_(duplicate_(body));
     if (body.action === 'stockImages') return json_(stockImages_(body));
+    if (body.action === 'sales') return json_(saveSales_(body));
     return json_({ error: 'Unknown action' });
   } catch (x) {
     return json_({ error: String(x && x.message || x) });

@@ -98,7 +98,7 @@ export function ClearCart() {
 }
 
 type Quote = {
-  lines: { sku: string; name: string; price: number; image?: string }[];
+  lines: { sku: string; name: string; price: number; was?: number; image?: string }[];
   subtotal: number;
   tier: string;
   shipping: number;
@@ -200,7 +200,10 @@ export function CartView({ testMode }: { testMode: boolean }) {
                 {g.skus.length > 1 ? "Remove one" : "Remove"}
               </button>
             </div>
-            <span className="tabular-nums">{aud(g.price * g.skus.length)}</span>
+            <span className="tabular-nums text-right">
+              {g.was !== undefined && <s className="block text-xs text-muted">{aud(g.was * g.skus.length)}</s>}
+              {aud(g.price * g.skus.length)}
+            </span>
           </li>
         ))}
       </ul>

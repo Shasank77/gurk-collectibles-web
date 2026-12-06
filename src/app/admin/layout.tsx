@@ -7,6 +7,7 @@ const links = [
   { href: "/admin", label: "Dashboard" },
   { href: "/admin/add", label: "Add listing" },
   { href: "/admin/items", label: "Items" },
+  { href: "/admin/sales", label: "Sales" },
 ];
 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
