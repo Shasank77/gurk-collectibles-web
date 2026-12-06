@@ -1,0 +1,147 @@
+/**
+ * Website orders for the admin Orders page: turning a Stripe Checkout session into an order, the sender address,
+ * and the MyPost Business CSV (free order import: upload it in MyPost Business, check the parcels, pay, print).
+ */
+import { isHighValue, requiredTier, type ShippingTier } from "@/lib/shipping";
+
+type Addr = { line1?: string | null; line2?: string | null; city?: string | null; state?: string | null; postal_code?: string | null; country?: string | null };
+
+export type StripeSession = {
+  id: string;
+  created: number;
+  livemode?: boolean;
+  payment_status: string;
+  amount_total: number | null;
+  customer_details?: { name?: string | null; email?: string | null; phone?: string | null };
+  collected_information?: { shipping_details?: { name?: string | null; address?: Addr } | null } | null;
+  shipping_details?: { name?: string | null; address?: Addr } | null;
+  shipping_cost?: { amount_total: number } | null;
+  line_items?: { data: { description?: string; amount_total: number; amount_subtotal?: number; price?: { product?: { metadata?: { sku?: string } } | string } }[] };
+  metadata?: { skus?: string };
+  payment_intent?: { id: string; metadata?: Record<string, string> } | string | null;
+};
+
+export type Order = {
+  id: string;
+  /** Short reference for labels and the Parcel proof folder, e.g. GC-1A2B3C4D. */
+  ref: string;
+  created: number;
+  test: boolean;
+  name: string;
+  email: string;
+  phone: string;
+  address: { line1: string; line2: string; suburb: string; state: string; postcode: string };
+  items: { sku: string; name: string; price: number }[];
+  itemsTotal: number;
+  shippingPaid: number;
+  total: number;
+  tier: ShippingTier;
+  highValue: boolean;
+  paymentIntent: string | null;
+  shipped: { on: string; tracking: string } | null;
+};
+
+/** Where shipped-state lives: the order's PaymentIntent metadata (no extra storage needed). */
+export const SHIPPED_KEY = "gurk_shipped";
+export const TRACKING_KEY = "gurk_tracking";
+
+export const orderRef = (sessionId: string) => `GC-${sessionId.slice(-8).toUpperCase()}`;
+
+export function toOrder(s: StripeSession): Order {
+  const ship = s.collected_information?.shipping_details ?? s.shipping_details ?? null;
+  const a = ship?.address ?? {};
+  const skus = (s.metadata?.skus ?? "").split(",").filter(Boolean);
+  const items = (s.line_items?.data ?? []).map((l, i) => {
+    const product = l.price?.product;
+    const sku = (typeof product === "object" && product?.metadata?.sku) || skus[i] || "";
+    return { sku, name: l.description ?? sku, price: l.amount_total / 100 };
+  });
+  // Tier and high value are judged on item prices before any promo code, as checkout did.
+  const before = (s.line_items?.data ?? []).reduce((t, l) => t + (l.amount_subtotal ?? l.amount_total), 0) / 100;
+  const pi = typeof s.payment_intent === "object" && s.payment_intent ? s.payment_intent : null;
+  const on = pi?.metadata?.[SHIPPED_KEY] ?? "";
+  return {
+    id: s.id,
+    ref: orderRef(s.id),
+    created: s.created * 1000,
+    test: s.livemode === false,
+    name: ship?.name ?? s.customer_details?.name ?? "",
+    email: s.customer_details?.email ?? "",
+    phone: s.customer_details?.phone ?? "",
+    address: {
+      line1: a.line1 ?? "",
+      line2: a.line2 ?? "",
+      suburb: a.city ?? "",
+      state: (a.state ?? "").toUpperCase(),
+      postcode: a.postal_code ?? "",
+    },
+    items,
+    itemsTotal: Math.round(items.reduce((t, l) => t + l.price, 0) * 100) / 100,
+    shippingPaid: (s.shipping_cost?.amount_total ?? 0) / 100,
+    total: (s.amount_total ?? 0) / 100,
+    tier: requiredTier(before),
+    highValue: isHighValue(before),
+    paymentIntent: pi?.id ?? (typeof s.payment_intent === "string" ? s.payment_intent : null),
+    shipped: on ? { on, tracking: pi?.metadata?.[TRACKING_KEY] ?? "" } : null,
+  };
+}
+
+export type Sender = { name: string; line1: string; suburb: string; state: string; postcode: string; phone: string; email: string };
+
+/**
+ * SENDER_ADDRESS (Cloudflare variable): "Name | Street | Suburb | State | Postcode | Phone | Email", phone and email
+ * optional. Null when missing or incomplete.
+ */
+export function parseSender(v: string | undefined): Sender | null {
+  const p = String(v ?? "").split("|").map((x) => x.trim());
+  const [name, line1, suburb, state, postcode, phone = "", email = ""] = p;
+  if (!name || !line1 || !suburb || !/^[A-Z]{2,3}$/i.test(state ?? "") || !/^\d{4}$/.test(postcode ?? "")) return null;
+  return { name, line1, suburb, state: state.toUpperCase(), postcode, phone: phone.replace(/\D/g, ""), email };
+}
+
+/** Australian phone as digits, +61 4xx -> 04xx (MyPost wants 10 digits). */
+export function auPhone(v: string): string {
+  const d = v.replace(/\D/g, "");
+  return d.startsWith("61") && d.length === 11 ? `0${d.slice(2)}` : d;
+}
+
+const cell = (v: string | number) => {
+  const s = String(v ?? "");
+  return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+};
+const cut = (s: string, n: number) => s.slice(0, n);
+
+/** MyPost Business "Import orders" columns (domestic template). */
+export const MYPOST_HEADER = [
+  "Send From Name", "Send From Business Name", "Send From Address Line 1", "Send From Suburb", "Send From State", "Send From Postcode",
+  "Send From Phone Number", "Send from Email Address",
+  "Deliver To Name", "Deliver To Address Line 1", "Deliver to Address Line 2", "Deliver To Suburb", "Deliver To State", "Deliver To Postcode",
+  "Deliver To Phone Number", "Deliver To Email Address",
+  "Item Packaging Type", "Item Delivery Service", "Item Description", "Item weight", "Item length", "Item width", "Item height",
+  "Signature on Delivery", "Extra Cover Amount", "Additional Label Information 1",
+];
+
+export type ParcelDefaults = { packaging: string; weightKg: number };
+
+/** Packaging and weight for every row; change them in MyPost before paying if a parcel differs. */
+export function parcelDefaults(env: Record<string, string | undefined> = process.env): ParcelDefaults {
+  const w = Number(env.PARCEL_WEIGHT_KG);
+  return { packaging: (env.PARCEL_PACKAGING ?? "AP_SATCHEL_S").trim().toUpperCase(), weightKg: Number.isFinite(w) && w > 0 && w < 22 ? w : 0.5 };
+}
+
+/**
+ * One row per parcel order (letters go in the post with a stamp, so they're left out). High-value orders get
+ * Signature on Delivery and Extra Cover for the items' value (rule from PR 31).
+ */
+export function mypostCsv(orders: Order[], sender: Sender, d: ParcelDefaults = parcelDefaults()): string {
+  const rows = orders
+    .filter((o) => o.tier.id !== "letter")
+    .map((o) => [
+      cut(sender.name, 35), "", cut(sender.line1, 40), cut(sender.suburb, 30), sender.state, sender.postcode, sender.phone, cut(sender.email, 50),
+      cut(o.name, 35), cut(o.address.line1, 40), cut(o.address.line2, 40), cut(o.address.suburb, 40), o.address.state, o.address.postcode,
+      auPhone(o.phone), cut(o.email, 50),
+      d.packaging, "PP", cut(`Trading cards ${o.ref}`, 50), d.weightKg, "", "", "",
+      o.highValue ? "YES" : "NO", o.highValue ? Math.min(Math.ceil(o.itemsTotal), 5000) : "", o.ref,
+    ]);
+  return [MYPOST_HEADER, ...rows].map((r) => r.map(cell).join(",")).join("\r\n") + "\r\n";
+}
