@@ -358,14 +358,26 @@ function isSealedProduct_(p) {
 }
 
 /**
- * Best sealed product for a name: shares the most words with it (Jaccard), at least 60% alike and a clear winner.
+ * Best sealed product for a name: same store-exclusive markers, shares the most words with it (Jaccard), at least 60%
+ * alike and a clear winner.
  * Collectr uses TCGplayer's names, so most are near-exact ("Temporal Forces Elite Trainer Box [Walking" still matches).
  */
+/**
+ * Store-exclusive markers. A Pokémon Center (or Costco, Target, ...) box looks different from the regular one, so a
+ * name with a marker only matches a product with the same markers, and a regular name never matches an exclusive.
+ */
+var EXCLUSIVE_WORDS = ['center', 'costco', 'target', 'walmart', 'gamestop', 'bestbuy', 'exclusive'];
+function exclusiveKey_(words) {
+  return EXCLUSIVE_WORDS.filter(function (w) { return words.indexOf(w) >= 0; }).join(' ');
+}
+
 function pickSealed_(name, products) {
   var want = words_(name);
+  var wantKey = exclusiveKey_(want);
   var best = null, bestScore = 0, tie = false;
   products.filter(isSealedProduct_).forEach(function (p) {
     var have = words_(p.name);
+    if (exclusiveKey_(have) !== wantKey) return;
     var inter = want.filter(function (w) { return have.indexOf(w) >= 0; }).length;
     var union = want.length + have.filter(function (w) { return want.indexOf(w) < 0; }).length;
     var score = union ? inter / union : 0;
