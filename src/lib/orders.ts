@@ -7,6 +7,7 @@ import { stripe } from "@/lib/stripe";
 import { site } from "@/lib/site";
 import { sized } from "@/lib/images";
 import { isHighValue, orderNote } from "@/lib/shipping";
+import { GIFT_FIELDS } from "@/lib/orderLabels";
 
 const MAX_ITEMS = 20;
 
@@ -81,6 +82,8 @@ export async function startCheckout(skus: string[]): Promise<{ url: string } | {
     // Promo codes made in the Stripe Dashboard (Product catalogue → Coupons). Discounts apply to items, not postage,
     // and each line's amount_total is after the discount, so the Sheet records what was really paid.
     ...(site.promoCodes && { allow_promotion_codes: true }),
+    // Christmas gifting: buyers can mark the order as a gift (packing slip without prices) and add a note to print.
+    custom_fields: GIFT_FIELDS,
     custom_text: {
       submit: { message: "Prices include GST. Dispatched from Grafton NSW within 2 business days. Your tax invoice is on the next page." },
     },

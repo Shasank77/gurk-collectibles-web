@@ -50,6 +50,11 @@ function OrderCard({ o, show }: { o: Order; show: string }) {
           </p>
         </div>
       </div>
+      {o.gift.isGift && (
+        <p className="rounded-lg bg-brand/15 px-3 py-2 text-sm">
+          🎁 Gift: packing slip prints without prices.{o.gift.note && <> Note: &ldquo;{o.gift.note}&rdquo;</>}
+        </p>
+      )}
       {o.highValue && !o.shipped && <p className="rounded-lg bg-amber-400/15 text-amber-300 px-3 py-2 text-sm">⚠ {HIGH_VALUE_CHECK}</p>}
       {o.shipped ? (
         <form action={shipOrder} className="flex flex-wrap items-center gap-3 text-sm">

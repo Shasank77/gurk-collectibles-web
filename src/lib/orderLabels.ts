@@ -19,7 +19,38 @@ export type StripeSession = {
   line_items?: { data: { description?: string; amount_total: number; amount_subtotal?: number; price?: { product?: { metadata?: { sku?: string } } | string } }[] };
   metadata?: { skus?: string };
   payment_intent?: { id: string; metadata?: Record<string, string> } | string | null;
+  custom_fields?: { key: string; text?: { value?: string | null } | null; dropdown?: { value?: string | null } | null }[];
 };
+
+/** Stripe Checkout custom fields (max 3): "is this a gift?" and a note to print on the packing slip. */
+export const GIFT_FIELDS = [
+  {
+    key: "gift",
+    label: { type: "custom", custom: "Is this a gift?" },
+    type: "dropdown",
+    optional: true,
+    dropdown: {
+      options: [
+        { label: "Yes, leave prices off the packing slip", value: "yes" },
+        { label: "No", value: "no" },
+      ],
+    },
+  },
+  {
+    key: "giftnote",
+    label: { type: "custom", custom: "Gift note to include (optional)" },
+    type: "text",
+    optional: true,
+    text: { maximum_length: 200 },
+  },
+];
+
+/** The buyer's gift choices from a completed session. */
+export function giftOf(s: Pick<StripeSession, "custom_fields">): { isGift: boolean; note: string } {
+  const f = (k: string) => s.custom_fields?.find((c) => c.key === k);
+  const note = (f("giftnote")?.text?.value ?? "").trim();
+  return { isGift: f("gift")?.dropdown?.value === "yes" || note.length > 0, note };
+}
 
 export type Order = {
   id: string;
@@ -39,6 +70,7 @@ export type Order = {
   highValue: boolean;
   paymentIntent: string | null;
   shipped: { on: string; tracking: string } | null;
+  gift: { isGift: boolean; note: string };
 };
 
 /** Where shipped-state lives: the order's PaymentIntent metadata (no extra storage needed). */
@@ -83,6 +115,7 @@ export function toOrder(s: StripeSession): Order {
     highValue: isHighValue(before),
     paymentIntent: pi?.id ?? (typeof s.payment_intent === "string" ? s.payment_intent : null),
     shipped: on ? { on, tracking: pi?.metadata?.[TRACKING_KEY] ?? "" } : null,
+    gift: giftOf(s),
   };
 }
 

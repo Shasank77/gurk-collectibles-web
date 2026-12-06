@@ -63,3 +63,14 @@ describe("orders", () => {
     expect(cols.slice(-3)).toEqual(["YES", "267", big.ref]);
   });
 });
+
+describe("gift orders", () => {
+  it("reads the gift choice and note from Stripe custom fields", async () => {
+    const { giftOf, GIFT_FIELDS } = await import("../orderLabels");
+    expect(GIFT_FIELDS.length).toBeLessThanOrEqual(3);
+    expect(giftOf({})).toEqual({ isGift: false, note: "" });
+    expect(giftOf({ custom_fields: [{ key: "gift", dropdown: { value: "yes" } }, { key: "giftnote", text: { value: null } }] })).toEqual({ isGift: true, note: "" });
+    expect(giftOf({ custom_fields: [{ key: "gift", dropdown: { value: "no" } }, { key: "giftnote", text: { value: " Merry Xmas Sam! " } }] })).toEqual({ isGift: true, note: "Merry Xmas Sam!" });
+    expect(toOrder(session()).gift.isGift).toBe(false);
+  });
+});

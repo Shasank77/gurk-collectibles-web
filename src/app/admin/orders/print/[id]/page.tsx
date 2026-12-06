@@ -23,6 +23,8 @@ export default async function PrintLabel({ params, searchParams }: Props) {
   const a4 = size === "a4";
   const from = parseSender(process.env.SENDER_ADDRESS);
   const page = a4 ? "A4" : "100mm 150mm";
+  // A gift's slip goes in the box to the recipient: no prices.
+  const prices = !o.gift.isGift;
   const css = `
     @page { size: ${page}; margin: ${a4 ? "12mm" : "4mm"}; }
     @media print {
@@ -75,7 +77,7 @@ export default async function PrintLabel({ params, searchParams }: Props) {
         </section>
 
         <section className="sheet rounded-md border border-neutral-300" style={{ width: a4 ? "100%" : "92mm", padding: "5mm", fontSize: "9pt", lineHeight: 1.35 }}>
-          <p style={{ fontSize: "12pt", fontWeight: 700 }}>{site.name}: packing slip</p>
+          <p style={{ fontSize: "12pt", fontWeight: 700 }}>{site.name}: {prices ? "packing slip" : "gift receipt"}</p>
           <p>
             Order {o.ref} · {new Date(o.created).toLocaleDateString("en-AU", { timeZone: "Australia/Sydney", dateStyle: "medium" })}
           </p>
@@ -87,14 +89,19 @@ export default async function PrintLabel({ params, searchParams }: Props) {
                   <td style={{ padding: "1mm 0", width: "4mm" }}>☐</td>
                   <td style={{ padding: "1mm 1mm", fontFamily: "monospace" }}>{l.sku}</td>
                   <td style={{ padding: "1mm 0" }}>{l.name}</td>
-                  <td style={{ padding: "1mm 0", textAlign: "right" }}>{formatAUD(l.price)}</td>
+                  {prices && <td style={{ padding: "1mm 0", textAlign: "right" }}>{formatAUD(l.price)}</td>}
                 </tr>
               ))}
             </tbody>
           </table>
-          <p style={{ marginTop: "2mm", textAlign: "right" }}>
-            Postage {formatAUD(o.shippingPaid)} · Total paid {formatAUD(o.total)} (incl. GST)
-          </p>
+          {prices && (
+            <p style={{ marginTop: "2mm", textAlign: "right" }}>
+              Postage {formatAUD(o.shippingPaid)} · Total paid {formatAUD(o.total)} (incl. GST)
+            </p>
+          )}
+          {o.gift.note && (
+            <p style={{ marginTop: "4mm", padding: "3mm", border: "1px solid #000", fontSize: "11pt", whiteSpace: "pre-wrap" }}>{o.gift.note}</p>
+          )}
           <p style={{ marginTop: "3mm" }}>Send as: {o.tier.label}</p>
           {o.highValue && <p style={{ marginTop: "1mm", fontWeight: 700 }}>☐ Packing video ☐ Void seal ☐ Signature + Extra Cover</p>}
           <p style={{ marginTop: "1mm" }}>☐ Photo of packed parcel saved (Parcel proof/{o.ref})</p>
