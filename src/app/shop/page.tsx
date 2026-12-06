@@ -2,7 +2,8 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import { ShopBrowser } from "@/components/ShopBrowser";
 import { parseBrowse } from "@/lib/browse";
-import { categories, getProducts } from "@/lib/catalogue";
+import { categories, getProducts, getSales } from "@/lib/catalogue";
+import { SaleBanner } from "@/components/SaleBadge";
 import { FeaturedDeal } from "@/components/FeaturedDeal";
 import { featuredDeal } from "@/lib/featured";
 
@@ -17,7 +18,7 @@ export const dynamic = "force-dynamic";
 type Props = { searchParams: Promise<Record<string, string | string[] | undefined>> };
 
 export default async function Shop({ searchParams }: Props) {
-  const [products, sp] = await Promise.all([getProducts(), searchParams]);
+  const [products, sales, sp] = await Promise.all([getProducts(), getSales(), searchParams]);
   const deal = featuredDeal(products);
   return (
     <div className="space-y-6">
@@ -30,6 +31,7 @@ export default async function Shop({ searchParams }: Props) {
           <Link prefetch={false} key={c.slug} href={`/shop/${c.slug}`} className="rounded-full border border-border px-4 py-1.5 text-sm hover:border-brand">{c.name}</Link>
         ))}
       </div>
+      <SaleBanner sales={sales} />
       {deal && <FeaturedDeal deal={deal} compact />}
       <ShopBrowser base="/shop" products={products} browse={parseBrowse(sp)} />
     </div>

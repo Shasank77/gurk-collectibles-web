@@ -41,7 +41,9 @@ export function googleFeed(products: Product[], siteUrl: string, siteName: strin
       ["g:image_link", image],
       ...more.slice(0, 10).map((u) => ["g:additional_image_link", u] as [string, string]),
       ["g:availability", "in_stock"],
-      ["g:price", `${p.price!.toFixed(2)} AUD`],
+      // During a sale Google wants the normal price in g:price and the discounted one in g:sale_price.
+      ["g:price", `${(p.wasPrice ?? p.price!).toFixed(2)} AUD`],
+      ["g:sale_price", p.wasPrice !== undefined ? `${p.price!.toFixed(2)} AUD` : ""],
       ["g:condition", categoryOf(p) === "sealed" ? "new" : "used"],
       ["g:brand", coin ? "" : "Pokémon"],
       ["g:identifier_exists", "no"],

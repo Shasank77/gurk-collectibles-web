@@ -3,6 +3,7 @@ import { altOf, type Product, slugOf, titleOf, unitsOf } from "@/lib/catalogue";
 import { formatAUD } from "@/lib/money";
 import { sized } from "@/lib/images";
 import { CardBack } from "@/components/CardBack";
+import { SaleBadge } from "@/components/SaleBadge";
 
 export function ProductImage({ product, large = false, eager = false }: { product: Product; large?: boolean; eager?: boolean }) {
   const src = product.images[0];
@@ -20,6 +21,7 @@ export function ProductImage({ product, large = false, eager = false }: { produc
           className="w-full h-auto aspect-[3/4] object-contain card-stage rounded-lg"
         />
         {product.stockImage && <StockBadge />}
+        {product.sale && <SaleBadge percent={product.sale.percent} />}
       </div>
     );
   }
@@ -53,6 +55,7 @@ export function ProductCard({ product, eager = false }: { product: Product; eage
       <div className="flex items-center justify-between">
         <span className="rounded-full bg-accent/15 text-accent px-2.5 py-0.5 text-sm font-semibold">
           {product.price === null ? "Make an offer" : formatAUD(product.price)}
+          {product.wasPrice !== undefined && <s className="ml-1.5 text-xs font-normal text-muted">{formatAUD(product.wasPrice)}</s>}
         </span>
         <span className="text-xs text-muted truncate ml-2">
           {unitsOf(product).length > 1 ? `${unitsOf(product).length} available` : product.condition}

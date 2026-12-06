@@ -1,9 +1,11 @@
 import sample from "@/data/inventory.sample.json";
 import { parseInventory, type InventoryRow } from "./parse";
+import { parseSales, type Sale } from "@/lib/sales";
 
-export type Inventory = { rows: InventoryRow[]; updatedAt: string; source: "sheet" | "sample" };
+/** `sales` comes from the Sheet's "Sales" tab (empty with an older Apps Script or no tab). */
+export type Inventory = { rows: InventoryRow[]; sales: Sale[]; updatedAt: string; source: "sheet" | "sample" };
 
-type Payload = { updatedAt?: string; values: unknown[][] };
+type Payload = { updatedAt?: string; values: unknown[][]; sales?: unknown[][] };
 
 /**
  * Reads the Inventory tab. With INVENTORY_SOURCE_URL and INVENTORY_TOKEN set, it calls the
@@ -16,7 +18,7 @@ export async function loadInventory(): Promise<Inventory> {
   const token = process.env.INVENTORY_TOKEN?.trim();
   if (!url || !token) {
     const s = sample as Payload;
-    return { rows: parseInventory(s.values), updatedAt: s.updatedAt ?? "", source: "sample" };
+    return { rows: parseInventory(s.values), sales: parseSales(s.sales), updatedAt: s.updatedAt ?? "", source: "sample" };
   }
 
   const res = await fetch(`${url}${url.includes("?") ? "&" : "?"}token=${encodeURIComponent(token)}`, {
@@ -26,5 +28,5 @@ export async function loadInventory(): Promise<Inventory> {
   if (!res.ok) throw new Error(`Inventory sheet request failed: HTTP ${res.status}`);
   const body = (await res.json()) as Payload & { error?: string };
   if (body.error) throw new Error(`Inventory sheet: ${body.error}`);
-  return { rows: parseInventory(body.values), updatedAt: body.updatedAt ?? new Date().toISOString(), source: "sheet" };
+  return { rows: parseInventory(body.values), sales: parseSales(body.sales), updatedAt: body.updatedAt ?? new Date().toISOString(), source: "sheet" };
 }

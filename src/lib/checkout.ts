@@ -54,7 +54,8 @@ export function freeShippingOver(env: Record<string, string | undefined> = proce
   return Number.isFinite(n) && n >= 0 ? n : 199;
 }
 
-export type CartLine = { sku: string; name: string; price: number; image?: string };
+/** `was` is the normal price when a sale is on (price is then the sale price). */
+export type CartLine = { sku: string; name: string; price: number; was?: number; image?: string };
 
 export type PricedCart = {
   lines: CartLine[];

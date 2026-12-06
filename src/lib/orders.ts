@@ -1,5 +1,5 @@
 import "server-only";
-import { isPublic, sellsOnSite, toProduct } from "@/lib/catalogue";
+import { isPublic, sellsOnSite, toProduct, withSale } from "@/lib/catalogue";
 import { priceCart, splitFee, stripeFeeShare, type CartLine, type PricedCart } from "@/lib/checkout";
 import { loadInventory } from "@/lib/inventory/source";
 import { writeSheet } from "@/lib/inventory/write";
@@ -13,18 +13,24 @@ const MAX_ITEMS = 20;
 /** Re-reads the Sheet (no cache) and prices the cart from it. Anything sold, reserved or unpriced is dropped. */
 export async function quoteCart(skus: string[]): Promise<PricedCart & { unavailable: string[]; prev: Record<string, string> }> {
   const wanted = [...new Set(skus.map((s) => s.trim().toUpperCase()).filter(Boolean))].slice(0, MAX_ITEMS);
-  const { rows } = await loadInventory();
+  const { rows, sales } = await loadInventory();
   const lines: CartLine[] = [];
   const unavailable: string[] = [];
   const prev: Record<string, string> = {};
   for (const sku of wanted) {
     const row = rows.find((r) => r.sku.toUpperCase() === sku);
-    const p = row && toProduct(row);
-    if (!row || !p || !isPublic(row) || !sellsOnSite(p) || row.listPrice === null || row.listPrice <= 0) {
+    const p = row && withSale(toProduct(row), sales);
+    if (!row || !p || !isPublic(row) || !sellsOnSite(p) || p.price === null || p.price <= 0) {
       unavailable.push(sku);
       continue;
     }
-    lines.push({ sku: row.sku, name: [p.name, p.number].filter(Boolean).join(" "), price: row.listPrice, image: p.images[0] && sized(p.images[0], 400, true) });
+    lines.push({
+      sku: row.sku,
+      name: [p.name, p.number].filter(Boolean).join(" ") + (p.sale ? ` (${p.sale.percent}% off)` : ""),
+      price: p.price,
+      ...(p.wasPrice !== undefined && { was: p.wasPrice }),
+      image: p.images[0] && sized(p.images[0], 400, true),
+    });
     prev[row.sku] = row.status;
   }
   return { ...priceCart(lines), unavailable, prev };
