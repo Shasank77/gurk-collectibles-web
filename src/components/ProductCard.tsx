@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { altOf, type Product, slugOf, titleOf } from "@/lib/catalogue";
+import { altOf, type Product, slugOf, titleOf, unitsOf } from "@/lib/catalogue";
 import { formatAUD } from "@/lib/money";
 import { sized } from "@/lib/images";
 
@@ -51,7 +51,9 @@ export function ProductCard({ product, eager = false }: { product: Product; eage
         <span className="rounded-full bg-accent/15 text-accent px-2.5 py-0.5 text-sm font-semibold">
           {product.price === null ? "Make an offer" : formatAUD(product.price)}
         </span>
-        <span className="text-xs text-muted truncate ml-2">{product.condition}</span>
+        <span className="text-xs text-muted truncate ml-2">
+          {unitsOf(product).length > 1 ? `${unitsOf(product).length} available` : product.condition}
+        </span>
       </div>
     </Link>
   );

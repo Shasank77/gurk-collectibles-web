@@ -1,7 +1,6 @@
-import type { Product } from "@/lib/catalogue";
+import { baseSku, unitsOf, type Product } from "@/lib/catalogue";
 
-/** SKU without the unit suffix, e.g. "S003-2" -> "S003". */
-export const baseSku = (sku: string) => sku.replace(/-\d+$/, "");
+export { baseSku };
 
 export type FeaturedDeal = { product: Product; left: number; skus: string[] };
 
@@ -13,9 +12,11 @@ export type FeaturedDeal = { product: Product; left: number; skus: string[] };
 export function featuredDeal(products: Product[], env: Record<string, string | undefined> = process.env): FeaturedDeal | null {
   const want = (env.FEATURED ?? "S003").trim().toUpperCase();
   if (!want || want === "NONE") return null;
-  const units = products.filter((p) => p.price !== null && baseSku(p.sku).toUpperCase() === want);
-  if (!units.length) return null;
-  // Cheapest unit first (they're normally the same price), photo preferred.
-  units.sort((a, b) => a.price! - b.price! || b.images.length - a.images.length);
-  return { product: units[0], left: units.length, skus: units.map((u) => u.sku) };
+  // Listings are grouped (one per price/condition), so count every unit across them.
+  const listings = products.filter((p) => p.price !== null && baseSku(p.sku).toUpperCase() === want);
+  if (!listings.length) return null;
+  // Cheapest listing first (normally there's just one), photo preferred.
+  listings.sort((a, b) => a.price! - b.price! || b.images.length - a.images.length);
+  const skus = listings.flatMap(unitsOf);
+  return { product: listings[0], left: skus.length, skus };
 }
