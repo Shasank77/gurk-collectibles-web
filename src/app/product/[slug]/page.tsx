@@ -6,7 +6,7 @@ import { AddToCart } from "@/components/cart";
 import { Gallery } from "@/components/Gallery";
 import { relatedProducts } from "@/lib/related";
 import { ProductGrid } from "@/components/ProductCard";
-import { altOf, categories, categoryOf, ebayLinkOf, getProductBySlug, getProducts, photoLabels, productUrl, sellsOnSite, slugOf } from "@/lib/catalogue";
+import { unitsOf, altOf, categories, categoryOf, ebayLinkOf, getProductBySlug, getProducts, photoLabels, productUrl, sellsOnSite, slugOf } from "@/lib/catalogue";
 import { afterpayInstalment, freeShippingOver, shippingPrices } from "@/lib/checkout";
 import { formatAUD, gstIncluded } from "@/lib/money";
 import { requiredTier } from "@/lib/shipping";
@@ -138,6 +138,7 @@ export default async function ProductPage({ params }: Props) {
             ) : (
               <>
                 <p className="text-3xl font-semibold">{formatAUD(p.price)}</p>
+                {unitsOf(p).length > 1 && <p className="text-sm font-medium text-accent">{unitsOf(p).length} available</p>}
                 <p className="text-sm text-muted">
                   Includes GST of {formatAUD(gstIncluded(p.price))}.{" "}
                   {sellsOnSite(p)
@@ -154,7 +155,7 @@ export default async function ProductPage({ params }: Props) {
           </div>
           <div className="flex flex-wrap gap-3">
             {site.checkoutOpen && p.price !== null && sellsOnSite(p) ? (
-              <AddToCart sku={p.sku} />
+              <AddToCart units={unitsOf(p)} />
             ) : (
               <a href={ebayLinkOf(p)} className="rounded-full bg-brand text-brand-ink px-6 py-3 font-medium" rel="nofollow">
                 Buy on eBay

@@ -24,7 +24,37 @@ export type Product = {
   description: string;
   /** True when the only image is an official stock scan, not a photo of this exact item. */
   stockImage: boolean;
+  /**
+   * Every unit for sale under this listing (the Sheet keeps one row per unit: S003, S003-2, ...).
+   * Set on grouped listings; a single row is just [sku].
+   */
+  units?: string[];
 };
+
+/** SKU without the unit suffix, e.g. "S003-2" -> "S003". */
+export const baseSku = (sku: string) => sku.replace(/-\d+$/, "");
+
+export const unitsOf = (p: Product): string[] => p.units ?? [p.sku];
+
+/**
+ * One listing per item: units of the same base SKU with the same price and condition become one product with
+ * `units`, shown as "3 available". The listing uses a unit with photos if any, else the base SKU.
+ * Keeps the input order (the first unit's position).
+ */
+export function groupUnits(products: Product[]): Product[] {
+  const groups = new Map<string, Product[]>();
+  for (const p of products) {
+    const key = [baseSku(p.sku).toUpperCase(), p.price ?? "", p.condition].join("|");
+    const g = groups.get(key);
+    if (g) g.push(p);
+    else groups.set(key, [p]);
+  }
+  return [...groups.values()].map((g) => {
+    const units = g.map((u) => u.sku).sort((a, b) => a.length - b.length || a.localeCompare(b, undefined, { numeric: true }));
+    const lead = g.find((u) => u.images.length && !u.stockImage) ?? g.find((u) => u.sku === units[0]) ?? g[0];
+    return { ...lead, units };
+  });
+}
 
 export type CategorySlug = "singles" | "graded" | "sealed" | "japanese" | "coins" | "lots";
 
@@ -158,13 +188,18 @@ function sortProducts(a: Product, b: Product) {
 const TTL_MS = 5 * 60 * 1000;
 let cache: { at: number; products: Product[] } | null = null;
 
-/** Public products, cached for 5 minutes per worker so the Sheet isn't hit on every page view. */
-export async function getProducts(): Promise<Product[]> {
+/** Every public unit (one per Sheet row), cached for 5 minutes per worker so the Sheet isn't hit on every page view. */
+async function getUnits(): Promise<Product[]> {
   if (cache && Date.now() - cache.at < TTL_MS) return cache.products;
   const inv = await loadInventory();
   const products = inv.rows.filter(isPublic).map(toProduct).sort(sortProducts);
   cache = { at: Date.now(), products };
   return products;
+}
+
+/** Public listings: one per item, with all its units for sale (see groupUnits). */
+export async function getProducts(): Promise<Product[]> {
+  return groupUnits(await getUnits());
 }
 
 /** Call after a change to the Sheet so the shop shows it straight away. */
@@ -179,7 +214,9 @@ export async function getProductsIn(slug: CategorySlug): Promise<Product[]> {
 }
 
 export async function getProductBySlug(slug: string): Promise<Product | undefined> {
-  return (await getProducts()).find((p) => slugOf(p) === slug);
+  // Any unit's address works (old links, Google) and shows the whole listing.
+  const unit = (await getUnits()).find((p) => slugOf(p) === slug);
+  return unit && (await getProducts()).find((p) => unitsOf(p).includes(unit.sku));
 }
 
 export const productUrl = (p: Product) => `${site.url}/product/${slugOf(p)}`;

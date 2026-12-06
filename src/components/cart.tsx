@@ -62,17 +62,33 @@ export function CartLink() {
   );
 }
 
-export function AddToCart({ sku }: { sku: string }) {
+/**
+ * Add to cart for a listing with one or more units (S003, S003-2, ...). Each press adds the next unit not yet
+ * in the cart, up to the number available; checkout reserves those exact units.
+ */
+export function AddToCart({ units }: { units: string[] }) {
   const items = useCart();
-  const inCart = items.includes(sku);
-  return inCart ? (
-    <Link prefetch={false} href="/cart" className="rounded-full bg-brand text-brand-ink px-6 py-3 font-medium">
-      In your cart: check out
-    </Link>
-  ) : (
-    <button onClick={() => cart.add(sku)} className="rounded-full bg-brand text-brand-ink px-6 py-3 font-medium">
-      Add to cart
-    </button>
+  const inCart = units.filter((u) => items.includes(u)).length;
+  const next = units.find((u) => !items.includes(u));
+  const btn = "rounded-full bg-brand text-brand-ink px-6 py-3 font-medium";
+  if (!inCart) {
+    return (
+      <button onClick={() => next && cart.add(next)} className={btn}>
+        Add to cart
+      </button>
+    );
+  }
+  return (
+    <>
+      <Link prefetch={false} href="/cart" className={btn}>
+        {inCart} in your cart: check out
+      </Link>
+      {next && (
+        <button onClick={() => cart.add(next)} className="rounded-full border border-border px-6 py-3 font-medium hover:border-brand">
+          Add another ({units.length - inCart} more available)
+        </button>
+      )}
+    </>
   );
 }
 
@@ -93,6 +109,20 @@ type Quote = {
   unavailable: string[];
   error?: string;
 };
+
+type Line = Quote["lines"][number];
+
+/** Units of the same item (S003, S003-2 at the same price) shown as one line with a quantity. */
+function groupLines(lines: Line[]) {
+  const out = new Map<string, Line & { skus: string[] }>();
+  for (const l of lines) {
+    const key = `${l.sku.replace(/-\d+$/, "")}|${l.price}`;
+    const g = out.get(key);
+    if (g) g.skus.push(l.sku);
+    else out.set(key, { ...l, skus: [l.sku] });
+  }
+  return [...out.values()];
+}
 
 const aud = (n: number) => new Intl.NumberFormat("en-AU", { style: "currency", currency: "AUD" }).format(n);
 
@@ -155,19 +185,22 @@ export function CartView({ testMode }: { testMode: boolean }) {
         <p className="rounded-lg border border-brand p-3 text-sm">Sorry, {quote.unavailable.length} item(s) just sold and were removed.</p>
       )}
       <ul className="divide-y divide-border rounded-2xl glass">
-        {quote.lines.map((l) => (
-          <li key={l.sku} className="flex items-center gap-3 p-3">
-            {l.image ? (
+        {groupLines(quote.lines).map((g) => (
+          <li key={g.skus[0]} className="flex items-center gap-3 p-3">
+            {g.image ? (
               // eslint-disable-next-line @next/next/no-img-element
-              <img src={l.image} alt="" className="w-12 h-16 object-contain card-stage rounded" />
+              <img src={g.image} alt="" className="w-12 h-16 object-contain card-stage rounded" />
             ) : (
               <div className="w-12 h-16 rounded border border-dashed border-border" />
             )}
             <div className="flex-1 min-w-0">
-              <p className="font-medium">{l.name}</p>
-              <button onClick={() => cart.remove(l.sku)} className="text-xs text-muted underline">Remove</button>
+              <p className="font-medium">{g.name}</p>
+              {g.skus.length > 1 && <p className="text-xs text-muted">Qty {g.skus.length} × {aud(g.price)}</p>}
+              <button onClick={() => cart.remove(g.skus[g.skus.length - 1])} className="text-xs text-muted underline">
+                {g.skus.length > 1 ? "Remove one" : "Remove"}
+              </button>
             </div>
-            <span className="tabular-nums">{aud(l.price)}</span>
+            <span className="tabular-nums">{aud(g.price * g.skus.length)}</span>
           </li>
         ))}
       </ul>
