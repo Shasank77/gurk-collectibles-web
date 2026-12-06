@@ -2,6 +2,7 @@ import Link from "next/link";
 import { altOf, type Product, slugOf, titleOf } from "@/lib/catalogue";
 import { formatAUD } from "@/lib/money";
 import { sized } from "@/lib/images";
+import { CardBack } from "@/components/CardBack";
 
 export function ProductImage({ product, large = false, eager = false }: { product: Product; large?: boolean; eager?: boolean }) {
   const src = product.images[0];
@@ -22,9 +23,11 @@ export function ProductImage({ product, large = false, eager = false }: { produc
       </div>
     );
   }
+  // Cards (raw or graded) get a branded card back; sealed product, coins and lots keep the simple placeholder.
+  if (/card/i.test(product.type)) return <CardBack sku={product.sku} large={large} />;
   return (
     <div className={`w-full aspect-[3/4] rounded-lg border border-dashed border-border card-stage flex flex-col items-center justify-center text-muted ${large ? "text-base" : "text-xs"}`}>
-      <span>Photo coming</span>
+      <span>Photo coming soon</span>
       <span className="font-mono">{product.sku}</span>
     </div>
   );
