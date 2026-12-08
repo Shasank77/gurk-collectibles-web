@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { SaleLine } from "@/components/SaleBadge";
+import { ShareWish } from "@/components/ShareWish";
 import { ProductImage } from "@/components/ProductCard";
 import { AddToCart } from "@/components/cart";
 import { Gallery } from "@/components/Gallery";
@@ -171,6 +172,7 @@ export default async function ProductPage({ params }: Props) {
             <Link prefetch={false} href="/contact" className="rounded-full border border-border px-6 py-3 font-medium hover:border-brand">
               Ask a question
             </Link>
+            <ShareWish url={productUrl(p)} title={[p.name, p.number].filter(Boolean).join(" ")} price={p.price === null ? null : formatAUD(p.price)} />
           </div>
           {sellsOnSite(p) && p.price !== null && (
             <div className="rounded-xl border border-border px-4 py-3 text-sm">
