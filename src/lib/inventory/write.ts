@@ -53,11 +53,14 @@ export type StockImagesResult = { filled: number; notFound: number; failed: numb
 /** Replaces the Sheet's "Sales" tab (created if missing) with these rows, header first. */
 export type SalesWrite = { action: "sales"; rows: (string | number)[][] };
 
+/** Sends an email from the shop's Google account (sign-in links, order notices). Rate-limited in the script. */
+export type MailRequest = { action: "mail"; to: string; subject: string; text: string; html?: string };
+
 type Result = { ok?: boolean; sku?: string; error?: string; photos?: string[] } & Partial<StockImagesResult>;
 
 /** Sends a change to the Inventory Sheet through the Apps Script web app (doPost). */
 export async function writeSheet(
-  body: AddListing | UpdateListing | DuplicateListing | StockImagesRequest | SalesWrite,
+  body: AddListing | UpdateListing | DuplicateListing | StockImagesRequest | SalesWrite | MailRequest,
 ): Promise<{ sku: string; photos?: string[] } & Partial<StockImagesResult>> {
   const url = process.env.INVENTORY_SOURCE_URL?.trim();
   const token = process.env.INVENTORY_TOKEN?.trim();

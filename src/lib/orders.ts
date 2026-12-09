@@ -42,13 +42,15 @@ type Session = { id: string; url: string; metadata?: Record<string, string> };
 const toCents = (n: number) => Math.round(n * 100);
 
 /** Creates a Stripe Checkout session and reserves the items in the Sheet so they can't sell twice. */
-export async function startCheckout(skus: string[]): Promise<{ url: string } | { error: string; unavailable?: string[] }> {
+export async function startCheckout(skus: string[], email?: string | null): Promise<{ url: string } | { error: string; unavailable?: string[] }> {
   const cart = await quoteCart(skus);
   if (cart.unavailable.length) return { error: "Some items just sold or are no longer available.", unavailable: cart.unavailable };
   if (!cart.lines.length) return { error: "Your cart is empty." };
 
   const session = await stripe<Session>("POST", "checkout/sessions", {
     mode: "payment",
+    // Signed-in buyers: fill their account email so the order shows in My account.
+    ...(email && { customer_email: email }),
     currency: "aud",
     success_url: `${site.url}/order/success?session_id={CHECKOUT_SESSION_ID}`,
     cancel_url: `${site.url}/cart`,

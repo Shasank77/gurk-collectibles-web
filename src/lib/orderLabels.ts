@@ -18,7 +18,7 @@ export type StripeSession = {
   shipping_cost?: { amount_total: number } | null;
   line_items?: { data: { description?: string; amount_total: number; amount_subtotal?: number; price?: { product?: { metadata?: { sku?: string } } | string } }[] };
   metadata?: { skus?: string };
-  payment_intent?: { id: string; metadata?: Record<string, string> } | string | null;
+  payment_intent?: { id: string; metadata?: Record<string, string>; latest_charge?: { amount_refunded?: number } | string | null } | string | null;
   custom_fields?: { key: string; text?: { value?: string | null } | null; dropdown?: { value?: string | null } | null }[];
 };
 
@@ -71,11 +71,29 @@ export type Order = {
   paymentIntent: string | null;
   shipped: { on: string; tracking: string } | null;
   gift: { isGift: boolean; note: string };
+  /** Dollars refunded in Stripe (0 when none, or when the charge wasn't loaded). */
+  refunded: number;
+  /** When the buyer asked to cancel from My account (YYYY-MM-DD), else "". */
+  cancelRequested: string;
 };
 
 /** Where shipped-state lives: the order's PaymentIntent metadata (no extra storage needed). */
 export const SHIPPED_KEY = "gurk_shipped";
 export const TRACKING_KEY = "gurk_tracking";
+export const CANCEL_KEY = "gurk_cancel_req";
+
+export const trackingUrl = (tracking: string) => `https://auspost.com.au/mypost/track/details/${encodeURIComponent(tracking)}`;
+
+export type OrderStatus = "refunded" | "part-refunded" | "shipped" | "cancel-requested" | "packing";
+
+/** Where an order is up to, for the buyer's My account page. */
+export function orderStatus(o: Pick<Order, "refunded" | "total" | "shipped" | "cancelRequested">): { id: OrderStatus; label: string } {
+  if (o.refunded > 0 && o.refunded >= o.total - 0.005) return { id: "refunded", label: "Cancelled and refunded" };
+  if (o.refunded > 0) return { id: "part-refunded", label: o.shipped ? "Shipped, part refunded" : "Part refunded" };
+  if (o.shipped) return { id: "shipped", label: `Shipped ${o.shipped.on}` };
+  if (o.cancelRequested) return { id: "cancel-requested", label: "Cancellation requested" };
+  return { id: "packing", label: "Paid, being packed" };
+}
 
 export const orderRef = (sessionId: string) => `GC-${sessionId.slice(-8).toUpperCase()}`;
 
@@ -116,6 +134,8 @@ export function toOrder(s: StripeSession): Order {
     paymentIntent: pi?.id ?? (typeof s.payment_intent === "string" ? s.payment_intent : null),
     shipped: on ? { on, tracking: pi?.metadata?.[TRACKING_KEY] ?? "" } : null,
     gift: giftOf(s),
+    refunded: typeof pi?.latest_charge === "object" && pi.latest_charge ? (pi.latest_charge.amount_refunded ?? 0) / 100 : 0,
+    cancelRequested: pi?.metadata?.[CANCEL_KEY] ?? "",
   };
 }
 
