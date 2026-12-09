@@ -35,6 +35,9 @@ export function Header() {
               {n.label}
             </Link>
           ))}
+          <Link prefetch={false} href="/account" className="text-muted hover:text-foreground transition-colors">
+            Account
+          </Link>
           {site.checkoutOpen && <CartLink />}
         </nav>
       </div>

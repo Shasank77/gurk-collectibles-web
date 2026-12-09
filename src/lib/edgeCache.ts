@@ -14,7 +14,7 @@ export const FRESH_SECONDS = 5 * 60;
 /** Keep a stale copy this long, to serve while refreshing. */
 export const KEEP_SECONDS = 7 * 24 * 60 * 60;
 
-const PRIVATE_PREFIXES = ["/admin", "/api/", "/cart", "/order", "/img/", "/_next/"];
+const PRIVATE_PREFIXES = ["/admin", "/account", "/api/", "/cart", "/order", "/img/", "/_next/"];
 const CACHED_AT = "x-edge-cached-at";
 const KEY_HOST = "https://page-cache.internal";
 

@@ -29,6 +29,12 @@
  * POST ?token=...  { action: "sales", rows: [[Name, % off, Applies to, Except, Starts, Ends], ...] }
  *                    -> replaces the "Sales" tab (created if missing). GET also returns that tab as `sales`.
  *
+ * POST ?token=...  { action: "mail", to, subject, text, html? }  -> sends an email from this Google account (MailApp,
+ *                    free, ~100 a day on a personal Gmail): customer sign-in links and order notices. At most one email
+ *                    to the same address every 60 seconds and MAIL_DAILY_CAP a day, so a spammer can't use the site's
+ *                    sign-in form to flood an inbox or use up the quota. First run after this version asks for
+ *                    "Send email as you" permission.
+ *
  * Status "Removed" hides an item from the website without deleting its row (the history stays).
  */
 var HEADER_ROW = 7; // SKU, Item, Type, ... (rows 1-5 are summary formulas)
@@ -82,6 +88,33 @@ function saveSales_(b) {
   return { ok: true, count: rows.length - 1 };
 }
 
+var MAIL_DAILY_CAP = 80;
+
+/** True when `to` looks like one plain email address (no lists, no header tricks). */
+function oneAddress_(to) {
+  return typeof to === 'string' && to.length <= 254 && /^[^\s@,;<>"]+@[^\s@,;<>"]+\.[^\s@,;<>"]+$/.test(to);
+}
+
+function mail_(b) {
+  var to = String(b.to || '').trim();
+  if (!oneAddress_(to)) throw new Error('Bad email address');
+  var subject = String(b.subject || '').slice(0, 150);
+  var text = String(b.text || '').slice(0, 5000);
+  if (!subject || !text) throw new Error('Subject and text are required');
+  var cache = CacheService.getScriptCache();
+  var key = 'mail:' + to.toLowerCase();
+  if (cache.get(key)) return { ok: true, skipped: 'recent' };
+  var day = 'mailday:' + Utilities.formatDate(new Date(), 'Australia/Sydney', 'yyyyMMdd');
+  var sent = Number(cache.get(day) || 0);
+  if (sent >= MAIL_DAILY_CAP || MailApp.getRemainingDailyQuota() < 5) throw new Error('Daily email limit reached');
+  var opts = { name: 'Gurk Collectibles' };
+  if (b.html) opts.htmlBody = String(b.html).slice(0, 20000);
+  MailApp.sendEmail(to, subject, text, opts);
+  cache.put(key, '1', 60);
+  cache.put(day, String(sent + 1), 6 * 60 * 60);
+  return { ok: true };
+}
+
 function doPost(e) {
   var err = checkToken_(e);
   if (err) return json_({ error: err });
@@ -90,6 +123,13 @@ function doPost(e) {
     body = JSON.parse(e.postData.contents);
   } catch (x) {
     return json_({ error: 'Body is not valid JSON' });
+  }
+  if (body.action === 'mail') {
+    try {
+      return json_(mail_(body));
+    } catch (x) {
+      return json_({ error: String(x && x.message || x) });
+    }
   }
   var lock = LockService.getScriptLock();
   if (!lock.tryLock(20000)) return json_({ error: 'Sheet is busy, try again' });
