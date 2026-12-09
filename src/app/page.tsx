@@ -43,6 +43,7 @@ export default async function Home() {
           <div className="mt-8 flex flex-wrap gap-3">
             <Link prefetch={false} href="/shop/singles" className="rounded-full bg-brand text-brand-ink px-6 py-3 font-medium shadow-lg shadow-fuchsia-500/20">Shop singles</Link>
             <Link prefetch={false} href="/shop/sealed" className="rounded-full glass px-6 py-3 font-medium hover:border-brand">Shop sealed</Link>
+            <Link prefetch={false} href="/gifts" className="rounded-full glass px-6 py-3 font-medium hover:border-brand">🎁 Gift guide</Link>
             <Link prefetch={false} href="/we-buy" className="rounded-full px-6 py-3 font-medium text-muted hover:text-foreground">Sell us your collection →</Link>
           </div>
         </div>
