@@ -73,9 +73,12 @@ export function AddToCart({ units }: { units: string[] }) {
   const btn = "rounded-full bg-brand text-brand-ink px-6 py-3 font-medium";
   if (!inCart) {
     return (
-      <button onClick={() => next && cart.add(next)} className={btn}>
-        Add to cart
-      </button>
+      <>
+        <button onClick={() => next && cart.add(next)} className={btn}>
+          Add to cart
+        </button>
+        {next && <BuyNow sku={next} others={items.length} />}
+      </>
     );
   }
   return (
@@ -89,6 +92,44 @@ export function AddToCart({ units }: { units: string[] }) {
         </button>
       )}
     </>
+  );
+}
+
+/**
+ * One tap to Stripe for a buyer who just wants this item: adds it to the cart (so nothing is lost if they come
+ * back) and opens checkout for the whole cart. With other items already in the cart, the label says so.
+ */
+function BuyNow({ sku, others }: { sku: string; others: number }) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  async function go() {
+    setBusy(true);
+    setError("");
+    cart.add(sku);
+    try {
+      const res = await fetch("/api/checkout", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ skus: read() }) });
+      const out = (await res.json()) as { url?: string; error?: string };
+      if (out.url) {
+        window.location.href = out.url;
+        return;
+      }
+      setError(out.error ?? "Checkout couldn't start.");
+    } catch {
+      setError("Checkout couldn't start. Please try again.");
+    }
+    setBusy(false);
+  }
+  return (
+    <span className="inline-flex flex-col gap-1">
+      <button onClick={go} disabled={busy} className="rounded-full border border-brand px-6 py-3 font-medium hover:bg-brand/10 disabled:opacity-60">
+        {busy ? "Opening secure checkout…" : others ? `Buy now (with ${others} in cart)` : "Buy now"}
+      </button>
+      {error && (
+        <span className="text-xs text-brand">
+          {error} <Link prefetch={false} href="/cart" className="underline">Open cart</Link>
+        </span>
+      )}
+    </span>
   );
 }
 
