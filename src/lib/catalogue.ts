@@ -198,7 +198,7 @@ function sortProducts(a: Product, b: Product) {
 }
 
 const TTL_MS = 5 * 60 * 1000;
-let cache: { at: number; products: Product[]; sales: Sale[] } | null = null;
+let cache: { at: number; products: Product[]; sales: Sale[]; sold: Product[] } | null = null;
 
 /** Every public unit (one per Sheet row), cached for 5 minutes per worker so the Sheet isn't hit on every page view. */
 async function getUnits(): Promise<Product[]> {
@@ -206,7 +206,9 @@ async function getUnits(): Promise<Product[]> {
   const inv = await loadInventory();
   const today = sydneyDay();
   const products = inv.rows.filter(isPublic).map((r) => withSale(toProduct(r), inv.sales, today)).sort(sortProducts);
-  cache = { at: Date.now(), products, sales: inv.sales };
+  // Sold items keep a page (old links, Google, shared posts) that points buyers to similar cards in stock.
+  const sold = inv.rows.filter((r) => isSold(r) && !isKept(r) && r.status.toLowerCase() !== "removed").map(toProduct);
+  cache = { at: Date.now(), products, sales: inv.sales, sold };
   return products;
 }
 
@@ -236,6 +238,12 @@ export async function getProductBySlug(slug: string): Promise<Product | undefine
   // Any unit's address works (old links, Google) and shows the whole listing.
   const unit = (await getUnits()).find((p) => slugOf(p) === slug);
   return unit && (await getProducts()).find((p) => unitsOf(p).includes(unit.sku));
+}
+
+/** A sold item by its old address (any unit), for the "this one's sold" page. */
+export async function getSoldBySlug(slug: string): Promise<Product | undefined> {
+  await getUnits();
+  return cache?.sold.find((p) => slugOf(p) === slug);
 }
 
 export const productUrl = (p: Product) => `${site.url}/product/${slugOf(p)}`;
