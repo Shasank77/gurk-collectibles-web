@@ -35,27 +35,32 @@ export default async function Home() {
   return (
     <div className="space-y-10 sm:space-y-14">
       <SaleBanner sales={sales} />
-      <section className="relative overflow-hidden rounded-3xl glass px-5 pt-7 pb-4 sm:px-12 sm:py-12 space-y-4 sm:space-y-6">
+      <section className="relative overflow-hidden rounded-3xl glass px-5 pt-3 pb-5 sm:px-12 sm:py-12 flex flex-col gap-3 sm:gap-6">
         <div aria-hidden className="pointer-events-none absolute -top-32 -right-24 h-80 w-80 rounded-full bg-fuchsia-500/25 blur-3xl" />
         <div aria-hidden className="pointer-events-none absolute -bottom-32 -left-24 h-80 w-80 rounded-full bg-cyan-400/15 blur-3xl" />
         <div className="relative max-w-3xl">
-          <p className="inline-flex items-center gap-2 rounded-full glass px-3 py-1 text-xs text-muted">
+          <p className="hidden sm:inline-flex items-center gap-2 rounded-full glass px-3 py-1 text-xs text-muted">
             <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" /> {site.ebayFeedback} on eBay · {site.ebayOrders} orders shipped
           </p>
-          <h1 className="mt-4 text-[2.1rem] leading-[1.05] sm:text-6xl font-bold tracking-tight">
-            Pokémon cards, <span className="holo-text">slabs and sealed</span>, from an Aussie collector.
+          {/* Phones: cards first (above), then one short line and the buttons. The full pitch shows from tablet up. */}
+          <h1 className="sm:mt-4 text-[1.7rem] leading-[1.1] sm:text-6xl sm:leading-[1.05] font-bold tracking-tight">
+            Pokémon cards, <span className="holo-text">slabs and sealed</span>
+            <span className="hidden sm:inline">, from an Aussie collector</span>.
           </h1>
-          <p className="mt-3 sm:mt-5 text-base sm:text-lg text-muted max-w-xl">
+          <p className="hidden sm:block mt-5 text-lg text-muted max-w-xl">
             Fair prices, honest condition notes and proper packing. Posted from Grafton NSW within 2 business days.
           </p>
-          <div className="mt-5 sm:mt-8 grid grid-cols-2 sm:flex sm:flex-wrap gap-3">
-            <Link prefetch={false} href="/shop/singles" className="rounded-full bg-brand text-brand-ink px-6 py-3 font-medium text-center shadow-lg shadow-fuchsia-500/20">
+          <div className="mt-4 sm:mt-8 grid grid-cols-2 sm:flex sm:flex-wrap gap-3">
+            <Link prefetch={false} href="/shop" className="sm:hidden rounded-full bg-brand text-brand-ink px-6 py-3 font-medium text-center shadow-lg shadow-fuchsia-500/20">
+              Shop now
+            </Link>
+            <Link prefetch={false} href="/shop/singles" className="hidden sm:inline-block rounded-full bg-brand text-brand-ink px-6 py-3 font-medium text-center shadow-lg shadow-fuchsia-500/20">
               Shop singles
             </Link>
-            <Link prefetch={false} href="/shop/sealed" className="rounded-full glass px-6 py-3 font-medium text-center hover:border-brand">
+            <Link prefetch={false} href="/shop/sealed" className="hidden sm:inline-block rounded-full glass px-6 py-3 font-medium text-center hover:border-brand">
               Shop sealed
             </Link>
-            <Link prefetch={false} href="/gifts" className="hidden sm:inline-block rounded-full glass px-6 py-3 font-medium hover:border-brand">
+            <Link prefetch={false} href="/gifts" className="rounded-full glass px-6 py-3 font-medium text-center hover:border-brand">
               🎁 Gift guide
             </Link>
             <Link prefetch={false} href="/we-buy" className="hidden sm:inline-block rounded-full px-6 py-3 font-medium text-muted hover:text-foreground">
@@ -64,8 +69,8 @@ export default async function Home() {
           </div>
         </div>
         {spotlight.length > 0 && (
-          <div className="relative">
-            <p className="text-xs uppercase tracking-widest text-muted sm:hidden">Top picks · swipe →</p>
+          <div className="relative order-first sm:order-none">
+            <p className="sr-only sm:not-sr-only text-xs uppercase tracking-widest text-muted">Top picks</p>
             <Spotlight products={spotlight} />
           </div>
         )}

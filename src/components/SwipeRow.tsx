@@ -28,7 +28,7 @@ export function Spotlight({ products }: { products: Product[] }) {
   return (
     <div className={`${scroller} -mx-5 px-5 scroll-px-5 py-3 sm:mx-0 sm:px-0`}>
       {products.map((p, i) => (
-        <Link prefetch={false} key={p.sku} href={`/product/${slugOf(p)}`} className="group relative snap-start shrink-0 w-[46%] sm:w-56">
+        <Link prefetch={false} key={p.sku} href={`/product/${slugOf(p)}`} className="group relative snap-start shrink-0 w-[58%] sm:w-56">
           <div
             aria-hidden
             className="absolute inset-3 -z-10 rounded-3xl blur-2xl opacity-60 group-hover:opacity-90 transition-opacity"
