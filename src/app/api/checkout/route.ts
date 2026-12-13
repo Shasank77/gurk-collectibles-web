@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { startCheckout } from "@/lib/orders";
 import { site } from "@/lib/site";
 import { isTestMode } from "@/lib/stripe";
+import { currentEmail } from "@/lib/accountSession";
 
 export const dynamic = "force-dynamic";
 
@@ -10,7 +11,7 @@ export async function POST(req: Request) {
   const body = (await req.json().catch(() => ({}))) as { skus?: unknown };
   const skus = Array.isArray(body.skus) ? body.skus.map(String) : [];
   try {
-    const out = await startCheckout(skus);
+    const out = await startCheckout(skus, await currentEmail().catch(() => null));
     return NextResponse.json(out, { status: "error" in out ? 409 : 200 });
   } catch (e) {
     console.error("[checkout]", e);

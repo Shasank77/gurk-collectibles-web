@@ -51,6 +51,9 @@ export default async function Success({ searchParams }: Props) {
       <div>
         <h1 className="text-3xl font-bold">Thanks{s.customer_details?.name ? `, ${s.customer_details.name.split(" ")[0]}` : ""}!</h1>
         <p className="text-muted">Your order is paid. We&apos;ll post it from Grafton within 2 business days and email tracking where the postage tier has it.</p>
+        <p className="text-sm text-muted mt-1">
+          Track it any time in <a href="/account" className="underline">My account</a>: sign in with {s.customer_details?.email ? <strong>{s.customer_details.email}</strong> : "your checkout email"}, no password needed.
+        </p>
       </div>
 
       {highValue && (

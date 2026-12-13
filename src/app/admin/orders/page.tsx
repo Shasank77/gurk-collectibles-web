@@ -55,6 +55,12 @@ function OrderCard({ o, show }: { o: Order; show: string }) {
           🎁 Gift: packing slip prints without prices.{o.gift.note && <> Note: &ldquo;{o.gift.note}&rdquo;</>}
         </p>
       )}
+      {o.cancelRequested && !o.shipped && o.refunded === 0 && (
+        <p className="rounded-lg bg-red-500/15 text-red-300 px-3 py-2 text-sm">
+          ✋ Buyer asked to cancel on {o.cancelRequested}. Don&apos;t post it: refund in Stripe (Payments → this payment → Refund) and set the items back to Listed.
+        </p>
+      )}
+      {o.refunded > 0 && <p className="rounded-lg bg-surface px-3 py-2 text-sm text-muted">Refunded {formatAUD(o.refunded)} in Stripe.</p>}
       {o.highValue && !o.shipped && <p className="rounded-lg bg-amber-400/15 text-amber-300 px-3 py-2 text-sm">⚠ {HIGH_VALUE_CHECK}</p>}
       {o.shipped ? (
         <form action={shipOrder} className="flex flex-wrap items-center gap-3 text-sm">
