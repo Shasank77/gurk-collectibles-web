@@ -33,6 +33,13 @@ export default function Privacy() {
         your full credit card or bank account details on our servers.
       </p>
 
+      <h2>Automated Processing &amp; Fraud Screening</h2>
+      <p>
+        Gurk Collectibles does not use artificial intelligence or automated decision-making programs to make decisions that
+        significantly affect your legal rights or access to our store. However, our payment processor (Stripe) uses automated
+        fraud-detection tools to evaluate card transactions and protect against unauthorized payments.
+      </p>
+
       <h2>Third-Party Service Providers</h2>
       <p>We share your relevant order details strictly with trusted providers required to operate our store and fulfill your order:</p>
       <ul>
