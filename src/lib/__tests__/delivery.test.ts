@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addBusinessDays, christmasLine, deliveryEstimate, sydneyToday } from "@/lib/delivery";
+import { addBusinessDays, christmasBanner, christmasLine, deliveryEstimate, sydneyToday } from "@/lib/delivery";
 
 describe("sydneyToday", () => {
   it("uses Sydney time, not UTC", () => {
@@ -32,5 +32,20 @@ describe("deliveryEstimate", () => {
   it("words the Christmas line", () => {
     expect(christmasLine(0)).toBe("Last day to order for Christmas delivery.");
     expect(christmasLine(1)).toMatch(/^1 day left/);
+  });
+});
+
+describe("Christmas banner", () => {
+  // 01:00 UTC = 12:00 noon in Sydney (AEDT), so these are the Sydney dates shown.
+  const at = (md: string) => christmasBanner(new Date(`2026-${md}T01:00:00Z`));
+  it("says order by 18 December up to the cut-off", () => {
+    expect(at("11-20")).toMatch(/order by 18 December/);
+    expect(at("12-18")).toMatch(/order by 18 December/);
+  });
+  it("is honest from the 19th to Christmas Eve, then disappears", () => {
+    expect(at("12-19")).toMatch(/may not arrive before Christmas/);
+    expect(at("12-24")).toMatch(/may not arrive before Christmas/);
+    expect(at("12-26")).toBeNull();
+    expect(at("10-15")).toBeNull();
   });
 });

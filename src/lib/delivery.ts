@@ -68,3 +68,14 @@ export function christmasLine(daysLeft: number): string {
   if (daysLeft === 0) return "Last day to order for Christmas delivery.";
   return `${daysLeft} day${daysLeft === 1 ? "" : "s"} left to order for Christmas delivery (order by 18 December).`;
 }
+
+/**
+ * The Christmas part of the top banner, by Sydney date. Honest once the cut-off has passed, so nobody buys a
+ * present on the 20th expecting it under the tree; nothing after Christmas Eve or before November.
+ */
+export function christmasBanner(now: Date): string | null {
+  const { m, d } = sydneyToday(now);
+  if (m === 11 || (m === 12 && d <= CHRISTMAS_CUTOFF.day)) return "Christmas: order by 18 December for delivery before Christmas.";
+  if (m === 12 && d <= 24) return "Heads up: orders placed now may not arrive before Christmas. We still post within 2 business days.";
+  return null;
+}
