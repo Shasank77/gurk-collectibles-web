@@ -31,11 +31,14 @@ export function Spotlight({ products }: { products: Product[] }) {
         <Link prefetch={false} key={p.sku} href={`/product/${slugOf(p)}`} className="group relative snap-start shrink-0 w-[58%] sm:w-56">
           <div
             aria-hidden
-            className="absolute inset-3 -z-10 rounded-3xl blur-2xl opacity-60 group-hover:opacity-90 transition-opacity"
+            className="hidden sm:block absolute inset-x-6 top-8 bottom-12 -z-10 rounded-3xl blur-2xl opacity-60 group-hover:opacity-90 transition-opacity"
             style={{ backgroundImage: "var(--holo)" }}
           />
           <div className="rounded-2xl glass p-3">
-            <ProductImage product={p} large eager={i < 2} />
+            {/* Staggered so the cards don't all shine at once. */}
+            <div className="foil rounded-lg" style={{ "--foil-delay": `${i * 0.8}s` } as React.CSSProperties}>
+              <ProductImage product={p} large eager={i < 2} />
+            </div>
             <p className="mt-2 text-sm font-medium line-clamp-1">{p.name}</p>
             {p.price !== null && (
               <span className="mt-1 inline-block rounded-full bg-accent/15 text-accent px-2.5 py-0.5 text-sm font-semibold">{formatAUD(p.price)}</span>
