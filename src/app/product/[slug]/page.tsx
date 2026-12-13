@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { SaleLine } from "@/components/SaleBadge";
 import { ShareWish } from "@/components/ShareWish";
+import { RecentlyViewed } from "@/components/RecentlyViewed";
 import { ProductImage } from "@/components/ProductCard";
 import { AddToCart } from "@/components/cart";
 import { Gallery } from "@/components/Gallery";
@@ -229,6 +230,14 @@ export default async function ProductPage({ params }: Props) {
           <ProductGrid products={related} />
         </section>
       )}
+      <RecentlyViewed
+        current={{
+          slug: slugOf(p),
+          name: [p.name, p.number].filter(Boolean).join(" "),
+          price: p.price === null ? null : formatAUD(p.price),
+          image: p.images[0] && sized(p.images[0], 200),
+        }}
+      />
       {/* Google requires an image for product results: items with no photo yet skip the Product markup. */}
       {p.images.length > 0 && (
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
