@@ -107,6 +107,8 @@ type Quote = {
   total: number;
   gst: number;
   unavailable: string[];
+  /** In-stock items that would take the order over the free-postage line. */
+  fillers?: { sku: string; name: string; price: number; image?: string; slug: string }[];
   error?: string;
 };
 
@@ -216,6 +218,30 @@ export function CartView({ testMode }: { testMode: boolean }) {
       {isHighValue(quote.subtotal) && <HighValueBadge />}
       {!quote.freeShipping && !!quote.freeOver && quote.subtotal > 0 && (
         <p className="text-sm text-accent">Add {aud(quote.freeOver - quote.subtotal)} more for free postage.</p>
+      )}
+      {!quote.freeShipping && !!quote.fillers?.length && (
+        <div className="space-y-2">
+          <p className="text-sm font-medium">Any of these gets you free postage:</p>
+          <ul className="space-y-2">
+            {quote.fillers.map((f) => (
+              <li key={f.sku} className="flex items-center gap-3 rounded-xl border border-border p-2">
+                {f.image ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={f.image} alt="" width={40} height={56} loading="lazy" className="w-10 h-14 object-contain rounded" />
+                ) : (
+                  <span className="w-10 h-14 rounded bg-surface" />
+                )}
+                <a href={`/product/${f.slug}`} className="flex-1 min-w-0 text-sm truncate hover:underline">
+                  {f.name}
+                </a>
+                <span className="text-sm tabular-nums">{aud(f.price)}</span>
+                <button onClick={() => cart.add(f.sku)} className="rounded-full border border-border px-3 py-1 text-xs hover:border-brand">
+                  Add
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
       )}
       {error && <p className="text-sm text-brand">{error}</p>}
       <button disabled={busy || !quote.lines.length} onClick={checkout} className="w-full rounded-full bg-brand text-brand-ink px-6 py-3 font-medium disabled:opacity-60">
