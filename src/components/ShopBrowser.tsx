@@ -3,6 +3,7 @@ import { ProductGrid } from "@/components/ProductCard";
 import { browseHref, filterProducts, paginate, priceBands, type Browse } from "@/lib/browse";
 import type { Product } from "@/lib/catalogue";
 import { CARD_CONDITIONS, conditionGroup } from "@/lib/conditions";
+import { site } from "@/lib/site";
 
 const chip = "rounded-full border px-3 py-1.5 text-sm whitespace-nowrap";
 
@@ -79,7 +80,7 @@ export function ShopBrowser({ base, products, browse }: { base: string; products
         )}
       </p>
 
-      <ProductGrid products={items} />
+      {found.length === 0 && filtered ? <NoResults base={base} browse={browse} products={products} /> : <ProductGrid products={items} />}
 
       {pages > 1 && (
         <nav className="flex items-center justify-center gap-4 pt-2 text-sm" aria-label="Pages">
@@ -87,6 +88,46 @@ export function ShopBrowser({ base, products, browse }: { base: string; products
           <span className="text-muted">Page {page} of {pages}</span>
           {page < pages ? <Link prefetch={false} href={browseHref(base, { ...browse, page: page + 1 })} className={`${chip} border-border`}>Next →</Link> : <span />}
         </nav>
+      )}
+    </div>
+  );
+}
+
+/**
+ * A search that finds nothing is a buyer telling us exactly what they want. Instead of a dead end: search the
+ * whole shop (from a category page), ask us to find it, and a few items that are in stock.
+ */
+function NoResults({ base, browse, products }: { base: string; browse: Browse; products: Product[] }) {
+  const q = browse.q.trim();
+  const subject = `Looking for: ${q || "a card"}`;
+  const ask = site.supportEmail
+    ? `mailto:${site.supportEmail}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(`Hi, I'm looking for ${q || "..."}. Condition / budget: `)}`
+    : `https://instagram.com/${site.instagram}`;
+  const popular = [...products].filter((p) => p.price !== null && p.images.length).slice(0, 4);
+  return (
+    <div className="space-y-6">
+      <div className="rounded-2xl glass p-5 space-y-3">
+        <p className="text-lg font-semibold">{q ? <>No &ldquo;{q}&rdquo; in stock right now.</> : "Nothing matches those filters."}</p>
+        <p className="text-sm text-muted">
+          New cards go up every week, and plenty of stock isn&apos;t listed yet. Tell us what you&apos;re after and we&apos;ll check, or
+          look out for one for you.
+        </p>
+        <div className="flex flex-wrap gap-3">
+          <a href={ask} className="rounded-full bg-brand text-brand-ink px-5 py-2 font-medium">
+            Ask us to find it
+          </a>
+          {q && base !== "/shop" && (
+            <Link prefetch={false} href={browseHref("/shop", { q })} className="rounded-full border border-border px-5 py-2 font-medium hover:border-brand">
+              Search the whole shop
+            </Link>
+          )}
+        </div>
+      </div>
+      {popular.length > 0 && (
+        <section className="space-y-3">
+          <h2 className="text-xl font-bold">In stock now</h2>
+          <ProductGrid products={popular} />
+        </section>
       )}
     </div>
   );
