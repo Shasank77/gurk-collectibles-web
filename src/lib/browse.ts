@@ -1,8 +1,17 @@
 import type { Product } from "@/lib/catalogue";
 import { conditionGroup, fromSlug, condSlug, type CardCondition } from "@/lib/conditions";
 
-/** Shop filters from the URL: ?q=charizard&sort=price-asc&min=20&max=50&page=2 */
-export type Browse = { q: string; sort: Sort; min: number | null; max: number | null; page: number; cond?: CardCondition | null };
+/** Shop filters from the URL: ?q=charizard&sort=price-asc&min=20&max=50&lang=jp&page=2 */
+export type Browse = { q: string; sort: Sort; min: number | null; max: number | null; page: number; cond?: CardCondition | null; lang?: Lang | null };
+export type Lang = Product["language"];
+
+/** Language filter in the URL: ?lang=en or ?lang=jp. */
+export const LANGS: { lang: Lang; slug: string; label: string }[] = [
+  { lang: "English", slug: "en", label: "English" },
+  { lang: "Japanese", slug: "jp", label: "Japanese" },
+];
+const langFromSlug = (v: string | undefined): Lang | null => LANGS.find((l) => l.slug === v?.toLowerCase())?.lang ?? null;
+const langSlug = (l: Lang) => LANGS.find((x) => x.lang === l)!.slug;
 export type Sort = "price-desc" | "price-asc" | "name";
 
 export const PAGE_SIZE = 48;
@@ -34,6 +43,7 @@ export function parseBrowse(sp: Record<string, string | string[] | undefined>): 
     max: num(one("max")),
     page: Math.max(1, Math.floor(num(one("page")) ?? 1)),
     cond: fromSlug(one("cond")),
+    lang: langFromSlug(one("lang")),
   };
 }
 
@@ -43,15 +53,17 @@ const fold = (s: string) =>
     .replace(/[̀-ͯ]/g, "")
     .toLowerCase();
 
-/** Every word must match the name, set, number, rarity or condition. Unpriced items drop out of price filters. */
+/** Every word must match the name, set, number, rarity, condition or language ("jp" finds Japanese items). Unpriced items drop out of price filters. */
 export function filterProducts(products: Product[], b: Browse): Product[] {
   const words = fold(b.q).split(/\s+/).filter(Boolean);
   const out = products.filter((p) => {
     if (words.length) {
-      const hay = fold([p.name, p.set, p.number, p.rarity, p.condition, p.type, p.sku].filter(Boolean).join(" "));
+      const hay = fold([p.name, p.set, p.number, p.rarity, p.condition, p.type, p.sku, p.language === "Japanese" ? "Japanese JP" : null].filter(Boolean).join(" "));
       if (!words.every((w) => hay.includes(w))) return false;
     }
     if (b.cond && conditionGroup(p.condition) !== b.cond) return false;
+    // The language chips are for Pokémon, so coins drop out of both.
+    if (b.lang && (p.language !== b.lang || /coin|banknote/i.test(p.type))) return false;
     if (b.min !== null && (p.price === null || p.price < b.min)) return false;
     if (b.max !== null && (p.price === null || p.price >= b.max)) return false;
     return true;
@@ -77,6 +89,7 @@ export function browseHref(base: string, b: Partial<Browse>): string {
   if (b.min !== null && b.min !== undefined) sp.set("min", String(b.min));
   if (b.max !== null && b.max !== undefined) sp.set("max", String(b.max));
   if (b.cond) sp.set("cond", condSlug(b.cond));
+  if (b.lang) sp.set("lang", langSlug(b.lang));
   if (b.page && b.page > 1) sp.set("page", String(b.page));
   const s = sp.toString();
   return s ? `${base}?${s}` : base;
