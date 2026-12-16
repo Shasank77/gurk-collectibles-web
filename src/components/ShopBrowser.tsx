@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { ProductGrid } from "@/components/ProductCard";
+import { SearchBox } from "@/components/SearchBox";
 import { browseHref, filterProducts, LANGS, PAGE_SIZE, priceBands, setsOf, showUpTo, type Browse } from "@/lib/browse";
 import type { Product } from "@/lib/catalogue";
 import { CARD_CONDITIONS, conditionGroup } from "@/lib/conditions";
@@ -22,15 +23,7 @@ export function ShopBrowser({ base, products, browse }: { base: string; products
   return (
     <div className="space-y-4">
       <form action={base} className="flex flex-wrap gap-2" role="search">
-        <input
-          id="q"
-          name="q"
-          type="search"
-          defaultValue={browse.q}
-          placeholder="Search: Charizard, 151, PSA…"
-          aria-label="Search the shop"
-          className="flex-1 min-w-48 rounded-full border border-border bg-surface px-4 py-2 text-base"
-        />
+        <SearchBox defaultValue={browse.q} />
         <select name="sort" defaultValue={browse.sort} aria-label="Sort" className="rounded-full border border-border bg-surface px-3 py-2 text-sm">
           <option value="price-desc">Price: high to low</option>
           <option value="price-asc">Price: low to high</option>
