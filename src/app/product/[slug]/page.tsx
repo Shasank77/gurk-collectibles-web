@@ -1,5 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { PayMarks } from "@/components/PayMarks";
+import { SaveHeart } from "@/components/Saved";
 import type { Metadata } from "next";
 import { SaleLine } from "@/components/SaleBadge";
 import { Breadcrumbs } from "@/components/Breadcrumbs";
@@ -7,17 +9,20 @@ import { ShareWish } from "@/components/ShareWish";
 import { RecentlyViewed } from "@/components/RecentlyViewed";
 import { ProductImage } from "@/components/ProductCard";
 import { AddToCart } from "@/components/cart";
+import { StickyBuy } from "@/components/PhoneBar";
 import { Gallery } from "@/components/Gallery";
 import { relatedProducts } from "@/lib/related";
 import { ProductGrid } from "@/components/ProductCard";
 import { SoldItem } from "@/components/SoldItem";
-import { unitsOf, altOf, categories, categoryOf, ebayLinkOf, getProductBySlug, getProducts, getSoldBySlug, photoLabels, productUrl, sellsOnSite, slugOf } from "@/lib/catalogue";
+import { unitsOf, altOf, categories, categoryOf, ebayLinkOf, getProductBySlug, getProducts, getSoldBySlug, photoLabels, productUrl, sellsOnSite, slugOf, type Product } from "@/lib/catalogue";
 import { afterpayInstalment, freeShippingOver, shippingPrices } from "@/lib/checkout";
 import { formatAUD, gstIncluded } from "@/lib/money";
 import { requiredTier } from "@/lib/shipping";
 import { christmasLine, deliveryEstimate } from "@/lib/delivery";
+import { productMeta } from "@/lib/seo";
 import { site } from "@/lib/site";
 import { sized } from "@/lib/images";
+import { setSlug } from "@/lib/sets";
 
 type Props = { params: Promise<{ slug: string }> };
 
@@ -30,10 +35,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     const sold = await getSoldBySlug(slug);
     return sold ? { title: `Sold: ${[sold.name, sold.number].filter(Boolean).join(" ")}`, robots: { index: false, follow: true } } : { title: "Not found" };
   }
-  const title = [p.name, p.number, p.set].filter(Boolean).join(" ");
-  const description = `${p.name}${p.set ? `, ${p.set}` : ""}${p.number ? ` ${p.number}` : ""}. ${p.condition}. ${
-    p.price === null ? "" : `${formatAUD(p.price)} incl. GST. `
-  }Ships from Grafton NSW within 2 business days.`;
+  const { title, description } = productMeta(p, freeShippingOver());
   return {
     title,
     description,
@@ -171,19 +173,21 @@ export default async function ProductPage({ params }: Props) {
               </>
             )}
           </div>
-          <div className="flex flex-wrap gap-3">
+          <div id="buy-buttons" className="flex flex-wrap gap-3">
             {site.checkoutOpen && p.price !== null && sellsOnSite(p) ? (
-              <AddToCart units={unitsOf(p)} />
+              <AddToCart units={unitsOf(p)} name={p.name} />
             ) : (
               <a href={ebayLinkOf(p)} className="rounded-full bg-brand text-brand-ink px-6 py-3 font-medium" rel="nofollow">
                 Buy on eBay
               </a>
             )}
-            <Link prefetch={false} href="/contact" className="rounded-full border border-border px-6 py-3 font-medium hover:border-brand">
-              Ask a question
-            </Link>
+            <SaveHeart
+              item={{ slug: slugOf(p), name: [p.name, p.number].filter(Boolean).join(" "), price: p.price === null ? null : formatAUD(p.price), image: p.images[0] && sized(p.images[0], 200) }}
+            />
             <ShareWish url={productUrl(p)} title={[p.name, p.number].filter(Boolean).join(" ")} price={p.price === null ? null : formatAUD(p.price)} />
           </div>
+          {site.checkoutOpen && sellsOnSite(p) && p.price !== null && <PayMarks />}
+          <AskAbout p={p} />
           {sellsOnSite(p) && p.price !== null && (
             <div className="rounded-xl border border-border px-4 py-3 text-sm">
               <p>
@@ -214,7 +218,16 @@ export default async function ProductPage({ params }: Props) {
           {p.description && <p className="whitespace-pre-line leading-relaxed">{p.description}</p>}
           <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-1 text-sm">
             {details.filter(([, v]) => v).map(([k, v]) => (
-              <div key={k} className="contents"><dt className="text-muted">{k}</dt><dd>{v}</dd></div>
+              <div key={k} className="contents">
+                <dt className="text-muted">{k}</dt>
+                <dd>
+                  {k === "Set" && cat.slug !== "coins" && cat.slug !== "lots" ? (
+                    <Link prefetch={false} href={`/sets/${setSlug(v!)}`} className="underline underline-offset-2 hover:text-brand">{v}</Link>
+                  ) : (
+                    v
+                  )}
+                </dd>
+              </div>
             ))}
           </dl>
           <div className="rounded-2xl glass p-4 text-sm space-y-1">
@@ -233,6 +246,11 @@ export default async function ProductPage({ params }: Props) {
           </div>
         </div>
       </div>
+      {site.checkoutOpen && p.price !== null && sellsOnSite(p) && (
+        <StickyBuy price={formatAUD(p.price)}>
+          <AddToCart units={unitsOf(p)} name={p.name} />
+        </StickyBuy>
+      )}
       {related.length > 0 && (
         <section className="space-y-4 pt-6">
           <h2 className="text-2xl font-bold">You might also like</h2>
@@ -253,5 +271,32 @@ export default async function ProductPage({ params }: Props) {
       )}
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbs).replace(/</g, "\\u003c") }} />
     </div>
+  );
+}
+
+/**
+ * "Questions about this card?": email with the item name and SKU already filled in, or an Instagram DM.
+ * Saves the buyer typing out which card they mean.
+ */
+function AskAbout({ p }: { p: Product }) {
+  const name = [p.name, p.number].filter(Boolean).join(" ");
+  const subject = `Question about ${name} (${p.sku})`;
+  const body = `Hi, I have a question about ${name} (${p.sku}): ${productUrl(p)}\n\n`;
+  return (
+    <p className="text-sm">
+      <span className="text-muted">Questions about this {/card/i.test(p.type) ? "card" : "item"}?</span>{" "}
+      {site.supportEmail && (
+        <>
+          <a href={`mailto:${site.supportEmail}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`} className="font-medium underline underline-offset-2 hover:text-brand">
+            Email us
+          </a>
+          {" or "}
+        </>
+      )}
+      <a href={`https://ig.me/m/${site.instagram}`} className="font-medium underline underline-offset-2 hover:text-brand" rel="noopener">
+        message us on Instagram
+      </a>
+      .
+    </p>
   );
 }

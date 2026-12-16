@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Geist } from "next/font/google";
 import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
+import { AddedPanel, PhoneTabBar } from "@/components/PhoneBar";
 import { site } from "@/lib/site";
 import "./globals.css";
 
@@ -32,10 +33,15 @@ export const dynamic = "force-dynamic";
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="en-AU">
-      <body className={`${geist.variable} font-sans antialiased min-h-screen flex flex-col`}>
+      <body className={`${geist.variable} font-sans antialiased min-h-screen flex flex-col pb-[calc(3.5rem+env(safe-area-inset-bottom))] sm:pb-0`}>
+        <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[70] focus:rounded-full focus:bg-brand focus:text-brand-ink focus:px-4 focus:py-2">
+          Skip to content
+        </a>
         <Header />
-        <main className="flex-1 w-full max-w-6xl mx-auto px-4 py-8">{children}</main>
+        <main id="main" className="flex-1 w-full max-w-6xl mx-auto px-4 py-8">{children}</main>
         <Footer />
+        <PhoneTabBar cart={site.checkoutOpen} />
+        {site.checkoutOpen && <AddedPanel />}
       </body>
     </html>
   );

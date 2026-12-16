@@ -64,7 +64,7 @@ export default async function Home() {
               🎁 Gift guide
             </Link>
             <Link prefetch={false} href="/we-buy" className="hidden sm:inline-block rounded-full px-6 py-3 font-medium text-muted hover:text-foreground">
-              Sell us your collection →
+              Sell your cards →
             </Link>
           </div>
         </div>
@@ -144,7 +144,7 @@ export default async function Home() {
           ))}
         </div>
         <Link prefetch={false} href="/we-buy" className="mt-4 inline-block text-sm text-muted hover:text-foreground sm:hidden">
-          Got cards to sell? We buy collections →
+          Got cards to sell? Tell us what you have →
         </Link>
       </section>
       <script
@@ -157,6 +157,10 @@ export default async function Home() {
             url: site.url,
             description: site.tagline,
             address: { "@type": "PostalAddress", addressLocality: "Grafton", addressRegion: "NSW", addressCountry: "AU" },
+            areaServed: "AU",
+            logo: `${site.url}/og.jpg`,
+            ...(site.abn && { taxID: site.abn }),
+            ...(site.supportEmail && { email: site.supportEmail }),
             sameAs: [site.ebayUrl, `https://instagram.com/${site.instagram}`],
           }),
         }}

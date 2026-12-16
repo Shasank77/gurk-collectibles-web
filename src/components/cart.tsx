@@ -7,6 +7,8 @@ import { isHighValue } from "@/lib/shipping";
 
 const KEY = "gurk-cart";
 const EVENT = "gurk-cart-change";
+/** Fired with { name } when something is added, so the "Added to cart" panel can show. */
+export const ADDED_EVENT = "gurk-cart-added";
 
 function read(): string[] {
   try {
@@ -28,7 +30,10 @@ function write(skus: string[]) {
 
 export const cart = {
   read,
-  add: (sku: string) => write([...read(), sku]),
+  add: (sku: string, name?: string) => {
+    write([...read(), sku]);
+    if (name) window.dispatchEvent(new CustomEvent(ADDED_EVENT, { detail: { name } }));
+  },
   remove: (sku: string) => write(read().filter((s) => s !== sku)),
   clear: () => write([]),
 };
@@ -53,11 +58,29 @@ export function useCart(): string[] {
   return JSON.parse(useSyncExternalStore(subscribe, getSnapshot, () => "[]"));
 }
 
-export function CartLink() {
+/** Bag icon with a count bubble. */
+export function CartIcon({ className = "" }: { className?: string }) {
   const items = useCart();
   return (
+    <span className={`relative inline-flex ${className}`}>
+      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <path d="M6 7h12l-1 13H7L6 7Z" />
+        <path d="M9 7a3 3 0 0 1 6 0" />
+      </svg>
+      {items.length > 0 && (
+        <span className="absolute -top-1.5 -right-2 min-w-[18px] h-[18px] rounded-full bg-brand text-brand-ink text-[11px] font-semibold leading-[18px] text-center px-1">
+          {items.length}
+        </span>
+      )}
+      <span className="sr-only">{items.length ? `Cart, ${items.length} item${items.length === 1 ? "" : "s"}` : "Cart"}</span>
+    </span>
+  );
+}
+
+export function CartLink() {
+  return (
     <Link prefetch={false} href="/cart" className="hover:text-brand">
-      Cart{items.length ? ` (${items.length})` : ""}
+      <CartIcon />
     </Link>
   );
 }
@@ -66,7 +89,7 @@ export function CartLink() {
  * Add to cart for a listing with one or more units (S003, S003-2, ...). Each press adds the next unit not yet
  * in the cart, up to the number available; checkout reserves those exact units.
  */
-export function AddToCart({ units }: { units: string[] }) {
+export function AddToCart({ units, name }: { units: string[]; name?: string }) {
   const items = useCart();
   const inCart = units.filter((u) => items.includes(u)).length;
   const next = units.find((u) => !items.includes(u));
@@ -74,7 +97,7 @@ export function AddToCart({ units }: { units: string[] }) {
   if (!inCart) {
     return (
       <>
-        <button onClick={() => next && cart.add(next)} className={btn}>
+        <button onClick={() => next && cart.add(next, name)} className={btn}>
           Add to cart
         </button>
         {next && <BuyNow sku={next} others={items.length} />}
@@ -87,7 +110,7 @@ export function AddToCart({ units }: { units: string[] }) {
         {inCart} in your cart: check out
       </Link>
       {next && (
-        <button onClick={() => cart.add(next)} className="rounded-full border border-border px-6 py-3 font-medium hover:border-brand">
+        <button onClick={() => cart.add(next, name)} className="rounded-full border border-border px-6 py-3 font-medium hover:border-brand">
           Add another ({units.length - inCart} more available)
         </button>
       )}
@@ -257,9 +280,7 @@ export function CartView({ testMode }: { testMode: boolean }) {
         <dt className="text-muted">Includes GST of</dt><dd className="text-muted">{aud(quote.gst)}</dd>
       </dl>
       {isHighValue(quote.subtotal) && <HighValueBadge />}
-      {!quote.freeShipping && !!quote.freeOver && quote.subtotal > 0 && (
-        <p className="text-sm text-accent">Add {aud(quote.freeOver - quote.subtotal)} more for free postage.</p>
-      )}
+      {!!quote.freeOver && quote.subtotal > 0 && <PostageBar subtotal={quote.subtotal} freeOver={quote.freeOver} />}
       {!quote.freeShipping && !!quote.fillers?.length && (
         <div className="space-y-2">
           <p className="text-sm font-medium">Any of these gets you free postage:</p>
@@ -294,6 +315,29 @@ export function CartView({ testMode }: { testMode: boolean }) {
         are held for you for 30 minutes during checkout.
         {testMode && " TEST MODE: use card 4242 4242 4242 4242, any future date and any CVC. No real money moves."}
       </p>
+    </div>
+  );
+}
+
+/** Progress towards free postage, so the gap reads at a glance. */
+function PostageBar({ subtotal, freeOver }: { subtotal: number; freeOver: number }) {
+  const pct = Math.min(100, Math.round((subtotal / freeOver) * 100));
+  const done = subtotal >= freeOver;
+  return (
+    <div className="space-y-1.5">
+      <p className="text-sm text-accent font-medium">
+        {done ? "🎉 You've got free postage!" : `Add ${aud(freeOver - subtotal)} more for free postage`}
+      </p>
+      <div
+        className="h-2 rounded-full bg-surface border border-border overflow-hidden"
+        role="progressbar"
+        aria-label="Progress to free postage"
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-valuenow={pct}
+      >
+        <div className="h-full rounded-full bg-[image:var(--holo)] transition-[width] duration-500" style={{ width: `${pct}%` }} />
+      </div>
     </div>
   );
 }
