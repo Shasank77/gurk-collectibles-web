@@ -41,7 +41,8 @@ export function Footer() {
             {policyLinks.map((l) => (
               <li key={l.href}><Link prefetch={false} href={l.href} className={link}>{l.label}</Link></li>
             ))}
-            <li><Link prefetch={false} href="/we-buy" className={link}>Sell us your cards</Link></li>
+            <li><Link prefetch={false} href="/guides" className={link}>Collector guides</Link></li>
+            <li><Link prefetch={false} href="/we-buy" className={link}>Sell your cards</Link></li>
           </ul>
         </nav>
         <div>
