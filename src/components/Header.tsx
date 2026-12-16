@@ -1,4 +1,5 @@
 import { freeShippingOver } from "@/lib/checkout";
+import { christmasBanner } from "@/lib/delivery";
 import Link from "next/link";
 import { site } from "@/lib/site";
 import { CartLink } from "@/components/cart";
@@ -13,6 +14,7 @@ const nav = [
 ];
 
 export function Header() {
+  const christmas = christmasBanner(new Date());
   return (
     <header className="sticky top-0 z-30 border-b border-border bg-background/70 backdrop-blur-xl">
       {!site.checkoutOpen ? (
@@ -22,7 +24,8 @@ export function Header() {
         </div>
       ) : (
         <div className="bg-brand text-center text-xs font-medium py-1.5 px-4">
-          Free shipping over ${freeShippingOver()} · Christmas: order by 18 December for delivery before Christmas.
+          Free shipping over ${freeShippingOver()}
+          {christmas && ` · ${christmas}`}
         </div>
       )}
       <div className="max-w-6xl mx-auto px-4 py-4 flex flex-wrap items-center justify-between gap-3">
