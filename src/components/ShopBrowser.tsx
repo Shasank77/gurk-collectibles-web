@@ -5,7 +5,8 @@ import type { Product } from "@/lib/catalogue";
 import { CARD_CONDITIONS, conditionGroup } from "@/lib/conditions";
 import { site } from "@/lib/site";
 
-const chip = "rounded-full border px-3 py-1.5 text-sm whitespace-nowrap";
+// min-h-11 = 44 px, the smallest comfortable tap target on a phone.
+const chip = "inline-flex items-center min-h-11 rounded-full border px-3.5 text-sm whitespace-nowrap";
 
 /**
  * Search box, sort, set picker, filter chips, results and "Show more". Works without JavaScript (a plain GET form
