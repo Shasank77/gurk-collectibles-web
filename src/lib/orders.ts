@@ -41,13 +41,28 @@ type Session = { id: string; url: string; metadata?: Record<string, string> };
 
 const toCents = (n: number) => Math.round(n * 100);
 
+/**
+ * Prices are AUD only. Stripe's Adaptive Pricing can show overseas buyers a converted price in their own currency
+ * (and charge a conversion fee); it's switched off on every session here, whatever the Dashboard setting says.
+ * Stripe accounts on an API version older than 2024-11-20 don't know that setting, so if Stripe rejects it the
+ * session is made again without it (the Dashboard setting then decides).
+ */
+export async function createAudSession(params: Record<string, unknown>, create: typeof stripe = stripe): Promise<Session> {
+  try {
+    return await create<Session>("POST", "checkout/sessions", { ...params, adaptive_pricing: { enabled: false } });
+  } catch (e) {
+    if (e instanceof Error && /adaptive_pricing/i.test(e.message)) return create<Session>("POST", "checkout/sessions", params);
+    throw e;
+  }
+}
+
 /** Creates a Stripe Checkout session and reserves the items in the Sheet so they can't sell twice. */
 export async function startCheckout(skus: string[], email?: string | null): Promise<{ url: string } | { error: string; unavailable?: string[] }> {
   const cart = await quoteCart(skus);
   if (cart.unavailable.length) return { error: "Some items just sold or are no longer available.", unavailable: cart.unavailable };
   if (!cart.lines.length) return { error: "Your cart is empty." };
 
-  const session = await stripe<Session>("POST", "checkout/sessions", {
+  const session = await createAudSession({
     mode: "payment",
     // Signed-in buyers: fill their account email so the order shows in My account.
     ...(email && { customer_email: email }),
