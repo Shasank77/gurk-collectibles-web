@@ -175,7 +175,8 @@ export function altOf(p: Product, view?: string): string {
  */
 export function photoLabels(p: Product): string[] {
   if (p.stockImage) return ["front (official image)"];
-  const graded = categoryOf(p) === "graded";
+  // Japanese slabs sit in the Japanese category, so check the grade itself.
+  const graded = GRADERS.test(p.condition);
   return p.images.map((_, i) =>
     i === 0 ? "front" : i === 1 ? "back" : i === 2 && graded ? "grading label" : `detail ${i - (graded ? 2 : 1)}`,
   );

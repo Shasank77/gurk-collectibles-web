@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { ProductGrid } from "@/components/ProductCard";
-import { browseHref, filterProducts, paginate, priceBands, type Browse } from "@/lib/browse";
+import { browseHref, filterProducts, LANGS, paginate, priceBands, type Browse } from "@/lib/browse";
 import type { Product } from "@/lib/catalogue";
 import { CARD_CONDITIONS, conditionGroup } from "@/lib/conditions";
 import { site } from "@/lib/site";
@@ -11,9 +11,11 @@ const chip = "rounded-full border px-3 py-1.5 text-sm whitespace-nowrap";
 export function ShopBrowser({ base, products, browse }: { base: string; products: Product[]; browse: Browse }) {
   const found = filterProducts(products, browse);
   const { items, page, pages } = paginate(found, browse.page);
-  const filtered = !!browse.q || browse.min !== null || browse.max !== null || !!browse.cond;
+  const filtered = !!browse.q || browse.min !== null || browse.max !== null || !!browse.cond || !!browse.lang;
   // Condition chips only where raw cards are listed (not on sealed or coins pages).
   const hasRaw = products.some((p) => conditionGroup(p.condition));
+  // English / Japanese chips only where both are listed (the whole shop, not the Japanese or coins pages).
+  const bothLangs = products.some((p) => p.language === "Japanese") && products.some((p) => p.language === "English" && !/coin|banknote/i.test(p.type));
 
   return (
     <div className="space-y-4">
@@ -34,8 +36,27 @@ export function ShopBrowser({ base, products, browse }: { base: string; products
         {browse.min !== null && <input type="hidden" name="min" value={browse.min} />}
         {browse.max !== null && <input type="hidden" name="max" value={browse.max} />}
         {browse.cond && <input type="hidden" name="cond" value={browse.cond.toLowerCase().replace(/\s+/g, "-")} />}
+        {browse.lang && <input type="hidden" name="lang" value={LANGS.find((l) => l.lang === browse.lang)!.slug} />}
         <button className="rounded-full bg-brand text-brand-ink px-5 py-2 text-sm font-medium">Search</button>
       </form>
+
+      {bothLangs && (
+        <div className="-mx-4 px-4 flex gap-2 overflow-x-auto [scrollbar-width:none]" aria-label="Card language">
+          {LANGS.map(({ lang, label }) => {
+            const active = browse.lang === lang;
+            return (
+              <Link prefetch={false}
+                key={lang}
+                href={browseHref(base, { ...browse, lang: active ? null : lang, page: 1 })}
+                className={`${chip} font-medium ${active ? "border-brand text-brand" : "border-border hover:border-brand"}`}
+                aria-current={active || undefined}
+              >
+                {label} Pokémon
+              </Link>
+            );
+          })}
+        </div>
+      )}
 
       <div className="-mx-4 px-4 flex gap-2 overflow-x-auto [scrollbar-width:none]">
         {priceBands.map((band) => {

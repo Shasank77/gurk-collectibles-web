@@ -49,7 +49,12 @@ export function ProductCard({ product, eager = false }: { product: Product; eage
       <ProductImage product={product} eager={eager} />
       <div className="flex-1">
         <p className="font-medium leading-snug line-clamp-2">{product.name}</p>
-        <p className="text-xs text-muted">{[product.set, product.number].filter(Boolean).join(" · ")}</p>
+        <p className="text-xs text-muted">
+          {product.language === "Japanese" && (
+            <span className="mr-1.5 rounded bg-accent/15 text-accent px-1 py-px text-[10px] font-semibold" title="Japanese language">JP</span>
+          )}
+          {[product.set, product.number].filter(Boolean).join(" · ")}
+        </p>
         <p className="sr-only">{titleOf(product)}</p>
       </div>
       <div className="flex items-center justify-between">
