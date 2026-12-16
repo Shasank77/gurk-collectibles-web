@@ -16,6 +16,8 @@ export const KEEP_SECONDS = 7 * 24 * 60 * 60;
 
 const PRIVATE_PREFIXES = ["/admin", "/account", "/api/", "/cart", "/order", "/img/", "/_next/"];
 const CACHED_AT = "x-edge-cached-at";
+/** Which deploy rendered the copy. A copy from an older deploy links CSS/JS files that no longer exist. */
+const VERSION = "x-edge-version";
 const KEY_HOST = "https://page-cache.internal";
 
 /** Whether this request may be answered from (and stored in) the page cache. */
@@ -59,10 +61,11 @@ function storable(res: Response): boolean {
 }
 
 /** Copy of a response, stamped and marked cacheable, for cache.put. */
-function forStore(res: Response, now: number): Response {
+function forStore(res: Response, now: number, version: string): Response {
   const headers = new Headers(res.headers);
   headers.set("Cache-Control", `public, max-age=${KEEP_SECONDS}`);
   headers.set(CACHED_AT, String(now));
+  headers.set(VERSION, version);
   headers.delete("Vary");
   return new Response(res.body, { status: res.status, headers });
 }
@@ -72,6 +75,7 @@ function forClient(res: Response, state: "HIT" | "STALE" | "MISS"): Response {
   const headers = new Headers(res.headers);
   headers.set("Cache-Control", "public, max-age=0, must-revalidate");
   headers.delete(CACHED_AT);
+  headers.delete(VERSION);
   headers.set("X-Page-Cache", state);
   return new Response(res.body, { status: res.status, statusText: res.statusText, headers });
 }
@@ -85,13 +89,17 @@ export async function servePage(
   cache: Cache,
   render: Render,
   now: number = Date.now(),
+  version: string = "",
 ): Promise<Response> {
   const key = await cacheKey(req);
-  const hit = await cache.match(key).catch(() => undefined);
+  const cached = await cache.match(key).catch(() => undefined);
+  // A copy made by an earlier deploy points at that deploy's CSS and JS files, which Cloudflare
+  // deletes on the next deploy (unstyled page). Never serve it, not even while refreshing.
+  const hit = cached && (cached.headers.get(VERSION) ?? "") === version ? cached : undefined;
 
   const refresh = async () => {
     const res = await render();
-    if (storable(res)) await cache.put(key, forStore(res.clone(), now)).catch(() => undefined);
+    if (storable(res)) await cache.put(key, forStore(res.clone(), now, version)).catch(() => undefined);
     return res;
   };
 

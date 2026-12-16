@@ -82,4 +82,17 @@ describe("servePage", () => {
     await servePage(req("/"), ctx(), cache, render, 1);
     expect(renders).toBe(2);
   });
+
+  it("ignores a copy made by an earlier deploy, so old CSS links are never served", async () => {
+    const cache = new MemCache() as unknown as Cache;
+    let renders = 0;
+    const render = async () => (renders++, new Response(`page ${renders}`, { status: 200 }));
+    await servePage(req("/"), ctx(), cache, render, 0, "deploy-a");
+    const same = await servePage(req("/"), ctx(), cache, render, 1, "deploy-a");
+    expect(same.headers.get("X-Page-Cache")).toBe("HIT");
+    const next = await servePage(req("/"), ctx(), cache, render, 2, "deploy-b");
+    expect(next.headers.get("X-Page-Cache")).toBe("MISS");
+    expect(await next.text()).toBe("page 2");
+    expect(next.headers.get("x-edge-version")).toBeNull();
+  });
 });
