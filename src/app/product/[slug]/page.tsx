@@ -6,7 +6,6 @@ import { ShareWish } from "@/components/ShareWish";
 import { RecentlyViewed } from "@/components/RecentlyViewed";
 import { ProductImage } from "@/components/ProductCard";
 import { AddToCart } from "@/components/cart";
-import { productMeta } from "@/lib/seo";
 import { Gallery } from "@/components/Gallery";
 import { relatedProducts } from "@/lib/related";
 import { ProductGrid } from "@/components/ProductCard";
@@ -16,6 +15,7 @@ import { afterpayInstalment, freeShippingOver, shippingPrices } from "@/lib/chec
 import { formatAUD, gstIncluded } from "@/lib/money";
 import { requiredTier } from "@/lib/shipping";
 import { christmasLine, deliveryEstimate } from "@/lib/delivery";
+import { productMeta } from "@/lib/seo";
 import { site } from "@/lib/site";
 import { sized } from "@/lib/images";
 
