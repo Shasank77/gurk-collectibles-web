@@ -17,6 +17,7 @@ import { afterpayInstalment, freeShippingOver, shippingPrices } from "@/lib/chec
 import { formatAUD, gstIncluded } from "@/lib/money";
 import { requiredTier } from "@/lib/shipping";
 import { christmasLine, deliveryEstimate } from "@/lib/delivery";
+import { productMeta } from "@/lib/seo";
 import { site } from "@/lib/site";
 import { sized } from "@/lib/images";
 
@@ -31,10 +32,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     const sold = await getSoldBySlug(slug);
     return sold ? { title: `Sold: ${[sold.name, sold.number].filter(Boolean).join(" ")}`, robots: { index: false, follow: true } } : { title: "Not found" };
   }
-  const title = [p.name, p.number, p.set].filter(Boolean).join(" ");
-  const description = `${p.name}${p.set ? `, ${p.set}` : ""}${p.number ? ` ${p.number}` : ""}. ${p.condition}. ${
-    p.price === null ? "" : `${formatAUD(p.price)} incl. GST. `
-  }Ships from Grafton NSW within 2 business days.`;
+  const { title, description } = productMeta(p, freeShippingOver());
   return {
     title,
     description,
