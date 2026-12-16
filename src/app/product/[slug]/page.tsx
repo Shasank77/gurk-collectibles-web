@@ -23,6 +23,7 @@ import { productMeta } from "@/lib/seo";
 import { site } from "@/lib/site";
 import { sized } from "@/lib/images";
 import { setSlug } from "@/lib/sets";
+import { conditionAnchor } from "@/lib/conditions";
 
 type Props = { params: Promise<{ slug: string }> };
 
@@ -223,6 +224,13 @@ export default async function ProductPage({ params }: Props) {
                 <dd>
                   {k === "Set" && cat.slug !== "coins" && cat.slug !== "lots" ? (
                     <Link prefetch={false} href={`/sets/${setSlug(v!)}`} className="underline underline-offset-2 hover:text-brand">{v}</Link>
+                  ) : k === "Condition" && conditionAnchor(v!) ? (
+                    <>
+                      {v}{" "}
+                      <Link prefetch={false} href={`/guides/pokemon-card-conditions-explained#${conditionAnchor(v!)}`} className="text-xs text-muted underline underline-offset-2 hover:text-brand">
+                        What does this mean?
+                      </Link>
+                    </>
                   ) : (
                     v
                   )}

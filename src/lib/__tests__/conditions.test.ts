@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { conditionGroup, joinCondition, splitCondition } from "../conditions";
+import { conditionAnchor, conditionGroup, joinCondition, splitCondition } from "../conditions";
 import { filterProducts, parseBrowse, browseHref } from "../browse";
 import type { Product } from "../catalogue";
 
@@ -47,5 +47,20 @@ describe("parseGraded", async () => {
     expect(parseGraded("PSA Gem Mint 10")).toEqual({ company: "PSA", grade: "10" });
     expect(parseGraded("Beckett 9")).toEqual({ company: "BGS", grade: "9" });
     expect(parseGraded("Mint • Holofoil")).toBeNull();
+  });
+});
+
+describe("conditionAnchor", () => {
+  it("points each card condition at its guide section", () => {
+    expect(conditionAnchor("Mint • Holofoil")).toBe("mint");
+    expect(conditionAnchor("Raw NM")).toBe("mint");
+    expect(conditionAnchor("Lightly Played")).toBe("lightly-played");
+    expect(conditionAnchor("HP")).toBe("heavily-played");
+    expect(conditionAnchor("PSA 10")).toBe("graded");
+    expect(conditionAnchor("CGC Pristine 10")).toBe("graded");
+  });
+  it("has no section for sealed or coins", () => {
+    expect(conditionAnchor("Sealed")).toBeNull();
+    expect(conditionAnchor("UNC")).toBeNull();
   });
 });

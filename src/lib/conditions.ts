@@ -41,3 +41,10 @@ export function parseGraded(condition: string): { company: string; grade: string
   const company = m[1].toLowerCase() === "beckett" ? "BGS" : m[1].toUpperCase();
   return { company, grade: m[2] ?? "" };
 }
+
+/** Section of the condition guide that explains this condition, or null (sealed, coins, unknown). */
+export function conditionAnchor(condition: string): string | null {
+  if (parseGraded(condition)) return "graded";
+  const g = conditionGroup(condition);
+  return g ? condSlug(g) : null;
+}
