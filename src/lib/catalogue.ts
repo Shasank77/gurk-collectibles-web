@@ -23,6 +23,8 @@ export type Product = {
   images: string[];
   /** Public description from the Sheet's Description column (may be empty). */
   description: string;
+  /** The Sheet's Listed date (YYYY-MM-DD), when it has one. Used for "Newest" sorting. */
+  listed?: string;
   /** True when the only image is an official stock scan, not a photo of this exact item. */
   stockImage: boolean;
   /**
@@ -148,6 +150,7 @@ export function toProduct(r: InventoryRow): Product {
     price: r.listPrice,
     ...imagesOf(r),
     description: r.description ?? "",
+    ...(r.listedDate && { listed: r.listedDate }),
   };
 }
 

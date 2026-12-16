@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { ProductGrid } from "@/components/ProductCard";
 import { SearchBox } from "@/components/SearchBox";
-import { browseHref, filterProducts, LANGS, PAGE_SIZE, priceBands, setsOf, showUpTo, type Browse } from "@/lib/browse";
+import { browseHref, filterProducts, gradesOf, LANGS, PAGE_SIZE, priceBands, setsOf, showUpTo, SORTS, type Browse } from "@/lib/browse";
 import type { Product } from "@/lib/catalogue";
 import { CARD_CONDITIONS, conditionGroup } from "@/lib/conditions";
 import { site } from "@/lib/site";
@@ -16,7 +16,7 @@ const chip = "inline-flex items-center min-h-11 rounded-full border px-3.5 text-
 export function ShopBrowser({ base, products, browse }: { base: string; products: Product[]; browse: Browse }) {
   const found = filterProducts(products, browse);
   const { items, page, pages, left } = showUpTo(found, browse.page);
-  const active = [browse.min !== null || browse.max !== null, !!browse.cond, !!browse.lang].filter(Boolean).length;
+  const active = [browse.min !== null || browse.max !== null, !!browse.cond, !!browse.lang, !!browse.grade].filter(Boolean).length;
   const filtered = !!browse.q || !!browse.set || active > 0;
   const sets = setsOf(products);
 
@@ -25,9 +25,11 @@ export function ShopBrowser({ base, products, browse }: { base: string; products
       <form action={base} className="flex flex-wrap gap-2" role="search">
         <SearchBox defaultValue={browse.q} />
         <select name="sort" defaultValue={browse.sort} aria-label="Sort" className="rounded-full border border-border bg-surface px-3 py-2 text-sm">
-          <option value="price-desc">Price: high to low</option>
-          <option value="price-asc">Price: low to high</option>
-          <option value="name">Name A to Z</option>
+          {SORTS.map((x) => (
+            <option key={x.sort} value={x.sort}>
+              {x.label}
+            </option>
+          ))}
         </select>
         {sets.length > 1 && (
           <select name="set" defaultValue={browse.set ?? ""} aria-label="Set" className="max-w-[12rem] rounded-full border border-border bg-surface px-3 py-2 text-sm">
@@ -44,6 +46,7 @@ export function ShopBrowser({ base, products, browse }: { base: string; products
         {browse.max !== null && <input type="hidden" name="max" value={browse.max} />}
         {browse.cond && <input type="hidden" name="cond" value={browse.cond.toLowerCase().replace(/\s+/g, "-")} />}
         {browse.lang && <input type="hidden" name="lang" value={LANGS.find((l) => l.lang === browse.lang)!.slug} />}
+        {browse.grade && <input type="hidden" name="grade" value={browse.grade.toLowerCase().replace(/\s+/g, "-")} />}
         <button className="rounded-full bg-brand text-brand-ink px-5 py-2 text-sm font-medium">Search</button>
       </form>
 
@@ -53,7 +56,7 @@ export function ShopBrowser({ base, products, browse }: { base: string; products
           <span>
             Filters{active > 0 && <span className="ml-2 rounded-full bg-brand text-brand-ink px-2 py-0.5 text-xs">{active}</span>}
           </span>
-          <span aria-hidden="true" className="text-muted">Price, condition, language ▾</span>
+          <span aria-hidden="true" className="text-muted">Price, condition, grade, language ▾</span>
         </summary>
         <div className="px-4 pb-4">
           <FilterChips base={base} products={products} browse={browse} wrap />
@@ -94,12 +97,14 @@ export function ShopBrowser({ base, products, browse }: { base: string; products
   );
 }
 
-/** Language, price band and condition chips (each row only where it means something for these products). */
+/** Language, price band, condition and grade chips (each row only where it means something for these products). */
 function FilterChips({ base, products, browse, wrap = false }: { base: string; products: Product[]; browse: Browse; wrap?: boolean }) {
   // Condition chips only where raw cards are listed (not on sealed or coins pages).
   const hasRaw = products.some((p) => conditionGroup(p.condition));
   // English / Japanese chips only where both are listed (the whole shop, not the Japanese or coins pages).
   const bothLangs = products.some((p) => p.language === "Japanese") && products.some((p) => p.language === "English" && !/coin|banknote/i.test(p.type));
+  // Grade chips (PSA 10, CGC 9.5 ...) where slabs are listed.
+  const grades = gradesOf(products);
   const row = wrap ? "flex flex-wrap gap-2" : "-mx-4 px-4 flex gap-2 overflow-x-auto [scrollbar-width:none]";
   const link = (on: boolean, href: string, label: string, extra = "") => (
     <Link prefetch={false} key={label} href={href} className={`${chip} ${extra} ${on ? "border-brand text-brand" : "border-border hover:border-brand"}`} aria-current={on || undefined}>
@@ -127,6 +132,14 @@ function FilterChips({ base, products, browse, wrap = false }: { base: string; p
           {CARD_CONDITIONS.map((c) => {
             const on = browse.cond === c;
             return link(on, browseHref(base, { ...browse, cond: on ? null : c, page: 1 }), c);
+          })}
+        </div>
+      )}
+      {grades.length > 0 && (
+        <div className={row} aria-label="Grade">
+          {grades.map(({ grade, count }) => {
+            const on = browse.grade === grade;
+            return link(on, browseHref(base, { ...browse, grade: on ? null : grade, page: 1 }), `${grade} (${count})`);
           })}
         </div>
       )}
