@@ -6,6 +6,7 @@ import { ShareWish } from "@/components/ShareWish";
 import { RecentlyViewed } from "@/components/RecentlyViewed";
 import { ProductImage } from "@/components/ProductCard";
 import { AddToCart } from "@/components/cart";
+import { StickyBuy } from "@/components/PhoneBar";
 import { Gallery } from "@/components/Gallery";
 import { relatedProducts } from "@/lib/related";
 import { ProductGrid } from "@/components/ProductCard";
@@ -172,9 +173,9 @@ export default async function ProductPage({ params }: Props) {
               </>
             )}
           </div>
-          <div className="flex flex-wrap gap-3">
+          <div id="buy-buttons" className="flex flex-wrap gap-3">
             {site.checkoutOpen && p.price !== null && sellsOnSite(p) ? (
-              <AddToCart units={unitsOf(p)} />
+              <AddToCart units={unitsOf(p)} name={p.name} />
             ) : (
               <a href={ebayLinkOf(p)} className="rounded-full bg-brand text-brand-ink px-6 py-3 font-medium" rel="nofollow">
                 Buy on eBay
@@ -234,6 +235,11 @@ export default async function ProductPage({ params }: Props) {
           </div>
         </div>
       </div>
+      {site.checkoutOpen && p.price !== null && sellsOnSite(p) && (
+        <StickyBuy price={formatAUD(p.price)}>
+          <AddToCart units={unitsOf(p)} name={p.name} />
+        </StickyBuy>
+      )}
       {related.length > 0 && (
         <section className="space-y-4 pt-6">
           <h2 className="text-2xl font-bold">You might also like</h2>

@@ -32,16 +32,17 @@ export function Header() {
         <Link prefetch={false} href="/" className="text-xl font-bold tracking-tight">
           Gurk <span className="holo-text">Collectibles</span>
         </Link>
+        {site.checkoutOpen && <span className="sm:hidden ml-auto mr-2"><CartLink /></span>}
         <nav className="-mx-4 px-4 sm:mx-0 sm:px-0 w-[calc(100%+2rem)] sm:w-auto flex gap-x-5 text-sm overflow-x-auto whitespace-nowrap [scrollbar-width:none]">
           {nav.map((n) => (
             <Link prefetch={false} key={n.href} href={n.href} className="text-muted hover:text-foreground transition-colors">
               {n.label}
             </Link>
           ))}
-          <Link prefetch={false} href="/account" className="text-muted hover:text-foreground transition-colors">
+          <Link prefetch={false} href="/account" className="hidden sm:inline text-muted hover:text-foreground transition-colors">
             Account
           </Link>
-          {site.checkoutOpen && <CartLink />}
+          {site.checkoutOpen && <span className="hidden sm:inline"><CartLink /></span>}
         </nav>
       </div>
     </header>
