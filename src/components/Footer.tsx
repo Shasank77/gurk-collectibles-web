@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { site } from "@/lib/site";
 import { policyLinks } from "@/components/PolicyPage";
+import { SavedLink } from "@/components/Saved";
 
 export function Footer() {
   return (
@@ -20,6 +21,7 @@ export function Footer() {
           </p>
         </div>
         <div className="space-y-1">
+          <p><SavedLink className="hover:text-brand" /></p>
           <p><a href={site.ebayUrl} className="hover:text-brand">Our eBay store</a></p>
           <p><a href={`https://instagram.com/${site.instagram}`} className="hover:text-brand">Instagram @{site.instagram}</a></p>
           {policyLinks.map((l) => (

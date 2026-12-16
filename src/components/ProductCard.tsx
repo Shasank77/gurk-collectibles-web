@@ -4,6 +4,7 @@ import { formatAUD } from "@/lib/money";
 import { sized } from "@/lib/images";
 import { CardBack } from "@/components/CardBack";
 import { SaleBadge } from "@/components/SaleBadge";
+import { SaveHeart } from "@/components/Saved";
 
 export function ProductImage({ product, large = false, eager = false }: { product: Product; large?: boolean; eager?: boolean }) {
   const src = product.images[0];
@@ -22,16 +23,35 @@ export function ProductImage({ product, large = false, eager = false }: { produc
         />
         {product.stockImage && <StockBadge />}
         {product.sale && <SaleBadge percent={product.sale.percent} />}
+        <GradeBadge product={product} />
       </div>
     );
   }
   // Cards (raw or graded) get a branded card back; sealed product, coins and lots keep the simple placeholder.
-  if (/card/i.test(product.type)) return <CardBack sku={product.sku} large={large} />;
+  if (/card/i.test(product.type))
+    return (
+      <div className="relative">
+        <CardBack sku={product.sku} large={large} />
+        <GradeBadge product={product} />
+      </div>
+    );
   return (
     <div className={`w-full aspect-[3/4] rounded-lg border border-dashed border-border card-stage flex flex-col items-center justify-center text-muted ${large ? "text-base" : "text-xs"}`}>
       <span>Photo coming soon</span>
       <span className="font-mono">{product.sku}</span>
     </div>
+  );
+}
+
+/** "PSA 10" pill on graded slabs, so the grade shows before anyone opens the listing. */
+function GradeBadge({ product }: { product: Product }) {
+  const m = product.condition.match(/\b(PSA|CGC|BGS|Beckett|TAG|ACE)\b.*?(\d+(?:\.\d)?)/i);
+  if (!m) return null;
+  const label = m[0].replace(/\s+/g, " ").trim();
+  return (
+    <span className="absolute bottom-2 right-2 rounded-md bg-white text-black text-xs font-bold px-1.5 py-0.5 shadow" title={product.condition}>
+      {label}
+    </span>
   );
 }
 
@@ -44,29 +64,36 @@ export function StockBadge() {
 }
 
 export function ProductCard({ product, eager = false }: { product: Product; eager?: boolean }) {
+  const slug = slugOf(product);
   return (
-    <Link prefetch={false} href={`/product/${slugOf(product)}`} className="group glass holo-hover rounded-2xl p-3 flex flex-col gap-3">
-      <ProductImage product={product} eager={eager} />
-      <div className="flex-1">
-        <p className="font-medium leading-snug line-clamp-2">{product.name}</p>
-        <p className="text-xs text-muted">
-          {product.language === "Japanese" && (
-            <span className="mr-1.5 rounded bg-accent/15 text-accent px-1 py-px text-[10px] font-semibold" title="Japanese language">JP</span>
-          )}
-          {[product.set, product.number].filter(Boolean).join(" · ")}
-        </p>
-        <p className="sr-only">{titleOf(product)}</p>
-      </div>
-      <div className="flex items-center justify-between">
-        <span className="rounded-full bg-accent/15 text-accent px-2.5 py-0.5 text-sm font-semibold">
-          {product.price === null ? "Make an offer" : formatAUD(product.price)}
-          {product.wasPrice !== undefined && <s className="ml-1.5 text-xs font-normal text-muted">{formatAUD(product.wasPrice)}</s>}
-        </span>
-        <span className="text-xs text-muted truncate ml-2">
-          {unitsOf(product).length > 1 ? `${unitsOf(product).length} available` : product.condition}
-        </span>
-      </div>
-    </Link>
+    <div className="relative">
+      <Link prefetch={false} href={`/product/${slug}`} className="group glass holo-hover rounded-2xl p-3 flex flex-col gap-3 h-full">
+        <ProductImage product={product} eager={eager} />
+        <div className="flex-1">
+          <p className="font-medium leading-snug line-clamp-2">{product.name}</p>
+          <p className="text-xs text-muted">
+            {product.language === "Japanese" && (
+              <span className="mr-1.5 rounded bg-accent/15 text-accent px-1 py-px text-[10px] font-semibold" title="Japanese language">JP</span>
+            )}
+            {[product.set, product.number].filter(Boolean).join(" · ")}
+          </p>
+          <p className="sr-only">{titleOf(product)}</p>
+        </div>
+        <div className="flex items-center justify-between">
+          <span className="rounded-full bg-accent/15 text-accent px-2.5 py-0.5 text-sm font-semibold">
+            {product.price === null ? "Make an offer" : formatAUD(product.price)}
+            {product.wasPrice !== undefined && <s className="ml-1.5 text-xs font-normal text-muted">{formatAUD(product.wasPrice)}</s>}
+          </span>
+          <span className="text-xs text-muted truncate ml-2">
+            {unitsOf(product).length > 1 ? `${unitsOf(product).length} available` : product.condition}
+          </span>
+        </div>
+      </Link>
+      <SaveHeart
+        overlay
+        item={{ slug, name: [product.name, product.number].filter(Boolean).join(" "), price: product.price === null ? null : formatAUD(product.price), image: product.images[0] && sized(product.images[0], 200) }}
+      />
+    </div>
   );
 }
 

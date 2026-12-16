@@ -5,11 +5,11 @@ export const RECENT_KEY = "gc_recent";
 export const RECENT_MAX = 12;
 
 /** Parses what's stored, dropping anything malformed. */
-export function parseRecent(raw: string | null): Recent[] {
+export function parseRecent(raw: string | null, max = RECENT_MAX): Recent[] {
   try {
     const v = JSON.parse(raw ?? "[]") as unknown;
     return Array.isArray(v)
-      ? v.filter((r): r is Recent => !!r && typeof r === "object" && typeof (r as Recent).slug === "string" && typeof (r as Recent).name === "string").slice(0, RECENT_MAX)
+      ? v.filter((r): r is Recent => !!r && typeof r === "object" && typeof (r as Recent).slug === "string" && typeof (r as Recent).name === "string").slice(0, max)
       : [];
   } catch {
     return [];
