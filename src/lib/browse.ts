@@ -2,7 +2,7 @@ import type { Product } from "@/lib/catalogue";
 import { conditionGroup, fromSlug, condSlug, type CardCondition } from "@/lib/conditions";
 
 /** Shop filters from the URL: ?q=charizard&sort=price-asc&min=20&max=50&lang=jp&page=2 */
-export type Browse = { q: string; sort: Sort; min: number | null; max: number | null; page: number; cond?: CardCondition | null; lang?: Lang | null };
+export type Browse = { q: string; sort: Sort; min: number | null; max: number | null; page: number; cond?: CardCondition | null; lang?: Lang | null; set?: string };
 export type Lang = Product["language"];
 
 /** Language filter in the URL: ?lang=en or ?lang=jp. */
@@ -44,6 +44,7 @@ export function parseBrowse(sp: Record<string, string | string[] | undefined>): 
     page: Math.max(1, Math.floor(num(one("page")) ?? 1)),
     cond: fromSlug(one("cond")),
     lang: langFromSlug(one("lang")),
+    set: (one("set") ?? "").trim().slice(0, 80),
   };
 }
 
@@ -63,6 +64,7 @@ export function filterProducts(products: Product[], b: Browse): Product[] {
     }
     if (b.cond && conditionGroup(p.condition) !== b.cond) return false;
     // The language chips are for Pokémon, so coins drop out of both.
+    if (b.set && p.set !== b.set) return false;
     if (b.lang && (p.language !== b.lang || /coin|banknote/i.test(p.type))) return false;
     if (b.min !== null && (p.price === null || p.price < b.min)) return false;
     if (b.max !== null && (p.price === null || p.price >= b.max)) return false;
@@ -81,6 +83,20 @@ export function paginate<T>(items: T[], page: number, size = PAGE_SIZE) {
   return { items: items.slice((current - 1) * size, current * size), page: current, pages };
 }
 
+/** "Show more": page N shows everything up to page N, so the list grows in place instead of jumping to a new page. */
+export function showUpTo<T>(items: T[], page: number, size = PAGE_SIZE) {
+  const pages = Math.max(1, Math.ceil(items.length / size));
+  const current = Math.min(Math.max(1, page), pages);
+  return { items: items.slice(0, current * size), page: current, pages, left: Math.max(0, items.length - current * size) };
+}
+
+/** Sets with at least `min` items, most items first, for the "Set" picker. */
+export function setsOf(products: Product[], min = 2): { set: string; count: number }[] {
+  const n = new Map<string, number>();
+  for (const p of products) if (p.set) n.set(p.set, (n.get(p.set) ?? 0) + 1);
+  return [...n].filter(([, c]) => c >= min).map(([set, count]) => ({ set, count })).sort((a, b) => b.count - a.count || a.set.localeCompare(b.set));
+}
+
 /** A shop URL with these filters (empty values left out). */
 export function browseHref(base: string, b: Partial<Browse>): string {
   const sp = new URLSearchParams();
@@ -90,6 +106,7 @@ export function browseHref(base: string, b: Partial<Browse>): string {
   if (b.max !== null && b.max !== undefined) sp.set("max", String(b.max));
   if (b.cond) sp.set("cond", condSlug(b.cond));
   if (b.lang) sp.set("lang", langSlug(b.lang));
+  if (b.set) sp.set("set", b.set);
   if (b.page && b.page > 1) sp.set("page", String(b.page));
   const s = sp.toString();
   return s ? `${base}?${s}` : base;

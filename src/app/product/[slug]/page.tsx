@@ -6,6 +6,7 @@ import { ShareWish } from "@/components/ShareWish";
 import { RecentlyViewed } from "@/components/RecentlyViewed";
 import { ProductImage } from "@/components/ProductCard";
 import { AddToCart } from "@/components/cart";
+import { Breadcrumbs } from "@/components/Breadcrumbs";
 import { Gallery } from "@/components/Gallery";
 import { relatedProducts } from "@/lib/related";
 import { ProductGrid } from "@/components/ProductCard";
@@ -131,9 +132,7 @@ export default async function ProductPage({ params }: Props) {
 
   return (
     <div className="space-y-6">
-      <p className="text-sm text-muted">
-        <Link prefetch={false} href="/shop" className="hover:text-brand">Shop</Link> / <Link prefetch={false} href={`/shop/${cat.slug}`} className="hover:text-brand">{cat.name}</Link>
-      </p>
+      <Breadcrumbs trail={[{ label: "Shop", href: "/shop" }, { label: cat.name, href: `/shop/${cat.slug}` }, { label: p.name }]} />
       <div className="grid md:grid-cols-2 gap-8">
         <div className="max-w-sm w-full mx-auto space-y-3">
           {p.images.length && !p.stockImage ? (
