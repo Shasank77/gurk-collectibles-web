@@ -2,6 +2,7 @@ import Link from "next/link";
 import { ProductCard, ProductImage } from "@/components/ProductCard";
 import { formatAUD } from "@/lib/money";
 import { slugOf, type Product } from "@/lib/catalogue";
+import { ScrollArrows } from "@/components/ScrollArrows";
 
 /** Horizontal scroll that snaps card by card. Swiped by the visitor, never auto-rotating. */
 // "relative" keeps absolutely positioned bits inside cards (screen-reader text, badges) clipped by the row,
@@ -26,7 +27,7 @@ export function SwipeGrid({ products }: { products: Product[] }) {
 /** Big, glowing cards for the best items: the "slider", swiped on every screen size. */
 export function Spotlight({ products }: { products: Product[] }) {
   return (
-    <div className={`${scroller} -mx-5 px-5 scroll-px-5 py-3 sm:mx-0 sm:px-0`}>
+    <ScrollArrows label="Top picks" className={`${scroller} -mx-5 px-5 scroll-px-5 py-3 sm:mx-0 sm:px-0`}>
       {products.map((p, i) => (
         <Link prefetch={false} key={p.sku} href={`/product/${slugOf(p)}`} className="group relative snap-start shrink-0 w-[58%] sm:w-56">
           <div
@@ -46,7 +47,7 @@ export function Spotlight({ products }: { products: Product[] }) {
           </div>
         </Link>
       ))}
-    </div>
+    </ScrollArrows>
   );
 }
 
