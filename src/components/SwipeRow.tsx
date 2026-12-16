@@ -40,7 +40,7 @@ export function Spotlight({ products }: { products: Product[] }) {
             <div className="foil rounded-lg" style={{ "--foil-delay": `${i * 0.8}s` } as React.CSSProperties}>
               <ProductImage product={p} large eager={i < 2} />
             </div>
-            <p className="mt-2 text-sm font-medium line-clamp-1">{p.name}</p>
+            <p className="mt-2 text-sm font-medium leading-snug break-words">{p.name}</p>
             {p.price !== null && (
               <span className="mt-1 inline-block rounded-full bg-accent/15 text-accent px-2.5 py-0.5 text-sm font-semibold">{formatAUD(p.price)}</span>
             )}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { browseHref, filterProducts, paginate, parseBrowse, setsOf, showUpTo } from "../browse";
+import { browseHref, filterProducts, gradeOf, gradesOf, paginate, parseBrowse, setsOf, showUpTo } from "../browse";
 import type { Product } from "../catalogue";
 
 const p = (sku: string, name: string, price: number | null, set = ""): Product => ({
@@ -9,7 +9,7 @@ const all = [p("P1", "Charizard ex", 120, "Obsidian Flames"), p("P2", "Pokémon 
 
 describe("shop browsing", () => {
   it("reads filters from the URL and ignores junk", () => {
-    expect(parseBrowse({ q: "  char ", sort: "price-asc", min: "20", max: "x", page: "2" })).toEqual({ q: "char", sort: "price-asc", min: 20, max: null, page: 2, cond: null, lang: null, set: "" });
+    expect(parseBrowse({ q: "  char ", sort: "price-asc", min: "20", max: "x", page: "2" })).toEqual({ q: "char", sort: "price-asc", min: 20, max: null, page: 2, cond: null, lang: null, set: "", grade: null });
     expect(parseBrowse({ sort: "evil", page: "-3" })).toMatchObject({ sort: "price-desc", page: 1 });
   });
   it("searches every word across name and set, accent-insensitive", () => {
@@ -45,5 +45,40 @@ describe("shop browsing", () => {
     expect(paginate([1, 2, 3, 4, 5], 9, 2)).toEqual({ items: [5], page: 3, pages: 3 });
     expect(browseHref("/shop", { q: "eevee", sort: "price-desc", min: null, max: 20, page: 1 })).toBe("/shop?q=eevee&max=20");
     expect(browseHref("/shop", {})).toBe("/shop");
+  });
+
+  it("finds cards by number with or without leading zeros", () => {
+    const num: Product = { ...p("P20", "Charmander", 350, "Miscellaneous"), number: "004/165" };
+    expect(filterProducts([...all, num], parseBrowse({ q: "4/165" })).map((x) => x.sku)).toEqual(["P20"]);
+    expect(filterProducts([...all, num], parseBrowse({ q: "004/165" })).map((x) => x.sku)).toEqual(["P20"]);
+    expect(filterProducts([...all, num], parseBrowse({ q: "charmander #4/165" })).map((x) => x.sku)).toEqual(["P20"]);
+  });
+  it("filters slabs by grade and lists the grades in stock", () => {
+    const slab = (sku: string, condition: string): Product => ({ ...p(sku, "Gengar", 100), condition });
+    const slabs = [slab("G1", "PSA 10"), slab("G2", "CGC 9.5"), slab("G3", "PSA 9"), slab("G4", "CGC Pristine 10"), slab("G5", "PSA 10")];
+    expect(gradeOf({ condition: "Mint, Holofoil" })).toBeNull();
+    expect(gradeOf({ condition: "CGC Pristine 10" })).toBe("CGC 10");
+    expect(gradesOf([...all, ...slabs])).toEqual([
+      { grade: "PSA 10", count: 2 },
+      { grade: "PSA 9", count: 1 },
+      { grade: "CGC 10", count: 1 },
+      { grade: "CGC 9.5", count: 1 },
+    ]);
+    expect(parseBrowse({ grade: "cgc-9.5" }).grade).toBe("CGC 9.5");
+    expect(parseBrowse({ grade: "nope" }).grade).toBeNull();
+    expect(filterProducts([...all, ...slabs], parseBrowse({ grade: "psa-10" })).map((x) => x.sku).sort()).toEqual(["G1", "G5"]);
+    expect(browseHref("/shop/graded", { grade: "CGC 9.5", page: 1 })).toBe("/shop/graded?grade=cgc-9.5");
+  });
+  it("sorts by newest (Listed date, then SKU number) and by set", () => {
+    const items: Product[] = [
+      { ...p("P2", "Eevee", 10, "151"), number: "133/165" },
+      { ...p("P10", "Pikachu", 10, ""), listed: "2026-12-10" },
+      { ...p("P11", "Mew", 10, "151"), number: "151/165" },
+      { ...p("S3", "Booster Box", 10, "Black Bolt") },
+      { ...p("P1", "Abra", 10, "151"), number: "63/165" },
+    ];
+    expect(filterProducts(items, parseBrowse({ sort: "newest" })).map((x) => x.sku)).toEqual(["P10", "P11", "S3", "P2", "P1"]);
+    expect(filterProducts(items, parseBrowse({ sort: "set" })).map((x) => x.sku)).toEqual(["P1", "P2", "P11", "S3", "P10"]);
+    expect(browseHref("/shop", { sort: "newest" })).toBe("/shop?sort=newest");
   });
 });

@@ -35,7 +35,7 @@ export function RecentlyViewed({ current }: { current: Recent }) {
                   <img src={r.image} alt="" loading="lazy" className="w-full h-full object-contain" />
                 )}
               </span>
-              <span className="block text-xs leading-snug line-clamp-2 group-hover:underline">{r.name}</span>
+              <span className="block text-xs leading-snug break-words group-hover:underline">{r.name}</span>
               {r.price && <span className="block text-xs text-muted">{r.price}</span>}
             </a>
           </li>

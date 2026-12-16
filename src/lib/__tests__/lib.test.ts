@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { gstIncluded, formatAUD } from "../money";
 import { requiredTier } from "../shipping";
-import { categoryOf, slugOf, getProductBySlug, getProducts, splitItemName, toProduct, isPublic, ebayLinkOf, type Product } from "../catalogue";
+import { categoryOf, slugOf, getBySkuInSlug, getProductBySlug, getProducts, splitItemName, toProduct, isPublic, ebayLinkOf, type Product } from "../catalogue";
 import type { InventoryRow } from "../inventory/parse";
 
 const card: Product = { sku: "P001", name: "Charizard ex", set: "151", number: "199/165", type: "Pokémon card", condition: "Near Mint", language: "English", price: 100, images: [], description: "", stockImage: false };
@@ -33,6 +33,11 @@ describe("catalogue", () => {
     const products = await getProducts();
     expect(products.length).toBeGreaterThan(100);
     for (const p of products.slice(0, 50)) expect((await getProductBySlug(slugOf(p)))?.sku).toBe(p.sku);
+  });
+  it("finds an item by the SKU at the end of an old address, after its name is corrected", async () => {
+    expect((await getBySkuInSlug("temporal-forces-elite-trainer-box-walking-temporal-forces-s015"))?.sku).toBe("S015");
+    expect((await getBySkuInSlug("anything-else-s015"))?.sku).toBe("S015");
+    expect(await getBySkuInSlug("no-such-item-zz999")).toBeUndefined();
   });
   it("splits Collectr names", () => {
     expect(splitItemName("Baxcalibur (Paldea Evolved, Illustration Rare • 210/193)")).toEqual({ name: "Baxcalibur", set: "Paldea Evolved", rarity: "Illustration Rare", number: "210/193", language: "English" });

@@ -3,6 +3,7 @@ import { christmasBanner } from "@/lib/delivery";
 import Link from "next/link";
 import { site } from "@/lib/site";
 import { CartLink } from "@/components/cart";
+import { SearchBox } from "@/components/SearchBox";
 
 const nav = [
   { href: "/shop", label: "Shop" },
@@ -33,6 +34,11 @@ export function Header() {
           Gurk <span className="holo-text">Collectibles</span>
         </Link>
         {site.checkoutOpen && <span className="sm:hidden ml-auto mr-2"><CartLink /></span>}
+        {/* Search on every page: its own line on phones, between the logo and the menu on wider screens. */}
+        <form action="/shop" role="search" className="w-full sm:w-auto sm:flex-1 sm:max-w-sm flex gap-2">
+          <SearchBox id="header-q" defaultValue="" className="relative flex-1 min-w-0" />
+          <button className="rounded-full bg-brand text-brand-ink px-4 py-2 text-sm font-medium">Search</button>
+        </form>
         <nav className="-mx-4 px-4 sm:mx-0 sm:px-0 w-[calc(100%+2rem)] sm:w-auto flex gap-x-5 text-sm overflow-x-auto whitespace-nowrap [scrollbar-width:none]">
           {nav.map((n) => (
             <Link prefetch={false} key={n.href} href={n.href} className="text-muted hover:text-foreground transition-colors">

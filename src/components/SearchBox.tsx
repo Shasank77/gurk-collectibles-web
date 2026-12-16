@@ -8,9 +8,17 @@ type Hit = { slug: string; name: string; detail: string; price: string; image: s
 /**
  * The shop search input with results as you type (from 2 letters, after a short pause). Enter or the Search button
  * still submits the form as before, so it works without JavaScript too. Opening /shop#q (the phone Search tab)
- * focuses it.
+ * focuses the shop page's box. The header has its own copy (id "header-q") on every page.
  */
-export function SearchBox({ defaultValue }: { defaultValue: string }) {
+export function SearchBox({
+  defaultValue,
+  id = "q",
+  className = "relative flex-1 basis-full sm:basis-0 min-w-48",
+}: {
+  defaultValue: string;
+  id?: string;
+  className?: string;
+}) {
   const [q, setQ] = useState(defaultValue);
   const [hits, setHits] = useState<{ q: string; total: number; items: Hit[] } | null>(null);
   const [open, setOpen] = useState(false);
@@ -20,8 +28,8 @@ export function SearchBox({ defaultValue }: { defaultValue: string }) {
   const listId = useId();
 
   useEffect(() => {
-    if (window.location.hash === "#q") input.current?.focus();
-  }, []);
+    if (window.location.hash === `#${id}`) input.current?.focus();
+  }, [id]);
 
   useEffect(() => {
     const term = q.trim();
@@ -66,10 +74,10 @@ export function SearchBox({ defaultValue }: { defaultValue: string }) {
   }
 
   return (
-    <div ref={box} className="relative flex-1 basis-full sm:basis-0 min-w-48">
+    <div ref={box} className={className}>
       <input
         ref={input}
-        id="q"
+        id={id}
         name="q"
         type="search"
         value={q}
@@ -108,8 +116,8 @@ export function SearchBox({ defaultValue }: { defaultValue: string }) {
                       <span className="w-8 h-11 rounded bg-surface" />
                     )}
                     <span className="flex-1 min-w-0">
-                      <span className="block text-sm font-medium truncate">{h.name}</span>
-                      <span className="block text-xs text-muted truncate">{h.detail}</span>
+                      <span className="block text-sm font-medium leading-snug break-words">{h.name}</span>
+                      <span className="block text-xs text-muted break-words">{h.detail}</span>
                     </span>
                     <span className="shrink-0 whitespace-nowrap text-sm tabular-nums">{h.price}</span>
                   </Link>

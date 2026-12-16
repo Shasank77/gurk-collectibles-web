@@ -1,8 +1,19 @@
 import type { Product } from "@/lib/catalogue";
-import { conditionGroup, fromSlug, condSlug, type CardCondition } from "@/lib/conditions";
+import { conditionGroup, fromSlug, condSlug, parseGraded, type CardCondition } from "@/lib/conditions";
 
-/** Shop filters from the URL: ?q=charizard&sort=price-asc&min=20&max=50&lang=jp&page=2 */
-export type Browse = { q: string; sort: Sort; min: number | null; max: number | null; page: number; cond?: CardCondition | null; lang?: Lang | null; set?: string };
+/** Shop filters from the URL: ?q=charizard&sort=price-asc&min=20&max=50&lang=jp&grade=psa-10&page=2 */
+export type Browse = {
+  q: string;
+  sort: Sort;
+  min: number | null;
+  max: number | null;
+  page: number;
+  cond?: CardCondition | null;
+  lang?: Lang | null;
+  set?: string;
+  /** A slab grade such as "PSA 10" or "CGC 9.5" (see gradeOf). */
+  grade?: string | null;
+};
 export type Lang = Product["language"];
 
 /** Language filter in the URL: ?lang=en or ?lang=jp. */
@@ -12,7 +23,45 @@ export const LANGS: { lang: Lang; slug: string; label: string }[] = [
 ];
 const langFromSlug = (v: string | undefined): Lang | null => LANGS.find((l) => l.slug === v?.toLowerCase())?.lang ?? null;
 const langSlug = (l: Lang) => LANGS.find((x) => x.lang === l)!.slug;
-export type Sort = "price-desc" | "price-asc" | "name";
+export type Sort = "price-desc" | "price-asc" | "newest" | "set" | "name";
+
+/** The sort menu, in order. The first is the default. */
+export const SORTS: { sort: Sort; label: string }[] = [
+  { sort: "price-desc", label: "Price: high to low" },
+  { sort: "price-asc", label: "Price: low to high" },
+  { sort: "newest", label: "Newest first" },
+  { sort: "set", label: "Set A to Z" },
+  { sort: "name", label: "Name A to Z" },
+];
+
+/** "PSA 10", "CGC 9.5", or null for raw cards, sealed product and coins. */
+export function gradeOf(p: Pick<Product, "condition">): string | null {
+  const g = parseGraded(p.condition);
+  return g && g.grade ? `${g.company} ${g.grade}` : null;
+}
+
+const gradeSlug = (g: string) => g.toLowerCase().replace(/\s+/g, "-");
+const gradeFromSlug = (v: string | undefined): string | null => {
+  const m = (v ?? "").trim().toLowerCase().match(/^(psa|cgc|bgs|tag|ace|sgc)-(\d{1,2}(?:\.5)?)$/);
+  return m ? `${m[1].toUpperCase()} ${m[2]}` : null;
+};
+
+/** Grades in stock, best first within each company (PSA, then CGC, then the rest), for the grade chips. */
+export function gradesOf(products: Product[]): { grade: string; count: number }[] {
+  const n = new Map<string, number>();
+  for (const p of products) {
+    const g = gradeOf(p);
+    if (g) n.set(g, (n.get(g) ?? 0) + 1);
+  }
+  const rank = (c: string) => (c === "PSA" ? 0 : c === "CGC" ? 1 : 2);
+  return [...n]
+    .map(([grade, count]) => ({ grade, count }))
+    .sort((a, b) => {
+      const [ca, ga] = a.grade.split(" ");
+      const [cb, gb] = b.grade.split(" ");
+      return rank(ca) - rank(cb) || ca.localeCompare(cb) || Number(gb) - Number(ga);
+    });
+}
 
 export const PAGE_SIZE = 48;
 
@@ -35,16 +84,17 @@ export function parseBrowse(sp: Record<string, string | string[] | undefined>): 
     const v = sp[k];
     return Array.isArray(v) ? v[0] : v;
   };
-  const sort = one("sort");
+  const sort = SORTS.find((x) => x.sort === one("sort"))?.sort ?? "price-desc";
   return {
     q: (one("q") ?? "").trim().slice(0, 80),
-    sort: sort === "price-asc" || sort === "name" ? sort : "price-desc",
+    sort,
     min: num(one("min")),
     max: num(one("max")),
     page: Math.max(1, Math.floor(num(one("page")) ?? 1)),
     cond: fromSlug(one("cond")),
     lang: langFromSlug(one("lang")),
     set: (one("set") ?? "").trim().slice(0, 80),
+    grade: gradeFromSlug(one("grade")),
   };
 }
 
@@ -54,14 +104,25 @@ const fold = (s: string) =>
     .replace(/[̀-ͯ]/g, "")
     .toLowerCase();
 
-/** Every word must match the name, set, number, rarity, condition or language ("jp" finds Japanese items). Unpriced items drop out of price filters. */
+/** SKU number for "Newest" when the Sheet has no Listed date: P128 was added after P127. */
+const skuNumber = (sku: string) => Number(sku.match(/\d+/)?.[0] ?? 0);
+
+/**
+ * Every word must match the name, set, card number ("4/165" or "#4/165" finds 004/165), rarity, condition or
+ * language ("jp" finds Japanese items). Unpriced items drop out of price filters.
+ */
 export function filterProducts(products: Product[], b: Browse): Product[] {
   const words = fold(b.q).split(/\s+/).filter(Boolean);
   const out = products.filter((p) => {
     if (words.length) {
-      const hay = fold([p.name, p.set, p.number, p.rarity, p.condition, p.type, p.sku, p.language === "Japanese" ? "Japanese JP" : null].filter(Boolean).join(" "));
-      if (!words.every((w) => hay.includes(w))) return false;
+      const hay = fold(
+        [p.name, p.set, p.number, p.rarity, p.condition, p.type, p.sku, p.language === "Japanese" ? "Japanese JP" : null]
+          .filter(Boolean)
+          .join(" "),
+      );
+      if (!words.every((w) => hay.includes(w.replace(/^#/, "")))) return false;
     }
+    if (b.grade && gradeOf(p) !== b.grade) return false;
     if (b.cond && conditionGroup(p.condition) !== b.cond) return false;
     // The language chips are for Pokémon, so coins drop out of both.
     if (b.set && p.set !== b.set) return false;
@@ -74,6 +135,18 @@ export function filterProducts(products: Product[], b: Browse): Product[] {
     a.price === null ? 1 : c.price === null ? -1 : dir * (a.price - c.price) || a.name.localeCompare(c.name);
   if (b.sort === "price-asc") return out.sort(byPrice(1));
   if (b.sort === "name") return out.sort((a, c) => a.name.localeCompare(c.name));
+  // Newest: by Listed date when the Sheet has one, then by SKU number (higher = added later).
+  if (b.sort === "newest")
+    return out.sort((a, c) => (c.listed ?? "").localeCompare(a.listed ?? "") || skuNumber(c.sku) - skuNumber(a.sku) || a.sku.localeCompare(c.sku));
+  // Set A to Z: items with no set last, then card number order inside each set.
+  if (b.sort === "set")
+    return out.sort(
+      (a, c) =>
+        Number(!a.set) - Number(!c.set) ||
+        a.set.localeCompare(c.set) ||
+        (a.number ?? "").localeCompare(c.number ?? "", undefined, { numeric: true }) ||
+        a.name.localeCompare(c.name),
+    );
   return out.sort(byPrice(-1));
 }
 
@@ -107,6 +180,7 @@ export function browseHref(base: string, b: Partial<Browse>): string {
   if (b.cond) sp.set("cond", condSlug(b.cond));
   if (b.lang) sp.set("lang", langSlug(b.lang));
   if (b.set) sp.set("set", b.set);
+  if (b.grade) sp.set("grade", gradeSlug(b.grade));
   if (b.page && b.page > 1) sp.set("page", String(b.page));
   const s = sp.toString();
   return s ? `${base}?${s}` : base;
