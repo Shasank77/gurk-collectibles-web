@@ -24,7 +24,10 @@ export const site = {
   ebayOrders: "259+",
   /** When "true", search engines may index the site and the preview password is off. */
   live: process.env.SITE_LIVE === "true",
-  /** On-site checkout: needs CHECKOUT_OPEN="true" and a Stripe key. Otherwise buy buttons go to eBay. */
+  /**
+   * On-site checkout: needs CHECKOUT_OPEN="true" and a Stripe key, and on the public site (SITE_LIVE="true") a live key.
+   * Otherwise buy buttons go to eBay.
+   */
   /** Read on every request (a getter), so flipping CHECKOUT_OPEN in Cloudflare works without a rebuild. */
   /** AFTERPAY="true" once Afterpay is switched on in Stripe: shows "4 payments of $X" on product pages. */
   get afterpay() {
@@ -39,6 +42,22 @@ export const site = {
     return process.env.PACKING_VIDEO_NOTE?.trim() === "true";
   },
   get checkoutOpen() {
-    return process.env.CHECKOUT_OPEN?.trim() === "true" && !!process.env.STRIPE_SECRET_KEY?.trim();
+    if (process.env.CHECKOUT_OPEN?.trim() !== "true") return false;
+    const mode = stripeKeyMode();
+    if (!mode) return false;
+    // On the public site a test key gives shoppers a checkout that takes no real money but still reserves real
+    // stock, so buying stays on eBay until a live key is set. CHECKOUT_TEST_ON_LIVE="true" allows a short owner test.
+    if (process.env.SITE_LIVE === "true" && mode === "test") return process.env.CHECKOUT_TEST_ON_LIVE?.trim() === "true";
+    return true;
   },
 };
+
+/**
+ * Which Stripe mode STRIPE_SECRET_KEY is for, from its prefix only: "live" for sk_live_/rk_live_ keys, "test" for any
+ * other key (sk_test_, rk_test_, or a typo), "" when unset. Lives here, not in lib/stripe, so it has no server-only import.
+ */
+export function stripeKeyMode(key = process.env.STRIPE_SECRET_KEY): "live" | "test" | "" {
+  const k = (key ?? "").trim();
+  if (!k) return "";
+  return /^(sk|rk)_live_/.test(k) ? "live" : "test";
+}
