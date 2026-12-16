@@ -265,4 +265,17 @@ export async function getSoldBySlug(slug: string): Promise<Product | undefined> 
   return cache?.sold.find((p) => slugOf(p) === slug);
 }
 
+/**
+ * The item (in stock or sold) whose SKU ends this address. A product's address is built from its name, so
+ * correcting a name in the Sheet changes it: this lets old links and Google results find the new address.
+ */
+export async function getBySkuInSlug(slug: string): Promise<Product | undefined> {
+  const units = await getUnits();
+  const s = slug.toLowerCase();
+  // Longest SKU first, so "...-s006-2" finds S006-2 and never S006.
+  return [...units, ...(cache?.sold ?? [])]
+    .sort((a, b) => b.sku.length - a.sku.length)
+    .find((p) => s.endsWith(`-${p.sku.toLowerCase()}`));
+}
+
 export const productUrl = (p: Product) => `${site.url}/product/${slugOf(p)}`;

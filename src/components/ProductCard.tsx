@@ -63,6 +63,11 @@ export function StockBadge() {
   );
 }
 
+/** The set under the name, unless the name already says it ("Hot Air Arena Booster Box" in Hot Air Arena). */
+export function setLine(p: Pick<Product, "name" | "set">): string {
+  return p.set && !p.name.toLowerCase().includes(p.set.toLowerCase()) ? p.set : "";
+}
+
 export function ProductCard({ product, eager = false }: { product: Product; eager?: boolean }) {
   const slug = slugOf(product);
   return (
@@ -70,12 +75,12 @@ export function ProductCard({ product, eager = false }: { product: Product; eage
       <Link prefetch={false} href={`/product/${slug}`} className="group glass holo-hover rounded-2xl p-3 flex flex-col gap-3 h-full">
         <ProductImage product={product} eager={eager} />
         <div className="flex-1">
-          <p className="font-medium leading-snug line-clamp-2">{product.name}</p>
+          <p className="font-medium leading-snug break-words">{product.name}</p>
           <p className="text-xs text-muted">
             {product.language === "Japanese" && (
               <span className="mr-1.5 rounded bg-accent/15 text-accent px-1 py-px text-[10px] font-semibold" title="Japanese language">JP</span>
             )}
-            {[product.set, product.number].filter(Boolean).join(" · ")}
+            {[setLine(product), product.number].filter(Boolean).join(" · ")}
           </p>
           <p className="sr-only">{titleOf(product)}</p>
         </div>
@@ -84,7 +89,7 @@ export function ProductCard({ product, eager = false }: { product: Product; eage
             {product.price === null ? "Make an offer" : formatAUD(product.price)}
             {product.wasPrice !== undefined && <s className="ml-1.5 text-xs font-normal text-muted">{formatAUD(product.wasPrice)}</s>}
           </span>
-          <span className="text-xs text-muted truncate ml-2">
+          <span className="text-xs text-muted text-right ml-2">
             {unitsOf(product).length > 1 ? `${unitsOf(product).length} available` : product.condition}
           </span>
         </div>

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, permanentRedirect } from "next/navigation";
 import { PayMarks } from "@/components/PayMarks";
 import { SaveHeart } from "@/components/Saved";
 import type { Metadata } from "next";
@@ -14,7 +14,7 @@ import { Gallery } from "@/components/Gallery";
 import { relatedProducts } from "@/lib/related";
 import { ProductGrid } from "@/components/ProductCard";
 import { SoldItem } from "@/components/SoldItem";
-import { unitsOf, altOf, categories, categoryOf, ebayLinkOf, getProductBySlug, getProducts, getSoldBySlug, photoLabels, productUrl, sellsOnSite, slugOf, type Product } from "@/lib/catalogue";
+import { unitsOf, altOf, categories, categoryOf, ebayLinkOf, getBySkuInSlug, getProductBySlug, getProducts, getSoldBySlug, photoLabels, productUrl, sellsOnSite, slugOf, type Product } from "@/lib/catalogue";
 import { afterpayInstalment, freeShippingOver, shippingPrices } from "@/lib/checkout";
 import { formatAUD, gstIncluded } from "@/lib/money";
 import { requiredTier } from "@/lib/shipping";
@@ -61,7 +61,12 @@ export default async function ProductPage({ params }: Props) {
   const p = await getProductBySlug(slug);
   if (!p) {
     const sold = await getSoldBySlug(slug);
-    if (!sold) notFound();
+    if (!sold) {
+      // The name was corrected in the Sheet since this link was made: same item, new address.
+      const moved = await getBySkuInSlug(slug);
+      if (moved && slugOf(moved) !== slug) permanentRedirect(`/product/${slugOf(moved)}`);
+      notFound();
+    }
     return <SoldItem p={sold} similar={relatedProducts(sold, await getProducts(), 8)} />;
   }
   const related = relatedProducts(p, await getProducts());

@@ -112,7 +112,7 @@ export function SavedList() {
             ) : (
               <span className="w-full aspect-[3/4] rounded-lg card-stage" />
             )}
-            <span className="font-medium leading-snug line-clamp-2">{s.name}</span>
+            <span className="font-medium leading-snug break-words">{s.name}</span>
             {s.price && <span className="text-sm text-accent font-semibold">{s.price}</span>}
           </Link>
           <SaveHeart item={s} overlay />
