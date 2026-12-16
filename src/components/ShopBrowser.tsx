@@ -1,21 +1,23 @@
 import Link from "next/link";
 import { ProductGrid } from "@/components/ProductCard";
-import { browseHref, filterProducts, LANGS, paginate, priceBands, type Browse } from "@/lib/browse";
+import { browseHref, filterProducts, LANGS, PAGE_SIZE, priceBands, setsOf, showUpTo, type Browse } from "@/lib/browse";
 import type { Product } from "@/lib/catalogue";
 import { CARD_CONDITIONS, conditionGroup } from "@/lib/conditions";
 import { site } from "@/lib/site";
 
-const chip = "rounded-full border px-3 py-1.5 text-sm whitespace-nowrap";
+// min-h-11 = 44 px, the smallest comfortable tap target on a phone.
+const chip = "inline-flex items-center min-h-11 rounded-full border px-3.5 text-sm whitespace-nowrap";
 
-/** Search box, sort, gift price bands, results and pages. Works without JavaScript (a plain GET form). */
+/**
+ * Search box, sort, set picker, filter chips, results and "Show more". Works without JavaScript (a plain GET form
+ * and links). On phones the chip rows fold into one "Filters" panel so results start higher up the screen.
+ */
 export function ShopBrowser({ base, products, browse }: { base: string; products: Product[]; browse: Browse }) {
   const found = filterProducts(products, browse);
-  const { items, page, pages } = paginate(found, browse.page);
-  const filtered = !!browse.q || browse.min !== null || browse.max !== null || !!browse.cond || !!browse.lang;
-  // Condition chips only where raw cards are listed (not on sealed or coins pages).
-  const hasRaw = products.some((p) => conditionGroup(p.condition));
-  // English / Japanese chips only where both are listed (the whole shop, not the Japanese or coins pages).
-  const bothLangs = products.some((p) => p.language === "Japanese") && products.some((p) => p.language === "English" && !/coin|banknote/i.test(p.type));
+  const { items, page, pages, left } = showUpTo(found, browse.page);
+  const active = [browse.min !== null || browse.max !== null, !!browse.cond, !!browse.lang].filter(Boolean).length;
+  const filtered = !!browse.q || !!browse.set || active > 0;
+  const sets = setsOf(products);
 
   return (
     <div className="space-y-4">
@@ -34,6 +36,17 @@ export function ShopBrowser({ base, products, browse }: { base: string; products
           <option value="price-asc">Price: low to high</option>
           <option value="name">Name A to Z</option>
         </select>
+        {sets.length > 1 && (
+          <select name="set" defaultValue={browse.set ?? ""} aria-label="Set" className="max-w-[12rem] rounded-full border border-border bg-surface px-3 py-2 text-sm">
+            <option value="">All sets</option>
+            {sets.map((x) => (
+              <option key={x.set} value={x.set}>
+                {x.set} ({x.count})
+              </option>
+            ))}
+            {browse.set && !sets.some((x) => x.set === browse.set) && <option value={browse.set}>{browse.set}</option>}
+          </select>
+        )}
         {browse.min !== null && <input type="hidden" name="min" value={browse.min} />}
         {browse.max !== null && <input type="hidden" name="max" value={browse.max} />}
         {browse.cond && <input type="hidden" name="cond" value={browse.cond.toLowerCase().replace(/\s+/g, "-")} />}
@@ -41,60 +54,25 @@ export function ShopBrowser({ base, products, browse }: { base: string; products
         <button className="rounded-full bg-brand text-brand-ink px-5 py-2 text-sm font-medium">Search</button>
       </form>
 
-      {bothLangs && (
-        <div className="-mx-4 px-4 flex gap-2 overflow-x-auto [scrollbar-width:none]" aria-label="Card language">
-          {LANGS.map(({ lang, label }) => {
-            const active = browse.lang === lang;
-            return (
-              <Link prefetch={false}
-                key={lang}
-                href={browseHref(base, { ...browse, lang: active ? null : lang, page: 1 })}
-                className={`${chip} font-medium ${active ? "border-brand text-brand" : "border-border hover:border-brand"}`}
-                aria-current={active || undefined}
-              >
-                {label} Pokémon
-              </Link>
-            );
-          })}
+      {/* Phones: one tap-to-open panel. Wider screens: the chip rows as before. */}
+      <details className="sm:hidden rounded-2xl border border-border" open={active > 0}>
+        <summary className="flex items-center justify-between px-4 py-3 text-sm font-medium cursor-pointer list-none [&::-webkit-details-marker]:hidden">
+          <span>
+            Filters{active > 0 && <span className="ml-2 rounded-full bg-brand text-brand-ink px-2 py-0.5 text-xs">{active}</span>}
+          </span>
+          <span aria-hidden="true" className="text-muted">Price, condition, language ▾</span>
+        </summary>
+        <div className="px-4 pb-4">
+          <FilterChips base={base} products={products} browse={browse} wrap />
         </div>
-      )}
-
-      <div className="-mx-4 px-4 flex gap-2 overflow-x-auto [scrollbar-width:none]">
-        {priceBands.map((band) => {
-          const active = browse.min === band.min && browse.max === band.max;
-          return (
-            <Link prefetch={false}
-              key={band.label}
-              href={browseHref(base, { ...browse, min: active ? null : band.min, max: active ? null : band.max, page: 1 })}
-              className={`${chip} ${active ? "border-brand text-brand" : "border-border hover:border-brand"}`}
-              aria-current={active || undefined}
-            >
-              {band.label}
-            </Link>
-          );
-        })}
+      </details>
+      <div className="hidden sm:block">
+        <FilterChips base={base} products={products} browse={browse} />
       </div>
-
-      {hasRaw && (
-        <div className="-mx-4 px-4 flex gap-2 overflow-x-auto [scrollbar-width:none]" aria-label="Card condition">
-          {CARD_CONDITIONS.map((c) => {
-            const active = browse.cond === c;
-            return (
-              <Link prefetch={false}
-                key={c}
-                href={browseHref(base, { ...browse, cond: active ? null : c, page: 1 })}
-                className={`${chip} ${active ? "border-brand text-brand" : "border-border hover:border-brand"}`}
-                aria-current={active || undefined}
-              >
-                {c}
-              </Link>
-            );
-          })}
-        </div>
-      )}
 
       <p className="text-sm text-muted">
         {found.length} {found.length === 1 ? "item" : "items"}
+        {browse.set && <> in {browse.set}</>}
         {filtered && (
           <>
             {" "}· <Link prefetch={false} href={browseHref(base, { sort: browse.sort })} className="underline">Clear filters</Link>
@@ -104,12 +82,60 @@ export function ShopBrowser({ base, products, browse }: { base: string; products
 
       {found.length === 0 && filtered ? <NoResults base={base} browse={browse} products={products} /> : <ProductGrid products={items} />}
 
-      {pages > 1 && (
-        <nav className="flex items-center justify-center gap-4 pt-2 text-sm" aria-label="Pages">
-          {page > 1 ? <Link prefetch={false} href={browseHref(base, { ...browse, page: page - 1 })} className={`${chip} border-border`}>← Previous</Link> : <span />}
-          <span className="text-muted">Page {page} of {pages}</span>
-          {page < pages ? <Link prefetch={false} href={browseHref(base, { ...browse, page: page + 1 })} className={`${chip} border-border`}>Next →</Link> : <span />}
-        </nav>
+      {page < pages && (
+        <div className="flex flex-col items-center gap-2 pt-2">
+          <Link
+            prefetch={false}
+            scroll={false}
+            href={browseHref(base, { ...browse, page: page + 1 })}
+            className="rounded-full border border-border px-6 py-3 font-medium hover:border-brand"
+          >
+            Show {Math.min(left, PAGE_SIZE)} more
+          </Link>
+          <span className="text-xs text-muted">
+            Showing {items.length} of {found.length}
+          </span>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** Language, price band and condition chips (each row only where it means something for these products). */
+function FilterChips({ base, products, browse, wrap = false }: { base: string; products: Product[]; browse: Browse; wrap?: boolean }) {
+  // Condition chips only where raw cards are listed (not on sealed or coins pages).
+  const hasRaw = products.some((p) => conditionGroup(p.condition));
+  // English / Japanese chips only where both are listed (the whole shop, not the Japanese or coins pages).
+  const bothLangs = products.some((p) => p.language === "Japanese") && products.some((p) => p.language === "English" && !/coin|banknote/i.test(p.type));
+  const row = wrap ? "flex flex-wrap gap-2" : "-mx-4 px-4 flex gap-2 overflow-x-auto [scrollbar-width:none]";
+  const link = (on: boolean, href: string, label: string, extra = "") => (
+    <Link prefetch={false} key={label} href={href} className={`${chip} ${extra} ${on ? "border-brand text-brand" : "border-border hover:border-brand"}`} aria-current={on || undefined}>
+      {label}
+    </Link>
+  );
+  return (
+    <div className="space-y-3">
+      {bothLangs && (
+        <div className={row} aria-label="Card language">
+          {LANGS.map(({ lang, label }) => {
+            const on = browse.lang === lang;
+            return link(on, browseHref(base, { ...browse, lang: on ? null : lang, page: 1 }), `${label} Pokémon`, "font-medium");
+          })}
+        </div>
+      )}
+      <div className={row} aria-label="Price">
+        {priceBands.map((band) => {
+          const on = browse.min === band.min && browse.max === band.max;
+          return link(on, browseHref(base, { ...browse, min: on ? null : band.min, max: on ? null : band.max, page: 1 }), band.label);
+        })}
+      </div>
+      {hasRaw && (
+        <div className={row} aria-label="Card condition">
+          {CARD_CONDITIONS.map((c) => {
+            const on = browse.cond === c;
+            return link(on, browseHref(base, { ...browse, cond: on ? null : c, page: 1 }), c);
+          })}
+        </div>
       )}
     </div>
   );

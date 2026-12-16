@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { browseHref, filterProducts, paginate, parseBrowse } from "../browse";
+import { browseHref, filterProducts, paginate, parseBrowse, setsOf, showUpTo } from "../browse";
 import type { Product } from "../catalogue";
 
 const p = (sku: string, name: string, price: number | null, set = ""): Product => ({
@@ -9,7 +9,7 @@ const all = [p("P1", "Charizard ex", 120, "Obsidian Flames"), p("P2", "Pokémon 
 
 describe("shop browsing", () => {
   it("reads filters from the URL and ignores junk", () => {
-    expect(parseBrowse({ q: "  char ", sort: "price-asc", min: "20", max: "x", page: "2" })).toEqual({ q: "char", sort: "price-asc", min: 20, max: null, page: 2, cond: null, lang: null });
+    expect(parseBrowse({ q: "  char ", sort: "price-asc", min: "20", max: "x", page: "2" })).toEqual({ q: "char", sort: "price-asc", min: 20, max: null, page: 2, cond: null, lang: null, set: "" });
     expect(parseBrowse({ sort: "evil", page: "-3" })).toMatchObject({ sort: "price-desc", page: 1 });
   });
   it("searches every word across name and set, accent-insensitive", () => {
@@ -33,6 +33,13 @@ describe("shop browsing", () => {
     expect(filterProducts([...mixed, coin], parseBrowse({ lang: "en" })).map((x) => x.sku)).not.toContain("N1");
     expect(filterProducts(mixed, parseBrowse({ q: "jp" })).map((x) => x.sku)).toEqual(["P9"]);
     expect(browseHref("/shop", { lang: "Japanese", page: 1 })).toBe("/shop?lang=jp");
+  });
+  it("filters by set, lists sets with 2+ items, and grows the list with Show more", () => {
+    expect(filterProducts(all, parseBrowse({ set: "151" })).map((x) => x.sku)).toEqual(["P4", "P2"]);
+    expect(setsOf(all)).toEqual([{ set: "151", count: 2 }]);
+    expect(browseHref("/shop", { set: "SV: 151" })).toBe("/shop?set=SV%3A+151");
+    expect(showUpTo([1, 2, 3, 4, 5], 2, 2)).toEqual({ items: [1, 2, 3, 4], page: 2, pages: 3, left: 1 });
+    expect(showUpTo([1, 2, 3], 9, 2)).toMatchObject({ items: [1, 2, 3], page: 2, left: 0 });
   });
   it("pages and builds links", () => {
     expect(paginate([1, 2, 3, 4, 5], 9, 2)).toEqual({ items: [5], page: 3, pages: 3 });
