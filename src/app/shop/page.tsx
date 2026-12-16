@@ -2,7 +2,7 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import { ShopBrowser } from "@/components/ShopBrowser";
 import { parseBrowse } from "@/lib/browse";
-import { categories, getProducts, getSales } from "@/lib/catalogue";
+import { categories, categoryOf, getProducts, getSales } from "@/lib/catalogue";
 import { SaleBanner } from "@/components/SaleBadge";
 import { FeaturedDeal } from "@/components/FeaturedDeal";
 import { featuredDeal } from "@/lib/featured";
@@ -27,9 +27,14 @@ export default async function Shop({ searchParams }: Props) {
         <p className="text-muted mt-1">{products.length} items in stock, shipped Australia-wide from Grafton NSW.</p>
       </div>
       <div className="flex flex-wrap gap-2">
-        {categories.map((c) => (
-          <Link prefetch={false} key={c.slug} href={`/shop/${c.slug}`} className="rounded-full border border-border px-4 py-1.5 text-sm hover:border-brand">{c.name}</Link>
-        ))}
+        {categories.map((c) => {
+          const n = products.filter((p) => categoryOf(p) === c.slug).length;
+          return n ? (
+            <Link prefetch={false} key={c.slug} href={`/shop/${c.slug}`} className="rounded-full border border-border px-4 py-1.5 text-sm hover:border-brand">
+              {c.name} <span className="text-muted tabular-nums">({n})</span>
+            </Link>
+          ) : null;
+        })}
       </div>
       <SaleBanner sales={sales} />
       {deal && <FeaturedDeal deal={deal} compact />}
