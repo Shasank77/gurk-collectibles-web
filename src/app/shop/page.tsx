@@ -24,7 +24,10 @@ export default async function Shop({ searchParams }: Props) {
     <div className="space-y-6">
       <div>
         <h1 className="text-3xl font-bold">Shop Pokémon cards and sealed product</h1>
-        <p className="text-muted mt-1">{products.length} items in stock, shipped Australia-wide from Grafton NSW.</p>
+        <p className="text-muted mt-1">
+          {products.length} items in stock, shipped Australia-wide from Grafton NSW.{" "}
+          <Link prefetch={false} href="/sets" className="text-brand underline underline-offset-2">Shop by set →</Link>
+        </p>
       </div>
       <div className="flex flex-wrap gap-2">
         {categories.map((c) => (
