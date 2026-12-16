@@ -9,7 +9,8 @@ import { AddToCart } from "@/components/cart";
 import { Gallery } from "@/components/Gallery";
 import { relatedProducts } from "@/lib/related";
 import { ProductGrid } from "@/components/ProductCard";
-import { unitsOf, altOf, categories, categoryOf, ebayLinkOf, getProductBySlug, getProducts, photoLabels, productUrl, sellsOnSite, slugOf } from "@/lib/catalogue";
+import { SoldItem } from "@/components/SoldItem";
+import { unitsOf, altOf, categories, categoryOf, ebayLinkOf, getProductBySlug, getProducts, getSoldBySlug, photoLabels, productUrl, sellsOnSite, slugOf } from "@/lib/catalogue";
 import { afterpayInstalment, freeShippingOver, shippingPrices } from "@/lib/checkout";
 import { formatAUD, gstIncluded } from "@/lib/money";
 import { requiredTier } from "@/lib/shipping";
@@ -22,8 +23,12 @@ type Props = { params: Promise<{ slug: string }> };
 export const dynamic = "force-dynamic";
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const p = await getProductBySlug((await params).slug);
-  if (!p) return { title: "Not found" };
+  const slug = (await params).slug;
+  const p = await getProductBySlug(slug);
+  if (!p) {
+    const sold = await getSoldBySlug(slug);
+    return sold ? { title: `Sold: ${[sold.name, sold.number].filter(Boolean).join(" ")}`, robots: { index: false, follow: true } } : { title: "Not found" };
+  }
   const title = [p.name, p.number, p.set].filter(Boolean).join(" ");
   const description = `${p.name}${p.set ? `, ${p.set}` : ""}${p.number ? ` ${p.number}` : ""}. ${p.condition}. ${
     p.price === null ? "" : `${formatAUD(p.price)} incl. GST. `
@@ -49,8 +54,13 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 export default async function ProductPage({ params }: Props) {
-  const p = await getProductBySlug((await params).slug);
-  if (!p) notFound();
+  const slug = (await params).slug;
+  const p = await getProductBySlug(slug);
+  if (!p) {
+    const sold = await getSoldBySlug(slug);
+    if (!sold) notFound();
+    return <SoldItem p={sold} similar={relatedProducts(sold, await getProducts(), 8)} />;
+  }
   const related = relatedProducts(p, await getProducts());
   const cat = categories.find((c) => c.slug === categoryOf(p))!;
   const tier = p.price === null ? null : requiredTier(p.price);
