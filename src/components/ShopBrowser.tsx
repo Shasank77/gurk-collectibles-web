@@ -21,6 +21,7 @@ export function ShopBrowser({ base, products, browse }: { base: string; products
     <div className="space-y-4">
       <form action={base} className="flex flex-wrap gap-2" role="search">
         <input
+          id="q"
           name="q"
           type="search"
           defaultValue={browse.q}
