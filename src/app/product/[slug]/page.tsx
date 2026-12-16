@@ -6,7 +6,6 @@ import { ShareWish } from "@/components/ShareWish";
 import { RecentlyViewed } from "@/components/RecentlyViewed";
 import { ProductImage } from "@/components/ProductCard";
 import { AddToCart } from "@/components/cart";
-import { setSlug } from "@/lib/sets";
 import { Gallery } from "@/components/Gallery";
 import { relatedProducts } from "@/lib/related";
 import { ProductGrid } from "@/components/ProductCard";
@@ -18,6 +17,7 @@ import { requiredTier } from "@/lib/shipping";
 import { christmasLine, deliveryEstimate } from "@/lib/delivery";
 import { site } from "@/lib/site";
 import { sized } from "@/lib/images";
+import { setSlug } from "@/lib/sets";
 
 type Props = { params: Promise<{ slug: string }> };
 
