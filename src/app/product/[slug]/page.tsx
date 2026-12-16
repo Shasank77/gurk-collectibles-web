@@ -1,13 +1,13 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { PayMarks } from "@/components/PayMarks";
+import { SaveHeart } from "@/components/Saved";
 import type { Metadata } from "next";
 import { SaleLine } from "@/components/SaleBadge";
 import { ShareWish } from "@/components/ShareWish";
 import { RecentlyViewed } from "@/components/RecentlyViewed";
 import { ProductImage } from "@/components/ProductCard";
 import { AddToCart } from "@/components/cart";
-import { PayMarks } from "@/components/PayMarks";
-import { SaveHeart } from "@/components/Saved";
 import { Gallery } from "@/components/Gallery";
 import { relatedProducts } from "@/lib/related";
 import { ProductGrid } from "@/components/ProductCard";
