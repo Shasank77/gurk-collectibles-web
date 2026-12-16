@@ -44,7 +44,7 @@ export function SellForm() {
       <p className="text-sm text-muted">Photos: after you send this, we&apos;ll reply by email so you can attach photos of the binder pages or key cards.</p>
       {state.message && <p className="text-sm text-brand">{state.message}</p>}
       <button disabled={pending} className="rounded-full bg-brand text-brand-ink px-6 py-3 font-medium disabled:opacity-60">
-        {pending ? "Sending…" : "Get an offer"}
+        {pending ? "Sending…" : "Send my list"}
       </button>
     </form>
   );

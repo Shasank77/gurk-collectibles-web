@@ -3,7 +3,8 @@ import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { ShopBrowser } from "@/components/ShopBrowser";
 import { parseBrowse } from "@/lib/browse";
-import { categories, getProductsIn, type CategorySlug } from "@/lib/catalogue";
+import { categories, categoryIntros, getProductsIn, type CategorySlug } from "@/lib/catalogue";
+import { freeShippingOver } from "@/lib/checkout";
 
 type Props = {
   params: Promise<{ category: string }>;
@@ -31,6 +32,9 @@ export default async function CategoryPage({ params, searchParams }: Props) {
       <div>
         <h1 className="text-3xl font-bold">{c.name}</h1>
         <p className="text-muted mt-1">{c.blurb}</p>
+        {categoryIntros[c.slug] && (
+          <p className="text-sm text-muted mt-3 max-w-3xl leading-relaxed">{categoryIntros[c.slug]!.replace("{free}", String(freeShippingOver()))}</p>
+        )}
       </div>
       <ShopBrowser base={`/shop/${c.slug}`} products={await getProductsIn(c.slug as CategorySlug)} browse={parseBrowse(sp)} />
     </div>
