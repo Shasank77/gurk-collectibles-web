@@ -1,5 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { PayMarks } from "@/components/PayMarks";
+import { SaveHeart } from "@/components/Saved";
 import type { Metadata } from "next";
 import { SaleLine } from "@/components/SaleBadge";
 import { Breadcrumbs } from "@/components/Breadcrumbs";
@@ -12,7 +14,7 @@ import { Gallery } from "@/components/Gallery";
 import { relatedProducts } from "@/lib/related";
 import { ProductGrid } from "@/components/ProductCard";
 import { SoldItem } from "@/components/SoldItem";
-import { unitsOf, altOf, categories, categoryOf, ebayLinkOf, getProductBySlug, getProducts, getSoldBySlug, photoLabels, productUrl, sellsOnSite, slugOf } from "@/lib/catalogue";
+import { unitsOf, altOf, categories, categoryOf, ebayLinkOf, getProductBySlug, getProducts, getSoldBySlug, photoLabels, productUrl, sellsOnSite, slugOf, type Product } from "@/lib/catalogue";
 import { afterpayInstalment, freeShippingOver, shippingPrices } from "@/lib/checkout";
 import { formatAUD, gstIncluded } from "@/lib/money";
 import { requiredTier } from "@/lib/shipping";
@@ -178,11 +180,13 @@ export default async function ProductPage({ params }: Props) {
                 Buy on eBay
               </a>
             )}
-            <Link prefetch={false} href="/contact" className="rounded-full border border-border px-6 py-3 font-medium hover:border-brand">
-              Ask a question
-            </Link>
+            <SaveHeart
+              item={{ slug: slugOf(p), name: [p.name, p.number].filter(Boolean).join(" "), price: p.price === null ? null : formatAUD(p.price), image: p.images[0] && sized(p.images[0], 200) }}
+            />
             <ShareWish url={productUrl(p)} title={[p.name, p.number].filter(Boolean).join(" ")} price={p.price === null ? null : formatAUD(p.price)} />
           </div>
+          {site.checkoutOpen && sellsOnSite(p) && p.price !== null && <PayMarks />}
+          <AskAbout p={p} />
           {sellsOnSite(p) && p.price !== null && (
             <div className="rounded-xl border border-border px-4 py-3 text-sm">
               <p>
@@ -257,5 +261,32 @@ export default async function ProductPage({ params }: Props) {
       )}
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbs).replace(/</g, "\\u003c") }} />
     </div>
+  );
+}
+
+/**
+ * "Questions about this card?": email with the item name and SKU already filled in, or an Instagram DM.
+ * Saves the buyer typing out which card they mean.
+ */
+function AskAbout({ p }: { p: Product }) {
+  const name = [p.name, p.number].filter(Boolean).join(" ");
+  const subject = `Question about ${name} (${p.sku})`;
+  const body = `Hi, I have a question about ${name} (${p.sku}): ${productUrl(p)}\n\n`;
+  return (
+    <p className="text-sm">
+      <span className="text-muted">Questions about this {/card/i.test(p.type) ? "card" : "item"}?</span>{" "}
+      {site.supportEmail && (
+        <>
+          <a href={`mailto:${site.supportEmail}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`} className="font-medium underline underline-offset-2 hover:text-brand">
+            Email us
+          </a>
+          {" or "}
+        </>
+      )}
+      <a href={`https://ig.me/m/${site.instagram}`} className="font-medium underline underline-offset-2 hover:text-brand" rel="noopener">
+        message us on Instagram
+      </a>
+      .
+    </p>
   );
 }
