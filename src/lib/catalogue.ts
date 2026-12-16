@@ -62,6 +62,21 @@ export function groupUnits(products: Product[]): Product[] {
 
 export type CategorySlug = "singles" | "graded" | "sealed" | "japanese" | "coins" | "lots";
 
+/**
+ * Longer intro shown under each category heading (helps search, and answers buyers' first questions).
+ * "{free}" becomes the free-postage threshold. Facts here must match /shipping.
+ */
+export const categoryIntros: Partial<Record<CategorySlug, string>> = {
+  singles:
+    "Raw Pokémon singles from a small Australian shop in Grafton, NSW: modern Scarlet & Violet Illustration Rares and Special Illustration Rares, promos and older holos. Most cards are photographed front and back so you see the exact copy you'll get, and where we use an official image the listing says so. Prices are in AUD and include GST. Cards under $20 go by letter in a penny sleeve and rigid top loader, orders over $20 are tracked, and postage is free over ${free}. Dispatched within 2 business days.",
+  graded:
+    "PSA, CGC and other graded Pokémon slabs, sent Australia-wide from Grafton, NSW. The grade is on every listing, and where we have our own photos you'll see the front, the back and a close-up of the label so you can check the certificate number before you buy. Orders over $100 go tracked with signature on delivery and Extra Cover at no extra cost, and postage is free over ${free}.",
+  sealed:
+    "Factory-sealed Pokémon TCG product: booster boxes, Elite Trainer Boxes, booster bundles, tins, blisters and premium collections, from sets like 151, Surging Sparks, Prismatic Evolutions, Destined Rivals and Ascended Heroes. Everything is sent sealed and tracked, priced in AUD with GST included, and dispatched within 2 business days. Postage is free over ${free}.",
+  japanese:
+    "Japanese Pokémon cards and sealed product, already in Australia so there's no wait for overseas shipping. Look for Pokémon Card 151 Master Ball reverse holos and Art Rares, Terastal Festival ex Special Art Rares, graded Japanese cards and vintage Team Rocket, Gym and Neo era holos. Many collectors prefer Japanese cards for their print quality. Prices are in AUD with GST included.",
+};
+
 export const categories: { slug: CategorySlug; name: string; blurb: string }[] = [
   { slug: "singles", name: "Singles", blurb: "Raw cards, condition described honestly." },
   { slug: "graded", name: "Graded", blurb: "PSA, CGC and BGS slabs with label close-ups." },

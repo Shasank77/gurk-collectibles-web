@@ -7,7 +7,7 @@ import { CartLink } from "@/components/cart";
 const nav = [
   { href: "/shop", label: "Shop" },
   { href: "/gifts", label: "Gift guide" },
-  { href: "/we-buy", label: "We buy collections" },
+  { href: "/we-buy", label: "Sell your cards" },
   { href: "/about", label: "About" },
   { href: "/shipping", label: "Shipping" },
   { href: "/contact", label: "Contact" },

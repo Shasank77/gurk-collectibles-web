@@ -12,7 +12,7 @@ export default function Contact() {
       <ul>
         <li>Instagram: <a href={`https://instagram.com/${site.instagram}`}>@{site.instagram}</a></li>
         <li>eBay: <a href={site.ebayUrl}>message us through our store</a></li>
-        <li>Selling cards? Use the <a href="/we-buy">we buy collections form</a>.</li>
+        <li>Selling cards? Use the <a href="/we-buy">sell your cards form</a>.</li>
       </ul>
     </Prose>
   );
