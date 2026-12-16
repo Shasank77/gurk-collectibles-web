@@ -15,6 +15,11 @@ export const guides = [
     title: "How to sell a Pokémon card collection in Australia",
     summary: "Work out what it's really worth, sort the hits from the bulk, and get it ready for a buyer.",
   },
+  {
+    slug: "pokemon-card-conditions-explained",
+    title: "Pokémon card conditions explained: Mint, Lightly Played, Heavily Played and graded",
+    summary: "What each condition on our listings means, what to look for in the photos, and how slab grades work.",
+  },
 ] as const;
 
 export type GuideSlug = (typeof guides)[number]["slug"];
