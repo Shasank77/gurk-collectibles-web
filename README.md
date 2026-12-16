@@ -9,7 +9,7 @@ Own web shop for Gurk Collectibles (Pokémon singles, graded and sealed, Grafton
 ## Phases
 1. **Catalogue** (this) — home, shop + categories, product pages, about, shipping and returns, we buy collections, contact. Products come from the Inventory Sheet (In stock and Listed rows, never Keep (PC)); only safe fields are shown, never cost or notes.
 2. **Google Sheet sync + admin dashboard** — `/admin` reads the Inventory Sheet (the Sheet stays master) and shows stock value, sales vs the sell-down plan, profit after fees and GST, sell-through, coins left and today's 5 items to list. `/admin/items` edits an item (name, condition, public Description column, up to 5 photos in order), adds another unit (copies the row as `<SKU>-2`, `-3`, ...), and removes an item from the site (status **Removed**: hidden, row kept, not counted as stock).
-3. Checkout — Stripe test mode, postage tiers, GST tax invoices, orders written back to the Sheet.
+3. Checkout — Stripe (test mode until the live key is set), postage tiers, GST tax invoices, orders written back to the Sheet.
 4. eBay link — sold on one channel ends the listing on the other.
 5. Launch check.
 
@@ -50,7 +50,8 @@ Locally: `npm run cf:preview` runs the Worker build on http://localhost:8787.
 | `AFTERPAY` | `true` after Afterpay is enabled in Stripe: shows "4 interest-free payments of $X" on product pages and the cart. Payment methods themselves (cards, Apple Pay, Google Pay, Afterpay) are switched on in the Stripe Dashboard; checkout uses whatever is enabled there. |
 | `STRIPE_SECRET_KEY` | Stripe secret key (`sk_test_…` while testing). Add as a Cloudflare **secret**, never commit it |
 | `STRIPE_WEBHOOK_SECRET` | Signing secret (`whsec_…`) of the webhook below. Cloudflare secret |
-| `CHECKOUT_OPEN` | `true` shows the cart and checkout (needs `STRIPE_SECRET_KEY`). Add as a secret so it can be flipped without a deploy |
+| `CHECKOUT_OPEN` | `true` shows the cart and checkout (needs `STRIPE_SECRET_KEY`). Add as a secret so it can be flipped without a deploy. With `SITE_LIVE=true` it also needs a live key (`sk_live_` or `rk_live_`); with a test key buy buttons stay on eBay |
+| `CHECKOUT_TEST_ON_LIVE` | `true` lets a test key open checkout on the public site, for a short owner test only. Remove it afterwards |
 | `EBAY_ONLY_CATEGORIES` | Categories shown but sold on eBay only (default `none`: everything sells on the site; e.g. `coins` to send coins to eBay) |
 | `PROMO_CODES` | Promo code box on Stripe Checkout (default on; `false` hides it). Make codes in Stripe → Product catalogue → Coupons |
 | `POKEMONTCG_KEY` | Optional free pokemontcg.io key: raises the rate limit for Admin → Add card lookup |
@@ -65,7 +66,17 @@ Locally: `npm run cf:preview` runs the Worker build on http://localhost:8787.
 3. Flow: the cart re-reads the Sheet, checkout marks items **Reserved** for 30 minutes, the webhook marks them
    **Sold** (price, date, Stripe fee, order id in Notes) or puts them back when the session expires.
    End the matching eBay listing the same day (rule C5). `/order/success` is the buyer's tax invoice.
-4. Test card: 4242 4242 4242 4242, any future date and CVC.
+4. Test card (test keys only): 4242 4242 4242 4242, any future date and CVC. The cart shows this note only while the key is a test key.
+
+### Going live
+Test and live mode in Stripe have separate keys and separate webhooks, so both secrets change together.
+1. Stripe: finish account activation (business details, bank account for payouts) and check the public business name
+   and statement descriptor under Settings → Business → Public details.
+2. Stripe, with **Test mode off**: Developers → API keys → copy the live secret key (`sk_live_…`, or a restricted `rk_live_…`).
+3. Stripe, with Test mode off: add the webhook from step 1 again (same URL and events) and copy its live `whsec_…`.
+4. Cloudflare → Worker → Settings → Variables and Secrets: replace `STRIPE_SECRET_KEY` and `STRIPE_WEBHOOK_SECRET`
+   with the live values (as secrets), keep `CHECKOUT_OPEN=true`, and delete `CHECKOUT_TEST_ON_LIVE` if set.
+5. Buy one cheap item with a real card, check it shows as Sold in the Sheet and in `/admin/orders`, then refund it in Stripe.
 
 ## Google Shopping feed
 

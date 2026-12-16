@@ -1,4 +1,5 @@
 import "server-only";
+import { stripeKeyMode } from "@/lib/site";
 
 /** Minimal Stripe REST client over fetch (works on Cloudflare Workers, no SDK needed). */
 
@@ -22,7 +23,8 @@ function secretKey(): string {
   return key;
 }
 
-export const isTestMode = () => (process.env.STRIPE_SECRET_KEY ?? "").trim().startsWith("sk_test_");
+/** True for a test key (sk_test_, rk_test_): the cart then shows the test-card note. Never true for a live key. */
+export const isTestMode = () => stripeKeyMode() === "test";
 
 export async function stripe<T = Record<string, unknown>>(method: "GET" | "POST", path: string, params: Params = {}): Promise<T> {
   const form = toForm(params);
