@@ -22,6 +22,7 @@ import { christmasLine, deliveryEstimate } from "@/lib/delivery";
 import { productMeta } from "@/lib/seo";
 import { site } from "@/lib/site";
 import { sized } from "@/lib/images";
+import { setSlug } from "@/lib/sets";
 
 type Props = { params: Promise<{ slug: string }> };
 
@@ -217,7 +218,16 @@ export default async function ProductPage({ params }: Props) {
           {p.description && <p className="whitespace-pre-line leading-relaxed">{p.description}</p>}
           <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-1 text-sm">
             {details.filter(([, v]) => v).map(([k, v]) => (
-              <div key={k} className="contents"><dt className="text-muted">{k}</dt><dd>{v}</dd></div>
+              <div key={k} className="contents">
+                <dt className="text-muted">{k}</dt>
+                <dd>
+                  {k === "Set" && cat.slug !== "coins" && cat.slug !== "lots" ? (
+                    <Link prefetch={false} href={`/sets/${setSlug(v!)}`} className="underline underline-offset-2 hover:text-brand">{v}</Link>
+                  ) : (
+                    v
+                  )}
+                </dd>
+              </div>
             ))}
           </dl>
           <div className="rounded-2xl glass p-4 text-sm space-y-1">

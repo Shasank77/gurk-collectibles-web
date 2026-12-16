@@ -1,6 +1,7 @@
 import type { MetadataRoute } from "next";
 import { categories, getProducts, productUrl } from "@/lib/catalogue";
 import { site } from "@/lib/site";
+import { setDirectory } from "@/lib/sets";
 
 export const dynamic = "force-dynamic";
 
@@ -11,6 +12,10 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     priority: path === "" ? 1 : 0.6,
   }));
   const cats = categories.map((c) => ({ url: `${site.url}/shop/${c.slug}`, changeFrequency: "daily" as const, priority: 0.7 }));
-  const products = (await getProducts()).map((p) => ({ url: productUrl(p), changeFrequency: "weekly" as const, priority: 0.5 }));
-  return [...pages, ...cats, ...products];
+  const all = await getProducts();
+  const sets = [{ url: `${site.url}/sets`, changeFrequency: "daily" as const, priority: 0.6 }].concat(
+    setDirectory(all).map((s) => ({ url: `${site.url}/sets/${s.slug}`, changeFrequency: "daily" as const, priority: 0.5 })),
+  );
+  const products = all.map((p) => ({ url: productUrl(p), changeFrequency: "weekly" as const, priority: 0.5 }));
+  return [...pages, ...cats, ...sets, ...products];
 }
