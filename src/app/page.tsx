@@ -157,6 +157,10 @@ export default async function Home() {
             url: site.url,
             description: site.tagline,
             address: { "@type": "PostalAddress", addressLocality: "Grafton", addressRegion: "NSW", addressCountry: "AU" },
+            areaServed: "AU",
+            logo: `${site.url}/og.jpg`,
+            ...(site.abn && { taxID: site.abn }),
+            ...(site.supportEmail && { email: site.supportEmail }),
             sameAs: [site.ebayUrl, `https://instagram.com/${site.instagram}`],
           }),
         }}
