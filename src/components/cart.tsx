@@ -257,9 +257,7 @@ export function CartView({ testMode }: { testMode: boolean }) {
         <dt className="text-muted">Includes GST of</dt><dd className="text-muted">{aud(quote.gst)}</dd>
       </dl>
       {isHighValue(quote.subtotal) && <HighValueBadge />}
-      {!quote.freeShipping && !!quote.freeOver && quote.subtotal > 0 && (
-        <p className="text-sm text-accent">Add {aud(quote.freeOver - quote.subtotal)} more for free postage.</p>
-      )}
+      {!!quote.freeOver && quote.subtotal > 0 && <PostageBar subtotal={quote.subtotal} freeOver={quote.freeOver} />}
       {!quote.freeShipping && !!quote.fillers?.length && (
         <div className="space-y-2">
           <p className="text-sm font-medium">Any of these gets you free postage:</p>
@@ -294,6 +292,29 @@ export function CartView({ testMode }: { testMode: boolean }) {
         are held for you for 30 minutes during checkout.
         {testMode && " TEST MODE: use card 4242 4242 4242 4242, any future date and any CVC. No real money moves."}
       </p>
+    </div>
+  );
+}
+
+/** Progress towards free postage, so the gap reads at a glance. */
+function PostageBar({ subtotal, freeOver }: { subtotal: number; freeOver: number }) {
+  const pct = Math.min(100, Math.round((subtotal / freeOver) * 100));
+  const done = subtotal >= freeOver;
+  return (
+    <div className="space-y-1.5">
+      <p className="text-sm text-accent font-medium">
+        {done ? "🎉 You've got free postage!" : `Add ${aud(freeOver - subtotal)} more for free postage`}
+      </p>
+      <div
+        className="h-2 rounded-full bg-surface border border-border overflow-hidden"
+        role="progressbar"
+        aria-label="Progress to free postage"
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-valuenow={pct}
+      >
+        <div className="h-full rounded-full bg-[image:var(--holo)] transition-[width] duration-500" style={{ width: `${pct}%` }} />
+      </div>
     </div>
   );
 }
