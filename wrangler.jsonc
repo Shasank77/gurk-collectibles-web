@@ -6,6 +6,8 @@
   "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
   "assets": { "directory": ".open-next/assets", "binding": "ASSETS" },
   "observability": { "enabled": true },
+  // Deploy id, so the page cache never serves a page from an older deploy (its CSS is gone).
+  "version_metadata": { "binding": "CF_VERSION_METADATA" },
   // Semi-live from Dec 2026: indexed, browse-only, buying via eBay. Set "false" to go back to password preview.
   "vars": { "SITE_LIVE": "true" },
   // Keep variables set in the Cloudflare dashboard (e.g. CHECKOUT_OPEN) when a git deploy runs.
