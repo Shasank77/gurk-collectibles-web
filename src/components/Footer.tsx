@@ -3,6 +3,7 @@ import { site } from "@/lib/site";
 import { categories } from "@/lib/catalogue";
 import { policyLinks } from "@/components/PolicyPage";
 import { SavedLink } from "@/components/Saved";
+import { AbnLink } from "@/components/AbnLink";
 
 const heading = "font-semibold text-foreground mb-2";
 const link = "hover:text-brand";
@@ -55,7 +56,14 @@ export function Footer() {
       </div>
       <div className="border-t border-border">
         <p className="max-w-6xl mx-auto px-4 py-4 text-xs">
-          © {new Date().getFullYear()} {site.name} · {site.location}, Australia{site.abn && ` · ABN ${site.abn}`} · Prices in AUD incl. GST ·
+          © {new Date().getFullYear()} {site.name} · {site.location}, Australia
+          {site.abn && (
+            <>
+              {" · "}
+              <AbnLink abn={site.abn} />
+            </>
+          )}{" "}
+          · Prices in AUD incl. GST ·
           Shipped with Australia Post
         </p>
       </div>

@@ -30,6 +30,7 @@ export function PolicyPage({ title, children }: { title: string; children: React
 export const policyLinks = [
   { href: "/shipping", label: "Shipping Policy" },
   { href: "/returns", label: "Returns Policy" },
+  { href: "/payments", label: "Payments & safety" },
   { href: "/privacy", label: "Privacy Policy" },
   { href: "/terms", label: "Terms of Service" },
 ];
