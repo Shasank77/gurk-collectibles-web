@@ -30,7 +30,7 @@ describe("admin password", () => {
 });
 
 describe("admin server actions", () => {
-  const files = ["src/app/admin/actions.ts", "src/app/admin/sales/actions.ts", "src/app/admin/orders/actions.ts"];
+  const files = ["src/app/admin/actions.ts", "src/app/admin/sales/actions.ts", "src/app/admin/orders/actions.ts", "src/app/admin/stock/actions.ts"];
   it.each(files)("%s checks the password at the top of every exported action", (file) => {
     const src = readFileSync(path.resolve(__dirname, "../../..", file), "utf8");
     const bodies = [...src.matchAll(/export async function (\w+)\([^)]*\)[^{]*\{\n([^\n]*)/g)];

@@ -13,6 +13,8 @@ export type Browse = {
   set?: string;
   /** A slab grade such as "PSA 10" or "CGC 9.5" (see gradeOf). */
   grade?: string | null;
+  /** Only items a sale has cut the price of (?sale=1). */
+  sale?: boolean;
 };
 export type Lang = Product["language"];
 
@@ -23,7 +25,7 @@ export const LANGS: { lang: Lang; slug: string; label: string }[] = [
 ];
 const langFromSlug = (v: string | undefined): Lang | null => LANGS.find((l) => l.slug === v?.toLowerCase())?.lang ?? null;
 const langSlug = (l: Lang) => LANGS.find((x) => x.lang === l)!.slug;
-export type Sort = "price-desc" | "price-asc" | "newest" | "set" | "name";
+export type Sort = "price-desc" | "price-asc" | "newest" | "set" | "name" | "saving";
 
 /** The sort menu, in order. The first is the default. */
 export const SORTS: { sort: Sort; label: string }[] = [
@@ -32,7 +34,12 @@ export const SORTS: { sort: Sort; label: string }[] = [
   { sort: "newest", label: "Newest first" },
   { sort: "set", label: "Set A to Z" },
   { sort: "name", label: "Name A to Z" },
+  { sort: "saving", label: "Biggest saving" },
 ];
+
+/** Dollars a sale takes off, 0 when the item isn't on sale. */
+export const savingOf = (p: Pick<Product, "price" | "wasPrice">) =>
+  p.price !== null && p.wasPrice !== undefined ? Math.max(0, p.wasPrice - p.price) : 0;
 
 /** "PSA 10", "CGC 9.5", or null for raw cards, sealed product and coins. */
 export function gradeOf(p: Pick<Product, "condition">): string | null {
@@ -95,6 +102,7 @@ export function parseBrowse(sp: Record<string, string | string[] | undefined>): 
     lang: langFromSlug(one("lang")),
     set: (one("set") ?? "").trim().slice(0, 80),
     grade: gradeFromSlug(one("grade")),
+    sale: one("sale") === "1",
   };
 }
 
@@ -123,6 +131,7 @@ export function filterProducts(products: Product[], b: Browse): Product[] {
       if (!words.every((w) => hay.includes(w.replace(/^#/, "")))) return false;
     }
     if (b.grade && gradeOf(p) !== b.grade) return false;
+    if (b.sale && savingOf(p) <= 0) return false;
     if (b.cond && conditionGroup(p.condition) !== b.cond) return false;
     // The language chips are for Pokémon, so coins drop out of both.
     if (b.set && p.set !== b.set) return false;
@@ -135,6 +144,8 @@ export function filterProducts(products: Product[], b: Browse): Product[] {
     a.price === null ? 1 : c.price === null ? -1 : dir * (a.price - c.price) || a.name.localeCompare(c.name);
   if (b.sort === "price-asc") return out.sort(byPrice(1));
   if (b.sort === "name") return out.sort((a, c) => a.name.localeCompare(c.name));
+  // Biggest saving: largest dollar cut first, then the rest high to low.
+  if (b.sort === "saving") return out.sort((a, c) => savingOf(c) - savingOf(a) || byPrice(-1)(a, c));
   // Newest: by Listed date when the Sheet has one, then by SKU number (higher = added later).
   if (b.sort === "newest")
     return out.sort((a, c) => (c.listed ?? "").localeCompare(a.listed ?? "") || skuNumber(c.sku) - skuNumber(a.sku) || a.sku.localeCompare(c.sku));
@@ -181,6 +192,7 @@ export function browseHref(base: string, b: Partial<Browse>): string {
   if (b.lang) sp.set("lang", langSlug(b.lang));
   if (b.set) sp.set("set", b.set);
   if (b.grade) sp.set("grade", gradeSlug(b.grade));
+  if (b.sale) sp.set("sale", "1");
   if (b.page && b.page > 1) sp.set("page", String(b.page));
   const s = sp.toString();
   return s ? `${base}?${s}` : base;

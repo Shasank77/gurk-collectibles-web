@@ -1,7 +1,12 @@
 import Link from "next/link";
+import { breadcrumbList, ldJson } from "@/lib/structuredData";
 
-/** "Shop › Japanese › Gengar": every step but the last is a link back up. */
-export function Breadcrumbs({ trail }: { trail: { label: string; href?: string }[] }) {
+/**
+ * "Shop › Japanese › Gengar": every step but the last is a link back up.
+ * With `pageUrl` (this page's own address) it also adds BreadcrumbList markup for Google. Product pages build
+ * their own markup, so they leave it out.
+ */
+export function Breadcrumbs({ trail, pageUrl }: { trail: { label: string; href?: string }[]; pageUrl?: string }) {
   return (
     <nav aria-label="Breadcrumb" className="text-sm text-muted">
       <ol className="flex flex-wrap items-center gap-x-1.5 gap-y-1">
@@ -20,6 +25,7 @@ export function Breadcrumbs({ trail }: { trail: { label: string; href?: string }
           </li>
         ))}
       </ol>
+      {pageUrl && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: ldJson(breadcrumbList(trail, pageUrl)) }} />}
     </nav>
   );
 }
