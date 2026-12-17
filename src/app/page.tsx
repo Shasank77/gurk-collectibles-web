@@ -7,6 +7,7 @@ import { SaleBanner } from "@/components/SaleBadge";
 import { site } from "@/lib/site";
 import { FeaturedDeal } from "@/components/FeaturedDeal";
 import { featuredDeal } from "@/lib/featured";
+import { jsonLd } from "@/lib/jsonLd";
 
 const reasons = [
   ["📸", "Honest pictures", "Real photos of graded and higher-value items, label close-ups on slabs. Other cards show the official image, clearly labelled."],
@@ -150,7 +151,7 @@ export default async function Home() {
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{
-          __html: JSON.stringify({
+          __html: jsonLd({
             "@context": "https://schema.org",
             "@type": "OnlineStore",
             name: site.name,

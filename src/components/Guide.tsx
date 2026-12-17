@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Prose } from "@/components/Prose";
 import { guideBy, guides, type GuideSlug } from "@/lib/guides";
 import { site } from "@/lib/site";
+import { jsonLd } from "@/lib/jsonLd";
 
 /** Layout for one guide: breadcrumb, the article, Article markup, then links to the other guides and the shop. */
 export function Guide({ slug, children }: { slug: GuideSlug; children: React.ReactNode }) {
@@ -38,7 +39,7 @@ export function Guide({ slug, children }: { slug: GuideSlug; children: React.Rea
           ))}
         </ul>
       </section>
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(article).replace(/</g, "\\u003c") }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(article) }} />
     </div>
   );
 }
