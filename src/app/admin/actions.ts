@@ -1,6 +1,7 @@
 "use server";
 
 import { redirect } from "next/navigation";
+import { requireAdmin } from "@/lib/requireAdmin";
 import { clearCatalogueCache } from "@/lib/catalogue";
 import { MAX_PHOTOS, writeSheet, type PhotoEntry, type PhotoUpload, type UpdateListing } from "@/lib/inventory/write";
 
@@ -28,6 +29,7 @@ function money(v: FormDataEntryValue | null): number | null {
 }
 
 export async function addListing(_prev: AddState, form: FormData): Promise<AddState> {
+  await requireAdmin();
   const item = String(form.get("item") ?? "").trim();
   const type = String(form.get("type") ?? "");
   const condition = String(form.get("condition") ?? "").trim();
@@ -66,6 +68,7 @@ export type EditState = { ok: boolean; message: string; photos?: string[] };
 
 /** Edit an item's name, condition, public description and photos (add, remove, reorder). */
 export async function editListing(_prev: EditState, form: FormData): Promise<EditState> {
+  await requireAdmin();
   const sku = String(form.get("sku") ?? "").trim();
   const item = String(form.get("item") ?? "").trim();
   if (!sku) return { ok: false, message: "Missing SKU." };
@@ -101,6 +104,7 @@ function feesFor(channel: string, price: number | null): number | null | undefin
 }
 
 export async function updateListing(form: FormData) {
+  await requireAdmin();
   const sku = String(form.get("sku") ?? "").trim();
   const op = String(form.get("op") ?? "");
   const back = String(form.get("back") ?? "/admin/items");
@@ -153,6 +157,7 @@ export async function updateListing(form: FormData) {
  * down; sealed from TCGplayer. Lists the SKUs neither source matched cleanly.
  */
 export async function findStockImages(form: FormData) {
+  await requireAdmin();
   const back = String(form.get("back") ?? "/admin/items");
   let msg: string;
   try {
@@ -175,6 +180,7 @@ export type LookupState = { ok: boolean; message: string; hits: import("@/lib/ca
 
 /** Admin → Add: search the Pokémon TCG API for a card (POKEMONTCG_KEY optional, raises rate limits). */
 export async function lookupCards(query: string): Promise<LookupState> {
+  await requireAdmin();
   const { searchCards } = await import("@/lib/cardLookup");
   const q = query.trim().slice(0, 80);
   if (q.length < 2) return { ok: false, message: "Type a card name, and the number if you have it.", hits: [] };
