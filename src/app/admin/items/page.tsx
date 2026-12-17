@@ -3,9 +3,11 @@ import Link from "next/link";
 import { findStockImages, updateListing } from "../actions";
 import { EditForm } from "./EditForm";
 import { CopyCaption } from "./CopyCaption";
+import { CopyText } from "./CopyText";
 import { isPublic, productUrl, toProduct, withSale } from "@/lib/catalogue";
 import { freeShippingOver } from "@/lib/checkout";
 import { igCaption } from "@/lib/igCaption";
+import { ebayDescription, ebayTitle } from "@/lib/ebayCopy";
 import { openCheckoutSkus } from "@/lib/adminOrders";
 import { ebayFee } from "@/lib/inventory/fees";
 import { isKept, isRemoved, isSold } from "@/lib/inventory/metrics";
@@ -170,6 +172,12 @@ export default async function Items({ searchParams }: Props) {
                 {!isSold(r) && <p className="text-xs text-muted">Sold off eBay? End the eBay listing today too (rule C5).</p>}
                 {isPublic(r) && (
                   <CopyCaption caption={igCaption(withSale(toProduct(r), inv.sales), productUrl(toProduct(r)), freeShippingOver())} />
+                )}
+                {!isSold(r) && !isRemoved(r) && (
+                  <div className="flex flex-wrap gap-2">
+                    <CopyText text={ebayTitle(toProduct(r))} label="Copy eBay title" done="Title copied" />
+                    <CopyText text={ebayDescription(toProduct(r))} label="Copy eBay description" done="Description copied" />
+                  </div>
                 )}
               </div>
             </details>
