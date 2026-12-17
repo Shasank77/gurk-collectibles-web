@@ -61,7 +61,8 @@ Locally: `npm run cf:preview` runs the Worker build on http://localhost:8787.
 
 ## Checkout (Stripe)
 1. Stripe dashboard → Developers → Webhooks → Add endpoint: `https://<site>/api/stripe/webhook`, events
-   `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `checkout.session.expired`.
+   `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `checkout.session.expired`,
+   `checkout.session.async_payment_failed` (the last one only matters if a delayed payment method such as bank debit is on).
 2. Cloudflare → Worker → Settings → Variables and Secrets: add `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `CHECKOUT_OPEN=true`.
 3. Flow: the cart re-reads the Sheet, checkout marks items **Reserved** for 30 minutes (all at once, under the Apps
    Script lock, before the Stripe session is made, so two buyers can't pay for the same one-off card), the webhook marks

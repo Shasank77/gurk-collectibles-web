@@ -22,6 +22,7 @@ export function SellForm() {
   const e = state.errors ?? {};
   return (
     <form action={action} className="space-y-4 max-w-xl">
+      <input type="text" name="website" tabIndex={-1} autoComplete="off" className="hidden" aria-hidden="true" />
       <div className="grid sm:grid-cols-2 gap-4">
         <Field label="Name" name="name" error={e.name} />
         <Field label="Email" name="email" error={e.email}><input name="email" type="email" className={input} /></Field>
