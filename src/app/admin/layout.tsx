@@ -1,3 +1,4 @@
+import { RefreshShop } from "./RefreshShop";
 import Link from "next/link";
 import type { Metadata } from "next";
 import { Suspense } from "react";
@@ -41,6 +42,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
         ))}
       </nav>
       {children}
+      <RefreshShop />
     </div>
   );
 }
