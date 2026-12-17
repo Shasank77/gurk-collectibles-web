@@ -197,7 +197,10 @@ function update_(b) {
   if ('notes' in b) set_(sheet, row, cols, 'notes', b.notes);
   if (b.appendNote) {
     var current = String(get_(sheet, row, cols, 'notes') || '');
-    set_(sheet, row, cols, 'notes', current ? current + '; ' + b.appendNote : b.appendNote);
+    // Stripe retries a webhook until it gets a 200, so the same order note can arrive twice: add it once.
+    if (current.indexOf(String(b.appendNote)) === -1) {
+      set_(sheet, row, cols, 'notes', current ? current + '; ' + b.appendNote : b.appendNote);
+    }
   }
   if (b.photos) {
     // Final list in order: keep { url } entries, save { data } entries to Drive.
