@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { basicAuthOk } from "@/lib/adminAuth";
 
 /**
  * Kept as middleware.ts (edge) rather than Next 16 proxy.ts: OpenNext on Cloudflare only
@@ -28,7 +29,7 @@ export function canonicalRedirect(host: string, path: string, siteUrl: string | 
   return isWww || isOldProd ? `${target.origin}${path}` : null;
 }
 
-export function middleware(req: NextRequest) {
+export async function middleware(req: NextRequest) {
   const to = canonicalRedirect(req.headers.get("host") ?? "", req.nextUrl.pathname + req.nextUrl.search, process.env.SITE_URL);
   if (to) return NextResponse.redirect(to, 301);
 
@@ -52,16 +53,9 @@ export function middleware(req: NextRequest) {
   return checkBasicAuth(req, preview, "Gurk Collectibles preview");
 }
 
-function checkBasicAuth(req: NextRequest, password: string, realm: string) {
-  const header = req.headers.get("authorization") ?? "";
-  if (header.startsWith("Basic ")) {
-    try {
-      const decoded = atob(header.slice(6));
-      if (decoded.slice(decoded.indexOf(":") + 1) === password) return NextResponse.next();
-    } catch {
-      // malformed header: fall through to 401
-    }
-  }
+async function checkBasicAuth(req: NextRequest, password: string, realm: string) {
+  // Constant-time compare, so response timing gives nothing away about the password.
+  if (await basicAuthOk(req.headers.get("authorization"), password)) return NextResponse.next();
   return new NextResponse(`${realm}. Password required.`, {
     status: 401,
     headers: { "WWW-Authenticate": `Basic realm="${realm}"` },
