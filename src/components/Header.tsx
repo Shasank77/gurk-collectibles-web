@@ -7,6 +7,7 @@ import { SearchBox } from "@/components/SearchBox";
 
 const nav = [
   { href: "/shop", label: "Shop" },
+  { href: "/sets", label: "Sets" },
   { href: "/gifts", label: "Gift guide" },
   { href: "/we-buy", label: "Sell your cards" },
   { href: "/about", label: "About" },
