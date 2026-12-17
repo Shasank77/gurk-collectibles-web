@@ -29,6 +29,10 @@ export type UpdateListing = {
   condition?: string;
   description?: string;
   status?: ListingStatus;
+  /** Your cost. Refused by the script if that cell holds a formula. */
+  cost?: number | null;
+  /** Market value (AUD). Refused by the script if that cell holds a formula. */
+  marketValue?: number | null;
   listPrice?: number | null;
   soldPrice?: number | null;
   soldDate?: string;
@@ -61,6 +65,12 @@ export type StockImagesResult = { filled: number; notFound: number; failed: numb
 /** Replaces the Sheet's "Sales" tab (created if missing) with these rows, header first. */
 export type SalesWrite = { action: "sales"; rows: (string | number)[][] };
 
+/** A "Sell us your collection" enquiry: saved to the Sheet's "Buy enquiries" tab and emailed to the shop. */
+export type EnquiryRequest = {
+  action: "enquiry";
+  enquiry: { name: string; email: string; phone: string; location: string; kinds: string[]; cardCount: string; details: string; askingPrice: string };
+};
+
 /** Sends an email from the shop's Google account (sign-in links, order notices). Rate-limited in the script. */
 export type MailRequest = { action: "mail"; to: string; subject: string; text: string; html?: string };
 
@@ -68,7 +78,7 @@ type Result = { ok?: boolean; sku?: string; error?: string; photos?: string[] } 
 
 /** Sends a change to the Inventory Sheet through the Apps Script web app (doPost). */
 export async function writeSheet(
-  body: AddListing | UpdateListing | DuplicateListing | StockImagesRequest | SalesWrite | MailRequest | ReserveRequest | ReleaseRequest,
+  body: AddListing | UpdateListing | DuplicateListing | StockImagesRequest | SalesWrite | MailRequest | EnquiryRequest | ReserveRequest | ReleaseRequest,
 ): Promise<{ ok?: boolean; sku: string; photos?: string[] } & Partial<StockImagesResult> & ReserveResult> {
   const url = process.env.INVENTORY_SOURCE_URL?.trim();
   const token = process.env.INVENTORY_TOKEN?.trim();

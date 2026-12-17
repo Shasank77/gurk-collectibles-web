@@ -12,9 +12,16 @@ import { GIFT_FIELDS } from "@/lib/orderLabels";
 const MAX_ITEMS = 20;
 
 /** Re-reads the Sheet (no cache) and prices the cart from it. Anything sold, reserved or unpriced is dropped. */
-export async function quoteCart(skus: string[]): Promise<PricedCart & { unavailable: string[]; prev: Record<string, string> }> {
+/**
+ * Live prices for a cart. The cart drawer passes `maxAgeMs` so repeat views reuse a recent Sheet read; checkout leaves it
+ * out, so the price and stock it charges for are always read fresh.
+ */
+export async function quoteCart(
+  skus: string[],
+  opts: { maxAgeMs?: number } = {},
+): Promise<PricedCart & { unavailable: string[]; prev: Record<string, string> }> {
   const wanted = [...new Set(skus.map((s) => s.trim().toUpperCase()).filter(Boolean))].slice(0, MAX_ITEMS);
-  const { rows, sales } = await loadInventory();
+  const { rows, sales } = await loadInventory(opts);
   const lines: CartLine[] = [];
   const unavailable: string[] = [];
   const prev: Record<string, string> = {};
