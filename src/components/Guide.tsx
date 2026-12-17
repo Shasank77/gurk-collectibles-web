@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Prose } from "@/components/Prose";
+import { GuideByline, GuideProducts, guideAuthor } from "@/components/GuideExtras";
 import { guideBy, guides, type GuideSlug } from "@/lib/guides";
 import { site } from "@/lib/site";
 
@@ -12,8 +13,10 @@ export function Guide({ slug, children }: { slug: GuideSlug; children: React.Rea
     "@type": "Article",
     headline: g.title,
     description: g.summary,
+    datePublished: g.published,
+    dateModified: g.updated,
     url: `${site.url}/guides/${slug}`,
-    author: { "@type": "Organization", name: site.name, url: site.url },
+    author: { "@type": "Person", name: guideAuthor.name, url: `${site.url}${guideAuthor.url}` },
     publisher: { "@type": "Organization", name: site.name, url: site.url },
   };
   return (
@@ -23,8 +26,10 @@ export function Guide({ slug, children }: { slug: GuideSlug; children: React.Rea
       </p>
       <Prose>
         <h1>{g.title}</h1>
+        <GuideByline slug={slug} />
         {children}
       </Prose>
+      <GuideProducts slug={slug} />
       <section className="space-y-3 max-w-2xl">
         <h2 className="text-xl font-semibold">More guides</h2>
         <ul className="space-y-2">
