@@ -24,6 +24,7 @@ import { site } from "@/lib/site";
 import { sized } from "@/lib/images";
 import { setSlug } from "@/lib/sets";
 import { conditionAnchor } from "@/lib/conditions";
+import { jsonLd as toJsonLd } from "@/lib/jsonLd";
 
 type Props = { params: Promise<{ slug: string }> };
 
@@ -280,9 +281,9 @@ export default async function ProductPage({ params }: Props) {
       />
       {/* Google requires an image for product results: items with no photo yet skip the Product markup. */}
       {p.images.length > 0 && (
-        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: toJsonLd(jsonLd) }} />
       )}
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbs).replace(/</g, "\\u003c") }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: toJsonLd(breadcrumbs) }} />
     </div>
   );
 }
