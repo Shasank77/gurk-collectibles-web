@@ -1,8 +1,8 @@
 import Link from "next/link";
+import { Breadcrumbs } from "@/components/Breadcrumbs";
 import { Prose } from "@/components/Prose";
 import { guideBy, guides, type GuideSlug } from "@/lib/guides";
 import { site } from "@/lib/site";
-import { Breadcrumbs } from "@/components/Breadcrumbs";
 
 /** Layout for one guide: breadcrumb, the article, Article markup, then links to the other guides and the shop. */
 export function Guide({ slug, children }: { slug: GuideSlug; children: React.ReactNode }) {
