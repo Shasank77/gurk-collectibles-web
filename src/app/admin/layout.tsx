@@ -10,6 +10,7 @@ const links = [
   { href: "/admin/add", label: "Add listing" },
   { href: "/admin/bulk", label: "Bulk edit" },
   { href: "/admin/orders", label: "Orders" },
+  { href: "/admin/reprice", label: "Monday prices" },
   { href: "/admin/items", label: "Items" },
   { href: "/admin/stock", label: "Stock to fix" },
   { href: "/admin/sales", label: "Sales" },
