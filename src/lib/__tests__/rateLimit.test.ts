@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { overLimit, ruleFor, type Limiter } from "../rateLimit";
+import { adminGuessLimited, overLimit, ruleFor, type Limiter } from "../rateLimit";
 
 const req = (method: string, path: string, ip = "203.0.113.7") =>
   new Request(`https://gurkcollectibles.com.au${path}`, { method, headers: ip ? { "cf-connecting-ip": ip } : {} });
@@ -46,5 +46,30 @@ describe("rate limits", () => {
     expect(await overLimit(req("POST", "/api/checkout", ""), { RL_CHECKOUT: counter(0) })).toBeNull();
     const broken: Limiter = { limit: async () => Promise.reject(new Error("down")) };
     expect(await overLimit(req("POST", "/api/checkout"), { RL_CHECKOUT: broken })).toBeNull();
+  });
+});
+
+describe("wrong admin passwords", () => {
+  const admin = (pass: string | null, path = "/admin") =>
+    new Request(`https://gurkcollectibles.com.au${path}`, {
+      headers: { "cf-connecting-ip": "203.0.113.7", ...(pass !== null && { authorization: `Basic ${btoa(`x:${pass}`)}` }) },
+    });
+
+  it("counts only wrong guesses and blocks them once over the limit", async () => {
+    const RL_ADMIN = counter(2);
+    const env = { RL_ADMIN, ADMIN_PASSWORD: "right" };
+    expect(await adminGuessLimited(admin("right"), env)).toBeNull();
+    expect(await adminGuessLimited(admin(null), env)).toBeNull();
+    expect(RL_ADMIN.keys).toHaveLength(0);
+    expect(await adminGuessLimited(admin("w1"), env)).toBeNull();
+    expect(await adminGuessLimited(admin("w2"), env)).toBeNull();
+    expect((await adminGuessLimited(admin("w3"), env))?.status).toBe(429);
+    expect(await adminGuessLimited(admin("right"), env)).toBeNull();
+  });
+
+  it("ignores other paths and missing setup", async () => {
+    expect(await adminGuessLimited(admin("w", "/shop"), { RL_ADMIN: counter(0), ADMIN_PASSWORD: "right" })).toBeNull();
+    expect(await adminGuessLimited(admin("w"), { ADMIN_PASSWORD: "right" })).toBeNull();
+    expect(await adminGuessLimited(admin("w"), { RL_ADMIN: counter(0) })).toBeNull();
   });
 });

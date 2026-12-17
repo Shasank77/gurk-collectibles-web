@@ -8,10 +8,11 @@
  * - forms: 5 posts a minute per IP to /account (sign-in emails, which share the shop's 80-a-day email allowance)
  *   and /we-buy (sell-us form).
  * - api: 60 a minute per IP to /api/cart and /api/search, which read the Sheet.
+ * - admin: 10 wrong admin passwords a minute per IP. Only wrong guesses count, so the owner is never slowed down.
  */
 
 export type Limiter = { limit(opts: { key: string }): Promise<{ success: boolean }> };
-export type Limiters = { RL_CHECKOUT?: Limiter; RL_FORMS?: Limiter; RL_API?: Limiter };
+export type Limiters = { RL_CHECKOUT?: Limiter; RL_FORMS?: Limiter; RL_API?: Limiter; RL_ADMIN?: Limiter };
 
 type Rule = { binding: keyof Limiters; group: string };
 
@@ -48,4 +49,36 @@ export async function overLimit(req: Request, env: Limiters): Promise<Response |
   return isApi
     ? Response.json({ error: message }, { status: 429, headers: { "Retry-After": "60" } })
     : new Response(message, { status: 429, headers: { "Retry-After": "60", "content-type": "text/plain; charset=utf-8" } });
+}
+
+const isAdminPath = (path: string) => path === "/admin" || path.startsWith("/admin/");
+
+/** The password in an HTTP Basic auth header (any username), or null. */
+function basicPassword(header: string | null): string | null {
+  if (!header?.startsWith("Basic ")) return null;
+  try {
+    const decoded = atob(header.slice(6));
+    return decoded.slice(decoded.indexOf(":") + 1);
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Brute-force guard for /admin: a request carrying a wrong admin password counts against RL_ADMIN, and once an IP
+ * is over the limit its wrong guesses get 429 instead of being checked. The right password is never counted or
+ * blocked. (The password itself is still checked by the middleware and every admin action.)
+ */
+export async function adminGuessLimited(req: Request, env: Limiters & { ADMIN_PASSWORD?: string }): Promise<Response | null> {
+  const password = env.ADMIN_PASSWORD;
+  const limiter = env.RL_ADMIN;
+  const ip = clientIp(req);
+  if (!password || !limiter || !ip || !isAdminPath(new URL(req.url).pathname)) return null;
+  const given = basicPassword(req.headers.get("authorization"));
+  if (given === null || given === password) return null;
+  const ok = await limiter
+    .limit({ key: `admin:${ip}` })
+    .then((r) => r.success)
+    .catch(() => true);
+  return ok ? null : new Response("Too many wrong passwords. Wait a minute and try again.", { status: 429, headers: { "Retry-After": "60" } });
 }
