@@ -74,6 +74,11 @@ function OrderCard({ o, show }: { o: Order; show: string }) {
       {o.refunded > 0 && <p className="rounded-lg bg-surface px-3 py-2 text-sm text-muted">Refunded {formatAUD(o.refunded)} in Stripe.</p>}
       {o.highValue && !o.shipped && <p className="rounded-lg bg-amber-400/15 text-amber-300 px-3 py-2 text-sm">⚠ {HIGH_VALUE_CHECK}</p>}
       {!o.shipped && !blocked && <PostBy o={o} />}
+      {!o.shipped && o.wasListed.length > 0 && (
+        <p className="rounded-lg bg-amber-400/15 text-amber-300 px-3 py-2 text-sm">
+          Was Listed on eBay when it sold here: end the eBay listing for {o.wasListed.join(", ")} if you haven&apos;t (rule C5).
+        </p>
+      )}
       {o.shipped ? (
         <form action={shipOrder} className="flex flex-wrap items-center gap-3 text-sm">
           <input type="hidden" name="id" value={o.id} />
@@ -107,14 +112,14 @@ function OrderCard({ o, show }: { o: Order; show: string }) {
           <input
             name="tracking"
             placeholder={o.tier.id === "letter" ? "No tracking (letter)" : "Tracking number"}
-            className="rounded-lg border border-border bg-background px-3 py-1.5 text-base w-52"
+            className="rounded-lg border border-border bg-background px-3 py-1.5 text-base w-full sm:w-52"
           />
           <input
             name="postage"
             inputMode="decimal"
             placeholder="Postage paid $"
             aria-label="Postage you paid"
-            className="rounded-lg border border-border bg-background px-3 py-1.5 text-base w-36"
+            className="rounded-lg border border-border bg-background px-3 py-1.5 text-base w-full sm:w-36"
           />
           {o.tier.id !== "letter" && (
             <label className="flex items-center gap-1.5 text-sm">

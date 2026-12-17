@@ -4,7 +4,13 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { listOrders } from "@/lib/adminOrders";
 
-export const metadata: Metadata = { robots: { index: false, follow: false } };
+export const metadata: Metadata = {
+  robots: { index: false, follow: false },
+  // "Add to Home Screen" opens straight into the admin, full screen.
+  manifest: "/admin-manifest.webmanifest",
+  appleWebApp: { capable: true, title: "Gurk admin", statusBarStyle: "black-translucent" },
+  icons: { apple: "/admin-icon.png" },
+};
 
 const links = [
   { href: "/admin", label: "Dashboard" },
@@ -29,9 +35,9 @@ async function OrdersBadge() {
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
   return (
     <div className="space-y-6">
-      <nav className="flex gap-2 text-sm border-b border-border pb-3 overflow-x-auto">
+      <nav className="sticky top-0 z-20 -mx-4 px-4 py-2 flex gap-2 text-sm border-b border-border bg-background/95 backdrop-blur overflow-x-auto sm:static sm:mx-0 sm:px-0 sm:py-0 sm:pb-3 sm:bg-transparent sm:backdrop-blur-none">
         {links.map((l) => (
-          <Link key={l.href} href={l.href} className="rounded-full border border-border px-4 py-1.5 whitespace-nowrap hover:border-brand">
+          <Link key={l.href} href={l.href} className="rounded-full border border-border px-4 py-2 sm:py-1.5 whitespace-nowrap hover:border-brand">
             {l.label}
             {l.href === "/admin/orders" && (
               <Suspense fallback={null}>
