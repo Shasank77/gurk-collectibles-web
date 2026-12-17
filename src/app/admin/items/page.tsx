@@ -2,6 +2,10 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { findStockImages, updateListing } from "../actions";
 import { EditForm } from "./EditForm";
+import { CopyCaption } from "./CopyCaption";
+import { isPublic, productUrl, toProduct, withSale } from "@/lib/catalogue";
+import { freeShippingOver } from "@/lib/checkout";
+import { igCaption } from "@/lib/igCaption";
 import { openCheckoutSkus } from "@/lib/adminOrders";
 import { ebayFee } from "@/lib/inventory/fees";
 import { isKept, isRemoved, isSold } from "@/lib/inventory/metrics";
@@ -164,6 +168,9 @@ export default async function Items({ searchParams }: Props) {
                   </form>
                 )}
                 {!isSold(r) && <p className="text-xs text-muted">Sold off eBay? End the eBay listing today too (rule C5).</p>}
+                {isPublic(r) && (
+                  <CopyCaption caption={igCaption(withSale(toProduct(r), inv.sales), productUrl(toProduct(r)), freeShippingOver())} />
+                )}
               </div>
             </details>
           </li>
