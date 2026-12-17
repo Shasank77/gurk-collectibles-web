@@ -16,6 +16,8 @@ import { ProductGrid } from "@/components/ProductCard";
 import { SoldItem } from "@/components/SoldItem";
 import { unitsOf, altOf, categories, categoryOf, ebayLinkOf, getBySkuInSlug, getProductBySlug, getProducts, getSoldBySlug, photoLabels, productUrl, sellsOnSite, slugOf, type Product } from "@/lib/catalogue";
 import { afterpayInstalment, freeShippingOver, shippingPrices } from "@/lib/checkout";
+import { postageLine } from "@/lib/postage";
+import { pricePerPack } from "@/lib/packs";
 import { formatAUD, gstIncluded } from "@/lib/money";
 import { requiredTier } from "@/lib/shipping";
 import { christmasLine, deliveryEstimate } from "@/lib/delivery";
@@ -75,6 +77,7 @@ export default async function ProductPage({ params }: Props) {
   const cat = categories.find((c) => c.slug === categoryOf(p))!;
   const tier = p.price === null ? null : requiredTier(p.price);
   const delivery = deliveryEstimate(new Date());
+  const perPack = pricePerPack(p);
   const details: [string, string | undefined][] = [
     ["Set", p.set], ["Number", p.number], ["Rarity", p.rarity], ["Language", p.language], ["Condition", p.condition], ["SKU", p.sku],
   ];
@@ -166,11 +169,15 @@ export default async function ProductPage({ params }: Props) {
                 </p>
                 {p.sale && <SaleLine sale={p.sale} />}
                 {unitsOf(p).length > 1 && <p className="text-sm font-medium text-accent">{unitsOf(p).length} available</p>}
+                {unitsOf(p).length === 1 && cat.slug === "sealed" && <p className="text-sm font-medium text-accent">Last one in stock</p>}
+                {perPack && (
+                  <p className="text-sm">
+                    About <strong>{formatAUD(perPack.each)}</strong> a pack ({perPack.packs} packs).
+                  </p>
+                )}
                 <p className="text-sm text-muted">
                   Includes GST of {formatAUD(gstIncluded(p.price))}.{" "}
-                  {sellsOnSite(p)
-                    ? `Postage calculated at checkout, free on orders over $${freeShippingOver()}.`
-                    : "Coins are sold through our eBay store."}
+                  {sellsOnSite(p) ? postageLine(p.price) : "Coins are sold through our eBay store."}
                 </p>
                 {site.checkoutOpen && site.afterpay && sellsOnSite(p) && afterpayInstalment(p.price) !== null && (
                   <p className="text-sm">
