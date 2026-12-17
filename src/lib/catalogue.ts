@@ -4,6 +4,7 @@ import { forgetInventory, loadInventory } from "@/lib/inventory/source";
 import { site } from "@/lib/site";
 import { purgeShopPages } from "@/lib/edgeCache";
 import { bestSale, salePrice, sydneyDay, type Sale } from "@/lib/sales";
+import { RETRY_AFTER_FAILURE_MS, loadLastGood, saveLastGood } from "@/lib/inventory/lastGood";
 
 /**
  * Public catalogue, built from the Inventory Sheet (the master record). Only safe fields leave
@@ -222,12 +223,28 @@ let cache: { at: number; products: Product[]; sales: Sale[]; sold: Product[] } |
 /** Every public unit (one per Sheet row), cached for 5 minutes per worker so the Sheet isn't hit on every page view. */
 async function getUnits(): Promise<Product[]> {
   if (cache && Date.now() - cache.at < TTL_MS) return cache.products;
-  const inv = await loadInventory();
+  let inv: Awaited<ReturnType<typeof loadInventory>>;
+  let fromBackup = false;
+  try {
+    inv = await loadInventory();
+    await saveLastGood(inv);
+  } catch (e) {
+    // The Sheet or Apps Script is down: keep showing the last good stock and try again in a minute.
+    console.error("Inventory read failed, using the last good copy:", (e as Error).message);
+    if (cache) {
+      cache.at = Date.now() - TTL_MS + RETRY_AFTER_FAILURE_MS;
+      return cache.products;
+    }
+    const backup = await loadLastGood();
+    if (!backup) throw e;
+    inv = backup;
+    fromBackup = true;
+  }
   const today = sydneyDay();
   const products = inv.rows.filter(isPublic).map((r) => withSale(toProduct(r), inv.sales, today)).sort(sortProducts);
   // Sold items keep a page (old links, Google, shared posts) that points buyers to similar cards in stock.
   const sold = inv.rows.filter((r) => isSold(r) && !isKept(r) && r.status.toLowerCase() !== "removed").map(toProduct);
-  cache = { at: Date.now(), products, sales: inv.sales, sold };
+  cache = { at: fromBackup ? Date.now() - TTL_MS + RETRY_AFTER_FAILURE_MS : Date.now(), products, sales: inv.sales, sold };
   return products;
 }
 
