@@ -60,6 +60,14 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   };
 }
 
+/** The set under the heading, unless the name already says it (sealed product usually does) or it's a coin. */
+function showSetUnder(p: { name: string; set?: string }, category: string): boolean {
+  return !!p.set && category !== "coins" && !p.name.toLowerCase().includes(p.set.toLowerCase());
+}
+
+/** Leaves out detail rows the Sheet fills with a placeholder such as "None" or "N/A". */
+const hasValue = (v: string | undefined) => !!v && !/^(none|n\/?a|-|—|unknown)$/i.test(v.trim());
+
 export default async function ProductPage({ params }: Props) {
   const slug = (await params).slug;
   const p = await getProductBySlug(slug);
@@ -132,19 +140,24 @@ export default async function ProductPage({ params }: Props) {
     }),
   };
 
+  // Shop › Singles › Ascended Heroes › Pikachu ex: the set level tells buyers and Google which printing this is.
+  const trail = [
+    { label: "Shop", href: "/shop" },
+    { label: cat.name, href: `/shop/${cat.slug}` },
+    ...(p.set && cat.slug !== "coins" && cat.slug !== "lots" ? [{ label: p.set, href: `/sets/${setSlug(p.set)}` }] : []),
+  ];
   const breadcrumbs = {
     "@context": "https://schema.org",
     "@type": "BreadcrumbList",
     itemListElement: [
-      { "@type": "ListItem", position: 1, name: "Shop", item: `${site.url}/shop` },
-      { "@type": "ListItem", position: 2, name: cat.name, item: `${site.url}/shop/${cat.slug}` },
-      { "@type": "ListItem", position: 3, name: p.name, item: productUrl(p) },
+      ...trail.map((t, i) => ({ "@type": "ListItem", position: i + 1, name: t.label, item: `${site.url}${t.href}` })),
+      { "@type": "ListItem", position: trail.length + 1, name: p.name, item: productUrl(p) },
     ],
   };
 
   return (
     <div className="space-y-6">
-      <Breadcrumbs trail={[{ label: "Shop", href: "/shop" }, { label: cat.name, href: `/shop/${cat.slug}` }, { label: p.name }]} />
+      <Breadcrumbs trail={[...trail, { label: p.name }]} />
       <div className="grid md:grid-cols-2 gap-8">
         <div className="max-w-sm w-full mx-auto space-y-3">
           {p.images.length && !p.stockImage ? (
@@ -157,6 +170,7 @@ export default async function ProductPage({ params }: Props) {
           <h1 className="text-3xl font-bold">
             {p.name}
             {p.number && <span className="text-muted font-normal"> {p.number}</span>}
+            {showSetUnder(p, cat.slug) && <span className="block mt-1 text-base font-normal text-muted">{p.set}</span>}
           </h1>
           <div>
             {p.price === null ? (
@@ -231,7 +245,7 @@ export default async function ProductPage({ params }: Props) {
           )}
           {p.description && <p className="whitespace-pre-line leading-relaxed">{p.description}</p>}
           <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-1 text-sm">
-            {details.filter(([, v]) => v).map(([k, v]) => (
+            {details.filter(([, v]) => hasValue(v)).map(([k, v]) => (
               <div key={k} className="contents">
                 <dt className="text-muted">{k}</dt>
                 <dd>
