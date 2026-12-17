@@ -19,6 +19,11 @@ const CACHED_AT = "x-edge-cached-at";
 /** Which deploy rendered the copy. A copy from an older deploy links CSS/JS files that no longer exist. */
 const VERSION = "x-edge-version";
 const KEY_HOST = "https://page-cache.internal";
+/**
+ * Query parameters that change what a public page shows (the shop filters in src/lib/browse.ts). Anything else, like
+ * utm_source, fbclid or a random value, is left out of the key, so it can't force a fresh render on every request.
+ */
+const PAGE_PARAMS = ["q", "sort", "min", "max", "page", "cond", "lang", "set", "grade"];
 
 /** Whether this request may be answered from (and stored in) the page cache. */
 export function isCacheable(req: Request, siteLive: boolean): boolean {
@@ -34,7 +39,7 @@ async function sha1(text: string): Promise<string> {
 }
 
 /**
- * Cache key: host + path + query, plus the headers Next.js varies its in-app navigation (RSC)
+ * Cache key: host + path + the shop filter parameters (in a fixed order), plus the headers Next.js varies its in-app navigation (RSC)
  * responses on, so a page and its navigation data never get mixed up.
  */
 export async function cacheKey(req: Request): Promise<Request> {
@@ -48,7 +53,12 @@ export async function cacheKey(req: Request): Promise<Request> {
     );
     variant = `rsc-${await sha1(parts.join("\n"))}`;
   }
-  return new Request(`${KEY_HOST}/${url.host}${url.pathname}?${url.searchParams}&__v=${variant}`);
+  const kept = new URLSearchParams();
+  for (const k of PAGE_PARAMS) {
+    const v = url.searchParams.get(k);
+    if (v !== null && v !== "") kept.set(k, v);
+  }
+  return new Request(`${KEY_HOST}/${url.host}${url.pathname}?${kept}&__v=${variant}`);
 }
 
 /** Plain page keys for a path (used to drop the cache after an admin edit). */
