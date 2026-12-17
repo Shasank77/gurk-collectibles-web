@@ -29,6 +29,7 @@ export function Footer() {
                 <Link prefetch={false} href={`/shop/${c.slug}`} className={link}>{c.name}</Link>
               </li>
             ))}
+            <li><Link prefetch={false} href="/sets" className={link}>Shop by set</Link></li>
             <li><Link prefetch={false} href="/gifts" className={link}>Gift guide</Link></li>
           </ul>
         </nav>
