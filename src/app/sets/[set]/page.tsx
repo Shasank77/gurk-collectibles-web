@@ -2,9 +2,9 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ProductGrid } from "@/components/ProductCard";
+import { listingShare } from "@/lib/shareImage";
 import { getProducts } from "@/lib/catalogue";
 import { productsInSet } from "@/lib/sets";
-import { listingShare } from "@/lib/shareImage";
 
 type Props = { params: Promise<{ set: string }> };
 

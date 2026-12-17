@@ -2,10 +2,10 @@ import { Breadcrumbs } from "@/components/Breadcrumbs";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { ShopBrowser } from "@/components/ShopBrowser";
+import { listingShare } from "@/lib/shareImage";
 import { parseBrowse } from "@/lib/browse";
 import { categories, categoryIntros, getProductsIn, type CategorySlug } from "@/lib/catalogue";
 import { freeShippingOver } from "@/lib/checkout";
-import { listingShare } from "@/lib/shareImage";
 
 type Props = {
   params: Promise<{ category: string }>;
