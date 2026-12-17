@@ -1,6 +1,8 @@
 import "server-only";
 import { stripe } from "@/lib/stripe";
 import { CANCEL_KEY, SHIPPED_KEY, TRACKING_KEY, toOrder, type Order, type StripeSession } from "@/lib/orderLabels";
+import { writeSheet } from "@/lib/inventory/write";
+import { MAILED_KEY, shippedEmail, shippedEmailOn, shouldMail } from "@/lib/shippedEmail";
 
 const EXPAND = ["data.line_items.data.price.product", "data.payment_intent.latest_charge"];
 
@@ -32,9 +34,36 @@ export async function getOrder(id: string): Promise<Order | null> {
 /** Records shipping on the order's PaymentIntent (blank `on` clears it, i.e. back to "to ship"). */
 export async function setShipped(paymentIntent: string, on: string, tracking: string) {
   await stripe("POST", `payment_intents/${paymentIntent}`, { metadata: { [SHIPPED_KEY]: on, [TRACKING_KEY]: on ? tracking : "" } });
+  if (on) await mailShipped(paymentIntent, tracking);
 }
 
 /** Notes the buyer's cancellation request on the order (date, YYYY-MM-DD). */
 export async function setCancelRequested(paymentIntent: string, on: string) {
   await stripe("POST", `payment_intents/${paymentIntent}`, { metadata: { [CANCEL_KEY]: on } });
+}
+
+/**
+ * Emails the buyer that their order is on its way, with the tracking link (see lib/shippedEmail). Never throws: a
+ * failed email mustn't undo "Mark shipped". Returns what happened, for logs.
+ */
+export async function mailShipped(paymentIntent: string, tracking: string): Promise<"sent" | "skipped" | "off" | "failed"> {
+  if (!shippedEmailOn()) return "off";
+  try {
+    const page = await stripe<{ data: StripeSession[] }>("GET", "checkout/sessions", {
+      payment_intent: paymentIntent,
+      limit: 1,
+      expand: ["data.line_items.data.price.product", "data.payment_intent"],
+    });
+    const s = page.data.find((x) => x.payment_status === "paid");
+    if (!s) return "skipped";
+    const o = toOrder(s);
+    const pi = typeof s.payment_intent === "object" && s.payment_intent ? s.payment_intent : null;
+    if (!shouldMail(o.email, tracking, pi?.metadata?.[MAILED_KEY])) return "skipped";
+    await writeSheet({ action: "mail", to: o.email.trim(), ...shippedEmail(o, tracking) });
+    await stripe("POST", `payment_intents/${paymentIntent}`, { metadata: { [MAILED_KEY]: tracking || "-" } });
+    return "sent";
+  } catch (e) {
+    console.error("Shipped email not sent:", (e as Error).message);
+    return "failed";
+  }
 }
