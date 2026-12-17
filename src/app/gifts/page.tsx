@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ProductGrid } from "@/components/ProductCard";
 import { getProducts, productUrl } from "@/lib/catalogue";
-import { giftSections } from "@/lib/giftGuide";
+import { giftCopy, giftSeason, giftSections } from "@/lib/giftGuide";
 import { christmasLine, deliveryEstimate } from "@/lib/delivery";
 import { freeShippingOver } from "@/lib/checkout";
 import { site } from "@/lib/site";
@@ -10,21 +10,21 @@ import { jsonLd } from "@/lib/jsonLd";
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = {
-  title: "Pokémon Christmas gift guide",
-  description:
-    "Pokémon card gift ideas for Christmas in Australia: stocking fillers under $20, gifts under $50, sealed boxes to open and graded slabs. Shipped from Grafton NSW.",
-  alternates: { canonical: "/gifts" },
-};
+export function generateMetadata(): Metadata {
+  const copy = giftCopy(giftSeason());
+  return { title: copy.title, description: copy.description, alternates: { canonical: "/gifts" } };
+}
 
 export default async function Gifts() {
-  const sections = giftSections(await getProducts());
+  const season = giftSeason();
+  const copy = giftCopy(season);
+  const sections = giftSections(await getProducts(), season);
   const delivery = deliveryEstimate(new Date());
   const free = freeShippingOver();
   const itemList = {
     "@context": "https://schema.org",
     "@type": "ItemList",
-    name: "Pokémon Christmas gift guide",
+    name: copy.heading,
     itemListElement: sections
       .flatMap((s) => s.items)
       .slice(0, 30)
@@ -34,9 +34,9 @@ export default async function Gifts() {
     <div className="space-y-10">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(itemList) }} />
       <div className="space-y-3 max-w-2xl">
-        <h1 className="text-3xl sm:text-4xl font-bold">Pokémon Christmas gift guide</h1>
+        <h1 className="text-3xl sm:text-4xl font-bold">{copy.heading}</h1>
         <p className="text-muted">
-          Not sure what to get the Pokémon fan in your life? Here are our picks by budget, all in stock in Grafton NSW
+          {copy.lead} Here are our picks by budget, all in stock in Grafton NSW
           and posted within 2 business days{free > 0 ? `, with free postage on orders over $${free}` : ""}.
         </p>
         {delivery.christmasDaysLeft !== null && <p className="font-medium text-brand">🎄 {christmasLine(delivery.christmasDaysLeft)}</p>}
