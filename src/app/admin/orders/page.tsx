@@ -180,7 +180,7 @@ export default async function Orders({ searchParams }: Props) {
         )}
       </div>
 
-      <nav className="flex gap-2 text-sm">
+      <nav className="flex flex-wrap gap-2 text-sm">
         {[
           ["toship", `To ship (${toShip.length})`],
           ["shipped", "Shipped"],
@@ -190,6 +190,11 @@ export default async function Orders({ searchParams }: Props) {
             {label}
           </Link>
         ))}
+        {toShip.length > 1 && (
+          <Link prefetch={false} href="/admin/orders/print/all" className={btn}>
+            Print all labels
+          </Link>
+        )}
       </nav>
 
       {!list.length && !error && <p className="text-muted text-sm">{show === "toship" ? "Nothing to ship. 🎉" : "No orders here."}</p>}
