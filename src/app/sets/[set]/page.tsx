@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { ProductGrid } from "@/components/ProductCard";
 import { getProducts } from "@/lib/catalogue";
 import { productsInSet } from "@/lib/sets";
+import { listingShare } from "@/lib/shareImage";
 
 type Props = { params: Promise<{ set: string }> };
 
@@ -19,10 +20,13 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { items, name } = await load(slug);
   if (!items.length) return { title: "Set not found", robots: { index: false } };
   const jp = items.every((p) => p.language === "Japanese");
+  const title = `${name} Pokémon cards${jp ? " (Japanese)" : ""}`;
+  const description = `${items.length} ${name} ${items.length === 1 ? "item" : "cards and products"} in stock at Gurk Collectibles, Australia. Prices in AUD incl. GST, shipped from Grafton NSW.`;
   return {
-    title: `${name} Pokémon cards${jp ? " (Japanese)" : ""}`,
-    description: `${items.length} ${name} ${items.length === 1 ? "item" : "cards and products"} in stock at Gurk Collectibles, Australia. Prices in AUD incl. GST, shipped from Grafton NSW.`,
+    title,
+    description,
     alternates: { canonical: `/sets/${slug}` },
+    ...listingShare(items, title, description, `/sets/${slug}`),
   };
 }
 

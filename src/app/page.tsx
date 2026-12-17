@@ -6,6 +6,7 @@ import { categories, getProducts, getSales } from "@/lib/catalogue";
 import { SaleBanner } from "@/components/SaleBadge";
 import { site } from "@/lib/site";
 import { FeaturedDeal } from "@/components/FeaturedDeal";
+import { BuyerQuotes } from "@/components/BuyerQuotes";
 import { featuredDeal } from "@/lib/featured";
 
 const reasons = [
@@ -147,6 +148,8 @@ export default async function Home() {
           Got cards to sell? Tell us what you have →
         </Link>
       </section>
+
+      <BuyerQuotes />
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{
