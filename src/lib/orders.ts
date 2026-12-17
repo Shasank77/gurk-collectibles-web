@@ -12,9 +12,16 @@ import { GIFT_FIELDS } from "@/lib/orderLabels";
 const MAX_ITEMS = 20;
 
 /** Re-reads the Sheet (no cache) and prices the cart from it. Anything sold, reserved or unpriced is dropped. */
-export async function quoteCart(skus: string[]): Promise<PricedCart & { unavailable: string[]; prev: Record<string, string> }> {
+/**
+ * Live prices for a cart. The cart drawer passes `maxAgeMs` so repeat views reuse a recent Sheet read; checkout leaves it
+ * out, so the price and stock it charges for are always read fresh.
+ */
+export async function quoteCart(
+  skus: string[],
+  opts: { maxAgeMs?: number } = {},
+): Promise<PricedCart & { unavailable: string[]; prev: Record<string, string> }> {
   const wanted = [...new Set(skus.map((s) => s.trim().toUpperCase()).filter(Boolean))].slice(0, MAX_ITEMS);
-  const { rows, sales } = await loadInventory();
+  const { rows, sales } = await loadInventory(opts);
   const lines: CartLine[] = [];
   const unavailable: string[] = [];
   const prev: Record<string, string> = {};
@@ -56,13 +63,83 @@ export async function createAudSession(params: Record<string, unknown>, create: 
   }
 }
 
-/** Creates a Stripe Checkout session and reserves the items in the Sheet so they can't sell twice. */
+/** True when the Apps Script is an older version without the reserve/release actions (not redeployed yet). */
+export const isOldScript = (e: unknown) => e instanceof Error && /unknown action/i.test(e.message);
+
+type Hold = { ok: true; prev: Record<string, string>; atomic: boolean } | { ok: false; taken: string[] };
+
+/**
+ * Reserves the items before payment, all or nothing, under the Apps Script lock, so two buyers can't both pay for the
+ * same one-off card. With an Apps Script that hasn't been updated yet, `atomic` is false and the caller reserves
+ * the old way after the session is made (checkout keeps working until the new script is deployed).
+ */
+export async function holdItems(skus: string[], fallbackPrev: Record<string, string>): Promise<Hold> {
+  try {
+    const out = await writeSheet({ action: "reserve", skus });
+    if (out.ok === false || out.taken?.length) return { ok: false, taken: out.taken ?? [] };
+    const prev: Record<string, string> = {};
+    for (const sku of skus) prev[sku] = out.prev?.[sku.toUpperCase()] ?? fallbackPrev[sku] ?? "In stock";
+    return { ok: true, prev, atomic: true };
+  } catch (e) {
+    if (isOldScript(e)) {
+      console.warn("[checkout] Apps Script has no reserve action yet: deploy the new Code.gs");
+      return { ok: true, prev: fallbackPrev, atomic: false };
+    }
+    throw e;
+  }
+}
+
+/** Puts held items back on sale, but only rows still Reserved (falls back to a plain update on an older script). */
+export async function releaseItems(items: { sku: string; prev?: string }[]) {
+  const back = items.map((i) => ({ sku: i.sku, status: i.prev === "Listed" ? ("Listed" as const) : ("In stock" as const) }));
+  if (!back.length) return;
+  try {
+    await writeSheet({ action: "release", items: back });
+  } catch (e) {
+    if (!isOldScript(e)) throw e;
+    await Promise.all(back.map((b) => writeSheet({ action: "update", sku: b.sku, status: b.status })));
+  }
+}
+
+/** Reserves the items in the Sheet (all or nothing) and then creates a Stripe Checkout session for them. */
 export async function startCheckout(skus: string[], email?: string | null): Promise<{ url: string } | { error: string; unavailable?: string[] }> {
   const cart = await quoteCart(skus);
   if (cart.unavailable.length) return { error: "Some items just sold or are no longer available.", unavailable: cart.unavailable };
   if (!cart.lines.length) return { error: "Your cart is empty." };
 
-  const session = await createAudSession({
+  const lineSkus = cart.lines.map((l) => l.sku);
+  const hold = await holdItems(lineSkus, cart.prev);
+  if (!hold.ok) {
+    const taken = new Set(hold.taken.map((s) => s.toUpperCase()));
+    return {
+      error: "Some items were just bought or are being checked out by someone else.",
+      unavailable: lineSkus.filter((s) => taken.has(s.toUpperCase())),
+    };
+  }
+  const prev = hold.prev;
+
+  let session: Session;
+  try {
+    session = await createSession(cart, prev, email);
+  } catch (e) {
+    if (hold.atomic) await releaseItems(lineSkus.map((sku) => ({ sku, prev: prev[sku] }))).catch(() => undefined);
+    throw e;
+  }
+
+  if (!hold.atomic) {
+    // Older Apps Script: reserve after the session, as before.
+    try {
+      await Promise.all(lineSkus.map((sku) => writeSheet({ action: "update", sku, status: "Reserved" })));
+    } catch (e) {
+      await stripe("POST", `checkout/sessions/${session.id}/expire`).catch(() => undefined);
+      throw e;
+    }
+  }
+  return { url: session.url };
+}
+
+function createSession(cart: Awaited<ReturnType<typeof quoteCart>>, prev: Record<string, string>, email?: string | null): Promise<Session> {
+  return createAudSession({
     mode: "payment",
     // Signed-in buyers: fill their account email so the order shows in My account.
     ...(email && { customer_email: email }),
@@ -104,20 +181,12 @@ export async function startCheckout(skus: string[], email?: string | null): Prom
     custom_text: {
       submit: { message: "Prices include GST. Dispatched from Grafton NSW within 2 business days. Your tax invoice is on the next page." },
     },
-    metadata: { skus: cart.lines.map((l) => l.sku).join(","), prev: cart.lines.map((l) => cart.prev[l.sku]).join("|") },
+    metadata: { skus: cart.lines.map((l) => l.sku).join(","), prev: cart.lines.map((l) => prev[l.sku]).join("|") },
     payment_intent_data: { description: `Gurk Collectibles order: ${cart.lines.map((l) => l.sku).join(", ")}` },
     // $100+ orders: ask the bank for 3D Secure whenever the card supports it. A fraud dispute on a 3DS-authenticated
     // payment is usually the card issuer's liability, not ours. Smaller orders skip it so checkout stays one step.
     ...(isHighValue(cart.subtotal) && { payment_method_options: { card: { request_three_d_secure: "any" } } }),
   });
-
-  try {
-    await Promise.all(cart.lines.map((l) => writeSheet({ action: "update", sku: l.sku, status: "Reserved" })));
-  } catch (e) {
-    await stripe("POST", `checkout/sessions/${session.id}/expire`).catch(() => undefined);
-    throw e;
-  }
-  return { url: session.url };
 }
 
 type CompletedSession = {
@@ -167,13 +236,9 @@ export async function completeOrder(sessionId: string) {
   );
 }
 
-/** Webhook: checkout expired unpaid -> put the items back on sale with their earlier status. */
+/** Webhook: checkout expired unpaid -> put the items back on sale with their earlier status (only rows still Reserved). */
 export async function releaseOrder(session: { id: string; metadata?: { skus?: string; prev?: string } }) {
   const skus = (session.metadata?.skus ?? "").split(",").filter(Boolean);
   const prev = (session.metadata?.prev ?? "").split("|");
-  await Promise.all(
-    skus.map((sku, i) =>
-      writeSheet({ action: "update", sku, status: prev[i] === "Listed" ? "Listed" : "In stock" }),
-    ),
-  );
+  await releaseItems(skus.map((sku, i) => ({ sku, prev: prev[i] })));
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { sized, snapWidth } from "../images";
+import { cardSrcSet, sized, snapWidth } from "../images";
 
 const id = "1AbCdEfGhIjKlMnOpQrStUvWxYz012345";
 
@@ -9,9 +9,23 @@ describe("sized", () => {
     expect(sized(`https://lh3.googleusercontent.com/d/${id}=w2000`, 800)).toBe(`/img/${id}?w=800`);
     expect(sized(`https://lh3.googleusercontent.com/d/${id}`, 1200, true)).toMatch(new RegExp(`^https://.+/img/${id}\\?w=1200$`));
   });
-  it("leaves other images alone", () => {
+  it("uses the small official scan for thumbnails", () => {
+    expect(sized("https://images.pokemontcg.io/sv3/223_hires.png", 200)).toBe("https://images.pokemontcg.io/sv3/223.png");
     expect(sized("https://images.pokemontcg.io/sv3/223_hires.png", 400)).toBe("https://images.pokemontcg.io/sv3/223_hires.png");
+    expect(sized("https://images.pokemontcg.io/swsh12tg/TG15.png", 800)).toBe("https://images.pokemontcg.io/swsh12tg/TG15_hires.png");
+    expect(sized("https://tcgplayer-cdn.tcgplayer.com/product/624679_in_1000x1000.jpg", 200)).toBe("https://tcgplayer-cdn.tcgplayer.com/product/624679_200w.jpg");
+    expect(sized("https://tcgplayer-cdn.tcgplayer.com/product/624679_in_1000x1000.jpg", 1200)).toBe("https://tcgplayer-cdn.tcgplayer.com/product/624679_in_1000x1000.jpg");
+  });
+  it("leaves other images alone", () => {
+    expect(sized("https://images.scrydex.com/pokemon/me2pt5-276/large", 200)).toBe("https://images.scrydex.com/pokemon/me2pt5-276/large");
     expect(sized("https://lh3.googleusercontent.com/d/short", 400)).toBe("https://lh3.googleusercontent.com/d/short");
+  });
+  it("offers a srcset where the host has more than one size", () => {
+    expect(cardSrcSet(`https://lh3.googleusercontent.com/d/${id}`)).toBe(`/img/${id}?w=400 400w, /img/${id}?w=800 800w`);
+    expect(cardSrcSet("https://images.pokemontcg.io/sv3/223_hires.png")).toBe(
+      "https://images.pokemontcg.io/sv3/223.png 245w, https://images.pokemontcg.io/sv3/223_hires.png 734w",
+    );
+    expect(cardSrcSet("https://images.scrydex.com/pokemon/me2pt5-276/large")).toBeUndefined();
   });
 });
 
