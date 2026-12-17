@@ -17,7 +17,7 @@ export type StripeSession = {
   shipping_details?: { name?: string | null; address?: Addr } | null;
   shipping_cost?: { amount_total: number } | null;
   line_items?: { data: { description?: string; amount_total: number; amount_subtotal?: number; price?: { product?: { metadata?: { sku?: string } } | string } }[] };
-  metadata?: { skus?: string };
+  metadata?: { skus?: string; prev?: string };
   payment_intent?: { id: string; metadata?: Record<string, string>; latest_charge?: { amount_refunded?: number } | string | null } | string | null;
   custom_fields?: { key: string; text?: { value?: string | null } | null; dropdown?: { value?: string | null } | null }[];
 };
@@ -75,6 +75,8 @@ export type Order = {
   refunded: number;
   /** When the buyer asked to cancel from My account (YYYY-MM-DD), else "". */
   cancelRequested: string;
+  /** SKUs that were Listed (live on eBay) when the website sold them: their eBay listings need ending (rule C5). */
+  wasListed: string[];
 };
 
 /** Where shipped-state lives: the order's PaymentIntent metadata (no extra storage needed). */
@@ -96,6 +98,13 @@ export function orderStatus(o: Pick<Order, "refunded" | "total" | "shipped" | "c
 }
 
 export const orderRef = (sessionId: string) => `GC-${sessionId.slice(-8).toUpperCase()}`;
+
+/** Checkout keeps each SKU's status from before it was reserved ("skus" and "prev", same order). */
+export function wasListedOn(m: { skus?: string; prev?: string } | undefined): string[] {
+  const skus = (m?.skus ?? "").split(",");
+  const prev = (m?.prev ?? "").split("|");
+  return skus.filter((sku, i) => sku && prev[i] === "Listed");
+}
 
 export function toOrder(s: StripeSession): Order {
   const ship = s.collected_information?.shipping_details ?? s.shipping_details ?? null;
@@ -136,6 +145,7 @@ export function toOrder(s: StripeSession): Order {
     gift: giftOf(s),
     refunded: typeof pi?.latest_charge === "object" && pi.latest_charge ? (pi.latest_charge.amount_refunded ?? 0) / 100 : 0,
     cancelRequested: pi?.metadata?.[CANCEL_KEY] ?? "",
+    wasListed: wasListedOn(s.metadata),
   };
 }
 
