@@ -1,6 +1,7 @@
 "use server";
 
 import { redirect } from "next/navigation";
+import { requireAdmin } from "@/lib/requireAdmin";
 import { clearCatalogueCache } from "@/lib/catalogue";
 import { loadInventory } from "@/lib/inventory/source";
 import { writeSheet } from "@/lib/inventory/write";
@@ -51,6 +52,7 @@ async function current(): Promise<Sale[]> {
 }
 
 export async function addSale(form: FormData) {
+  await requireAdmin();
   const sale = fromForm(form);
   if (typeof sale === "string") back(sale);
   else await save([...(await current()), sale], `Saved "${sale.name}". Shop pages update straight away, product pages within 5 minutes.`);
@@ -58,6 +60,7 @@ export async function addSale(form: FormData) {
 
 /** End now (keeps it in the list as ended) or delete it from the Sales tab. */
 export async function changeSale(form: FormData) {
+  await requireAdmin();
   const i = Number(form.get("index"));
   const op = String(form.get("op") ?? "");
   const sales = await current();

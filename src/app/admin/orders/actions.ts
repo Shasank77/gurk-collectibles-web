@@ -1,6 +1,7 @@
 "use server";
 
 import { redirect } from "next/navigation";
+import { requireAdmin } from "@/lib/requireAdmin";
 import { getOrder, setShipped } from "@/lib/adminOrders";
 import { splitFee } from "@/lib/checkout";
 import { writeSheet } from "@/lib/inventory/write";
@@ -17,6 +18,7 @@ const back = (show: string, msg: string) => redirect(`/admin/orders?show=${show}
 
 /** Mark an order shipped (with an optional tracking number), or back to "to ship". */
 export async function shipOrder(form: FormData) {
+  await requireAdmin();
   const id = String(form.get("id") ?? "");
   const show = String(form.get("show") ?? "toship");
   const undo = form.get("op") === "undo";

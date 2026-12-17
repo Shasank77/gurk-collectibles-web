@@ -6,6 +6,7 @@ import { giftSections } from "@/lib/giftGuide";
 import { christmasLine, deliveryEstimate } from "@/lib/delivery";
 import { freeShippingOver } from "@/lib/checkout";
 import { site } from "@/lib/site";
+import { jsonLd } from "@/lib/jsonLd";
 
 export const dynamic = "force-dynamic";
 
@@ -31,7 +32,7 @@ export default async function Gifts() {
   };
   return (
     <div className="space-y-10">
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(itemList) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(itemList) }} />
       <div className="space-y-3 max-w-2xl">
         <h1 className="text-3xl sm:text-4xl font-bold">Pokémon Christmas gift guide</h1>
         <p className="text-muted">

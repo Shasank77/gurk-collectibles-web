@@ -1,4 +1,7 @@
 import type { Metadata } from "next";
+import Link from "next/link";
+import { listOrders, openCheckoutSkus } from "@/lib/adminOrders";
+import { todayStrip } from "@/lib/adminToday";
 import { formatAUD } from "@/lib/money";
 import { byType, coinsLeft, lotCandidates, salesVsPlan, todaysPicks, totals } from "@/lib/inventory/metrics";
 import { COIN_EXIT_DEADLINE, DAILY_LISTING_COUNT, LOT_THRESHOLD } from "@/lib/inventory/plan";
@@ -24,6 +27,25 @@ function Tile({ label, value, note }: { label: string; value: string; note?: str
   );
 }
 
+function TodayStrip({ items }: { items: ReturnType<typeof todayStrip> }) {
+  return (
+    <section aria-label="Today" className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+      {items.map((i) => (
+        <Link
+          key={i.id}
+          prefetch={false}
+          href={i.href}
+          className={`rounded-xl border p-4 hover:border-brand ${i.urgent ? "border-amber-400 bg-amber-400/10" : "border-border bg-surface"}`}
+        >
+          <p className="text-sm text-muted">{i.label}</p>
+          <p className="text-3xl font-semibold mt-1 tabular-nums">{i.count}</p>
+          <p className="text-xs text-muted mt-1">{i.note}</p>
+        </Link>
+      ))}
+    </section>
+  );
+}
+
 function Section({ title, note, children }: { title: string; note?: string; children: React.ReactNode }) {
   return (
     <section className="space-y-3">
@@ -37,6 +59,9 @@ function Section({ title, note, children }: { title: string; note?: string; chil
 }
 
 export default async function Dashboard() {
+  // Orders and open checkouts come from Stripe; if Stripe is down the rest of the dashboard still loads.
+  const ordersP = listOrders().catch(() => null);
+  const openP = openCheckoutSkus().catch(() => null);
   let inv: Inventory;
   try {
     inv = await loadInventory();
@@ -50,6 +75,8 @@ export default async function Dashboard() {
   }
 
   const { rows } = inv;
+  const [orders, openSkus] = await Promise.all([ordersP, openP]);
+  const today = todayStrip(orders, rows, openSkus);
   const t = totals(rows);
   const types = byType(rows);
   const plan = salesVsPlan(rows);
@@ -68,6 +95,9 @@ export default async function Dashboard() {
           {inv.source === "sheet" ? "Live from the Inventory Sheet" : "Sample data (Sheet not connected yet)"} · updated {sydneyTime(inv.updatedAt)}
         </p>
       </div>
+
+      <TodayStrip items={today} />
+      {!orders && <p className="text-sm text-muted">Couldn&apos;t read orders from Stripe just now, so order counts are missing.</p>}
 
       {toPack.length > 0 && (
         <section className="rounded-xl border-2 border-amber-400 bg-amber-400/10 p-4 space-y-2">

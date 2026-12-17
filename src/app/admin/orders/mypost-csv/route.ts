@@ -1,10 +1,12 @@
 import { listOrders } from "@/lib/adminOrders";
+import { isAdmin } from "@/lib/adminAuth";
 import { mypostCsv, parseSender } from "@/lib/orderLabels";
 
 export const dynamic = "force-dynamic";
 
-/** MyPost Business import file for every parcel order not yet shipped (/admin is password protected). */
-export async function GET() {
+/** MyPost Business import file for every parcel order not yet shipped (checks the admin password itself as well as the middleware). */
+export async function GET(req: Request) {
+  if (!(await isAdmin(req.headers.get("authorization")))) return new Response("Admin password required.", { status: 401 });
   const sender = parseSender(process.env.SENDER_ADDRESS);
   if (!sender) {
     return new Response("Set SENDER_ADDRESS in Cloudflare first: Name | Street | Suburb | State | Postcode | Phone | Email", { status: 400 });

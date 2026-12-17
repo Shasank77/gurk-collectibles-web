@@ -12,5 +12,13 @@
   "vars": { "SITE_LIVE": "true" },
   // Keep variables set in the Cloudflare dashboard (e.g. CHECKOUT_OPEN) when a git deploy runs.
   // CHECKOUT_OPEN lives only in the dashboard so checkout can be switched off without a deploy.
-  "keep_vars": true
+  "keep_vars": true,
+  // Free per-visitor limits on checkout, the sign-in and sell-us forms, the cart/search APIs and wrong admin passwords (src/lib/rateLimit.ts).
+  // namespace_id is any number unique in the Cloudflare account.
+  "ratelimits": [
+    { "name": "RL_CHECKOUT", "namespace_id": "4201", "simple": { "limit": 3, "period": 60 } },
+    { "name": "RL_FORMS", "namespace_id": "4202", "simple": { "limit": 5, "period": 60 } },
+    { "name": "RL_API", "namespace_id": "4203", "simple": { "limit": 60, "period": 60 } },
+    { "name": "RL_ADMIN", "namespace_id": "4204", "simple": { "limit": 10, "period": 60 } }
+  ]
 }

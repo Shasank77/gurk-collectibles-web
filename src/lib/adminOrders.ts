@@ -29,6 +29,15 @@ export async function getOrder(id: string): Promise<Order | null> {
   return s && s.payment_status === "paid" ? toOrder(s) : null;
 }
 
+/**
+ * SKUs held by checkouts that are still open (not paid, not expired), upper case. A Reserved row that isn't in here
+ * is stuck: its checkout ended without the row going back on sale.
+ */
+export async function openCheckoutSkus(): Promise<Set<string>> {
+  const page = await stripe<{ data: { metadata?: { skus?: string } }[] }>("GET", "checkout/sessions", { status: "open", limit: 100 });
+  return new Set(page.data.flatMap((s) => (s.metadata?.skus ?? "").split(",").map((x) => x.trim().toUpperCase()).filter(Boolean)));
+}
+
 /** Records shipping on the order's PaymentIntent (blank `on` clears it, i.e. back to "to ship"). */
 export async function setShipped(paymentIntent: string, on: string, tracking: string) {
   await stripe("POST", `payment_intents/${paymentIntent}`, { metadata: { [SHIPPED_KEY]: on, [TRACKING_KEY]: on ? tracking : "" } });
