@@ -1,7 +1,11 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { findStockImages, updateListing } from "../actions";
 import { EditForm } from "./EditForm";
-import { isRemoved, isSold } from "@/lib/inventory/metrics";
+import { openCheckoutSkus } from "@/lib/adminOrders";
+import { ebayFee } from "@/lib/inventory/fees";
+import { isKept, isRemoved, isSold } from "@/lib/inventory/metrics";
+import type { InventoryRow } from "@/lib/inventory/parse";
 import { loadInventory } from "@/lib/inventory/source";
 import { formatAUD } from "@/lib/money";
 
@@ -15,27 +19,39 @@ const btn = "rounded-full border border-border px-4 py-2 text-sm hover:border-br
 
 const photoList = (s: string) => s.split(/[\s,]+/).filter((u) => /^https:\/\//.test(u));
 
+const open = (r: InventoryRow) => !isSold(r) && !isRemoved(r);
+
+/** The filter chips: id goes in ?show=. */
+const FILTERS: { id: string; label: string; test: (r: InventoryRow) => boolean }[] = [
+  { id: "open", label: "Not sold", test: open },
+  { id: "listed", label: "Listed", test: (r) => r.status.toLowerCase() === "listed" },
+  { id: "instock", label: "In stock", test: (r) => r.status.toLowerCase() === "in stock" },
+  { id: "reserved", label: "Reserved", test: (r) => r.status.toLowerCase() === "reserved" },
+  { id: "nophoto", label: "No photo", test: (r) => open(r) && !isKept(r) && photoList(r.photos).length === 0 },
+  { id: "nocost", label: "No cost", test: (r) => open(r) && !isKept(r) && r.cost === null },
+  { id: "sold", label: "Sold", test: isSold },
+  { id: "removed", label: "Removed", test: isRemoved },
+  { id: "all", label: "All", test: () => true },
+];
+
+/** The price doesn't cover what you paid plus the eBay fee (only when cost is filled in). */
+const underCost = (r: InventoryRow) => r.listPrice !== null && r.cost !== null && r.listPrice < r.cost + ebayFee(r.listPrice);
+
 export default async function Items({ searchParams }: Props) {
   const { q = "", show = "open", msg } = await searchParams;
   const inv = await loadInventory();
   const needle = q.trim().toLowerCase();
+  const filter = FILTERS.find((f) => f.id === show) ?? FILTERS[0];
   const rows = inv.rows
-    .filter((r) =>
-      show === "sold"
-        ? isSold(r)
-        : show === "removed"
-          ? isRemoved(r)
-          : show === "reserved"
-            ? r.status.toLowerCase() === "reserved"
-            : show === "all"
-              ? true
-              : !isSold(r) && !isRemoved(r),
-    )
+    .filter(filter.test)
     .filter((r) => !needle || `${r.sku} ${r.item} ${r.type}`.toLowerCase().includes(needle))
     .sort((a, b) => (b.listPrice ?? b.marketValue ?? 0) - (a.listPrice ?? a.marketValue ?? 0))
     .slice(0, 100);
   const stockLeft = inv.rows.filter((r) => !isSold(r) && !isRemoved(r) && !r.photos && !r.stockImage && /card|sealed/i.test(r.type) && !/\(JP\)/.test(r.item)).length;
-  const back = `/admin/items?q=${encodeURIComponent(q)}&show=${show}`;
+  const back = `/admin/items?q=${encodeURIComponent(q)}&show=${filter.id}`;
+  // Which Reserved rows an open checkout still holds (null if Stripe can't be read).
+  const held = rows.some((r) => r.status.toLowerCase() === "reserved") ? await openCheckoutSkus().catch(() => null) : null;
+  const chip = (id: string) => `/admin/items?${q ? `q=${encodeURIComponent(q)}&` : ""}show=${id}`;
 
   return (
     <div className="space-y-4">
@@ -45,15 +61,16 @@ export default async function Items({ searchParams }: Props) {
 
       <form className="flex flex-wrap gap-2" action="/admin/items">
         <input name="q" defaultValue={q} placeholder="Search SKU or name" className="flex-1 min-w-48 rounded-lg border border-border bg-surface px-3 py-2 text-base" />
-        <select name="show" defaultValue={show} className="rounded-lg border border-border bg-surface px-3 py-2">
-          <option value="open">Not sold</option>
-          <option value="sold">Sold</option>
-          <option value="reserved">Reserved</option>
-          <option value="removed">Removed</option>
-          <option value="all">All</option>
-        </select>
+        <input type="hidden" name="show" value={filter.id} />
         <button className={btn}>Search</button>
       </form>
+      <nav className="flex flex-wrap gap-2 text-sm" aria-label="Filter items">
+        {FILTERS.map((f) => (
+          <Link key={f.id} prefetch={false} href={chip(f.id)} className={`rounded-full border px-3 py-1 hover:border-brand ${f.id === filter.id ? "border-brand bg-brand/10" : "border-border"}`}>
+            {f.label}
+          </Link>
+        ))}
+      </nav>
       <form action={findStockImages} className="flex flex-wrap items-center gap-2">
         <input type="hidden" name="back" value={back} />
         <button className={btn}>Find stock images</button>
@@ -74,6 +91,16 @@ export default async function Items({ searchParams }: Props) {
                     {r.sku} · {r.status} · {r.condition}
                     {r.photos ? ` · ${photoList(r.photos).length} photo(s)` : /^https:/.test(r.stockImage) ? " · stock image only" : " · no photos"}
                   </span>
+                  {underCost(r) && !isSold(r) && (
+                    <span className="block text-xs text-amber-300">Price is below cost + eBay fee ({formatAUD(r.cost! + ebayFee(r.listPrice!))})</span>
+                  )}
+                  {r.status.toLowerCase() === "reserved" && held && (
+                    <span className={`block text-xs ${held.has(r.sku.toUpperCase()) ? "text-muted" : "text-amber-300"}`}>
+                      {held.has(r.sku.toUpperCase())
+                        ? "Held by a checkout that's still open. Leave it."
+                        : "Stuck: no open checkout holds it. Open it and press Mark Listed or Back to In stock to put it back on sale."}
+                    </span>
+                  )}
                 </span>
                 <span className="text-sm tabular-nums text-right whitespace-nowrap">
                   {r.listPrice !== null ? formatAUD(r.listPrice) : <span className="text-muted">no price</span>}
