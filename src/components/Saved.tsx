@@ -85,7 +85,7 @@ export function SaveHeart({ item, overlay = false }: { item: Recent; overlay?: b
       className={`inline-flex items-center gap-2 rounded-full border px-6 py-3 font-medium ${saved ? "border-pink-400 text-pink-400" : "border-border hover:border-brand"}`}
     >
       {heart}
-      {saved ? "Saved" : "Save"}
+      {saved ? "Saved for later" : "Save for later"}
     </button>
   );
 }

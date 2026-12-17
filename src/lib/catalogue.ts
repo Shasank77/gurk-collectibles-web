@@ -249,8 +249,23 @@ export function clearCatalogueCache() {
   void purgeShopPages(site.url, categories.map((c) => c.slug));
 }
 
+/** In this category's list? Graded Japanese slabs live under Japanese but also show under Graded, where collectors look. */
+export function inCategory(p: Product, slug: CategorySlug): boolean {
+  return categoryOf(p) === slug || (slug === "graded" && categoryOf(p) === "japanese" && GRADERS.test(p.condition));
+}
+
 export async function getProductsIn(slug: CategorySlug): Promise<Product[]> {
-  return (await getProducts()).filter((p) => categoryOf(p) === slug);
+  return (await getProducts()).filter((p) => inCategory(p, slug));
+}
+
+/** Categories with something in stock (all of them if the stock can't be read), for menus that shouldn't lead nowhere. */
+export async function stockedCategories(): Promise<(typeof categories)[number][]> {
+  try {
+    const products = await getProducts();
+    return categories.filter((c) => products.some((p) => inCategory(p, c.slug)));
+  } catch {
+    return categories;
+  }
 }
 
 export async function getProductBySlug(slug: string): Promise<Product | undefined> {

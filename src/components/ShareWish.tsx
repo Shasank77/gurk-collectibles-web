@@ -31,7 +31,7 @@ export function ShareWish({ url, title, price }: { url: string; title: string; p
   return (
     <div className="space-y-1">
       <button onClick={share} className="rounded-full border border-border px-6 py-3 font-medium hover:border-brand">
-        🎁 Send to my wish list
+        🎁 Share as a gift idea
       </button>
       {done && <p className="text-xs text-muted" role="status">{done}</p>}
     </div>
