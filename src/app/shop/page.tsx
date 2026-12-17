@@ -27,6 +27,8 @@ export default async function Shop({ searchParams }: Props) {
         <p className="text-muted mt-1">
           {products.length} items in stock, shipped Australia-wide from Grafton NSW.{" "}
           <Link prefetch={false} href="/sets" className="text-brand underline underline-offset-2">Shop by set →</Link>
+          {" · "}
+          <Link prefetch={false} href="/pokemon" className="text-brand underline underline-offset-2">Shop by Pokémon →</Link>
         </p>
       </div>
       <div className="flex flex-wrap gap-2">
