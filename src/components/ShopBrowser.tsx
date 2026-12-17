@@ -90,7 +90,7 @@ export function ShopBrowser({ base, products, browse }: { base: string; products
             href={browseHref(base, { ...browse, page: page + 1 })}
             className="rounded-full border border-border px-6 py-3 font-medium hover:border-brand"
           >
-            Show {Math.min(left, PAGE_SIZE)} more
+            Show {Math.min(left, PAGE_SIZE)} more ({left} left)
           </Link>
           <span className="text-xs text-muted">
             Showing {items.length} of {found.length}
