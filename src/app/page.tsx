@@ -9,6 +9,7 @@ import { FeaturedDeal } from "@/components/FeaturedDeal";
 import { BuyerQuotes } from "@/components/BuyerQuotes";
 import { featuredDeal } from "@/lib/featured";
 import { jsonLd } from "@/lib/jsonLd";
+import { giftCopy, giftSeason } from "@/lib/giftGuide";
 
 const reasons = [
   ["📸", "Honest pictures", "Real photos of graded and higher-value items, label close-ups on slabs. Other cards show the official image, clearly labelled."],
@@ -116,7 +117,7 @@ export default async function Home() {
       </section>
 
       <section className="space-y-3">
-        <h2 className="text-2xl sm:text-3xl font-bold tracking-tight">🎄 Christmas gift ideas</h2>
+        <h2 className="text-2xl sm:text-3xl font-bold tracking-tight">{giftCopy(giftSeason()).homeHeading}</h2>
         <ChipRow>
           <Link prefetch={false} href="/gifts" className="snap-start shrink-0 rounded-full bg-brand text-brand-ink px-4 py-2 text-sm font-medium whitespace-nowrap">
             Gift guide
