@@ -17,7 +17,7 @@
  *
  * GET  ?token=...                     -> { updatedAt, values }  (header row first)
  * POST ?token=...  { action: "add", item, type, condition, status, cost, listPrice, notes, photos: [{ name, mimeType, data(base64) }] }
- * POST ?token=...  { action: "update", sku, item?, condition?, description?, status?, listPrice?, soldPrice?, soldDate?, postage?, fees?,
+ * POST ?token=...  { action: "update", sku, item?, condition?, description?, status?, cost?, marketValue?, listPrice?, soldPrice?, soldDate?, postage?, fees?,
  *                    notes?, appendNote?, addPhotos?: [...], photos?: [ { url } | { name, mimeType, data } ] (final order, replaces all) }
  * POST ?token=...  { action: "duplicate", sku }  -> copies the row as another unit with SKU <sku>-2, -3, ... (In stock)
  *
@@ -241,6 +241,9 @@ function update_(b) {
     if (b.status === 'Listed' && !get_(sheet, row, cols, 'listed date')) set_(sheet, row, cols, 'listed date', today);
     if (b.status === 'Sold' && !b.soldDate && !get_(sheet, row, cols, 'sold date')) set_(sheet, row, cols, 'sold date', today);
   }
+  // Cost and market value from the admin's bulk edit. Never typed over a formula, so a formula column stays intact.
+  if ('cost' in b) setValueNotFormula_(sheet, row, cols, 'cost', num_(b.cost));
+  if ('marketValue' in b) setValueNotFormula_(sheet, row, cols, 'market value', num_(b.marketValue));
   if ('listPrice' in b) set_(sheet, row, cols, 'list price', num_(b.listPrice));
   if ('soldPrice' in b) set_(sheet, row, cols, 'sold price', num_(b.soldPrice));
   if (b.soldDate) set_(sheet, row, cols, 'sold date', b.soldDate);
@@ -704,6 +707,14 @@ function set_(sheet, row, cols, prefix, value) {
   var c = colFor_(cols, prefix);
   if (!c) return;
   sheet.getRange(row, c).setValue(value === null || value === undefined ? '' : value);
+}
+
+function setValueNotFormula_(sheet, row, cols, prefix, value) {
+  var c = colFor_(cols, prefix);
+  if (!c) return;
+  var cell = sheet.getRange(row, c);
+  if (cell.getFormula()) throw new Error('The ' + prefix + ' cell in row ' + row + ' is a formula, so it was left as it is');
+  cell.setValue(value === null || value === undefined ? '' : value);
 }
 
 function get_(sheet, row, cols, prefix) {

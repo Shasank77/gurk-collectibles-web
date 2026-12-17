@@ -29,6 +29,10 @@ export type UpdateListing = {
   condition?: string;
   description?: string;
   status?: ListingStatus;
+  /** Your cost. Refused by the script if that cell holds a formula. */
+  cost?: number | null;
+  /** Market value (AUD). Refused by the script if that cell holds a formula. */
+  marketValue?: number | null;
   listPrice?: number | null;
   soldPrice?: number | null;
   soldDate?: string;

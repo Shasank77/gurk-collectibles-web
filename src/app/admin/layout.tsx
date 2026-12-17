@@ -8,6 +8,7 @@ export const metadata: Metadata = { robots: { index: false, follow: false } };
 const links = [
   { href: "/admin", label: "Dashboard" },
   { href: "/admin/add", label: "Add listing" },
+  { href: "/admin/bulk", label: "Bulk edit" },
   { href: "/admin/orders", label: "Orders" },
   { href: "/admin/items", label: "Items" },
   { href: "/admin/stock", label: "Stock to fix" },
