@@ -5,6 +5,8 @@ import { listOrders } from "@/lib/adminOrders";
 import { parseSender, type Order } from "@/lib/orderLabels";
 import { formatAUD } from "@/lib/money";
 import { HIGH_VALUE_CHECK } from "@/lib/shipping";
+import { postBy, postByState, shortDay } from "@/lib/postBy";
+import { sydneyDay } from "@/lib/sales";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Orders" };
@@ -15,7 +17,16 @@ const btn = "rounded-full border border-border px-4 py-1.5 text-sm hover:border-
 const when = (ms: number) =>
   new Date(ms).toLocaleString("en-AU", { timeZone: "Australia/Sydney", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
 
+function PostBy({ o }: { o: Order }) {
+  const by = shortDay(postBy(o.created));
+  const state = postByState(o.created, sydneyDay());
+  if (state === "late") return <p className="rounded-lg bg-red-500/15 text-red-300 px-3 py-2 text-sm">Late: this was due in the post by {by}.</p>;
+  if (state === "due") return <p className="rounded-lg bg-amber-400/15 text-amber-300 px-3 py-2 text-sm">Post today ({by}).</p>;
+  return <p className="text-sm text-muted">Post by {by}.</p>;
+}
+
 function OrderCard({ o, show }: { o: Order; show: string }) {
+  const blocked = Boolean(o.cancelRequested) || o.refunded > 0;
   return (
     <div className={`rounded-xl border p-4 space-y-3 ${o.highValue && !o.shipped ? "border-amber-400" : "border-border"}`}>
       <div className="flex flex-wrap items-baseline justify-between gap-2">
@@ -62,6 +73,7 @@ function OrderCard({ o, show }: { o: Order; show: string }) {
       )}
       {o.refunded > 0 && <p className="rounded-lg bg-surface px-3 py-2 text-sm text-muted">Refunded {formatAUD(o.refunded)} in Stripe.</p>}
       {o.highValue && !o.shipped && <p className="rounded-lg bg-amber-400/15 text-amber-300 px-3 py-2 text-sm">⚠ {HIGH_VALUE_CHECK}</p>}
+      {!o.shipped && !blocked && <PostBy o={o} />}
       {o.shipped ? (
         <form action={shipOrder} className="flex flex-wrap items-center gap-3 text-sm">
           <input type="hidden" name="id" value={o.id} />
@@ -97,6 +109,18 @@ function OrderCard({ o, show }: { o: Order; show: string }) {
             placeholder={o.tier.id === "letter" ? "No tracking (letter)" : "Tracking number"}
             className="rounded-lg border border-border bg-background px-3 py-1.5 text-base w-52"
           />
+          <input
+            name="postage"
+            inputMode="decimal"
+            placeholder="Postage paid $"
+            aria-label="Postage you paid"
+            className="rounded-lg border border-border bg-background px-3 py-1.5 text-base w-36"
+          />
+          {o.tier.id !== "letter" && (
+            <label className="flex items-center gap-1.5 text-sm">
+              <input type="checkbox" name="photo" required className="h-4 w-4" /> Parcel photo saved
+            </label>
+          )}
           <button className={btn}>Mark shipped</button>
         </form>
       )}
@@ -156,7 +180,7 @@ export default async function Orders({ searchParams }: Props) {
         )}
       </div>
 
-      <nav className="flex gap-2 text-sm">
+      <nav className="flex flex-wrap gap-2 text-sm">
         {[
           ["toship", `To ship (${toShip.length})`],
           ["shipped", "Shipped"],
@@ -166,6 +190,11 @@ export default async function Orders({ searchParams }: Props) {
             {label}
           </Link>
         ))}
+        {toShip.length > 1 && (
+          <Link prefetch={false} href="/admin/orders/print/all" className={btn}>
+            Print all labels
+          </Link>
+        )}
       </nav>
 
       {!list.length && !error && <p className="text-muted text-sm">{show === "toship" ? "Nothing to ship. 🎉" : "No orders here."}</p>}
