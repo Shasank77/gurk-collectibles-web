@@ -17,7 +17,7 @@
  *
  * GET  ?token=...                     -> { updatedAt, values }  (header row first)
  * POST ?token=...  { action: "add", item, type, condition, status, cost, listPrice, notes, photos: [{ name, mimeType, data(base64) }] }
- * POST ?token=...  { action: "update", sku, item?, condition?, description?, status?, listPrice?, soldPrice?, soldDate?, postage?, fees?,
+ * POST ?token=...  { action: "update", sku, item?, condition?, description?, status?, cost?, marketValue?, listPrice?, soldPrice?, soldDate?, postage?, fees?,
  *                    notes?, appendNote?, addPhotos?: [...], photos?: [ { url } | { name, mimeType, data } ] (final order, replaces all) }
  * POST ?token=...  { action: "duplicate", sku }  -> copies the row as another unit with SKU <sku>-2, -3, ... (In stock)
  *
@@ -40,6 +40,11 @@
  *                    to the same address every 60 seconds and MAIL_DAILY_CAP a day, so a spammer can't use the site's
  *                    sign-in form to flood an inbox or use up the quota. First run after this version asks for
  *                    "Send email as you" permission.
+ *
+ * POST ?token=...  { action: "enquiry", enquiry: { name, email, phone, location, kinds, cardCount, details, askingPrice } }
+ *                    -> "Sell us your collection" form: adds a row to the "Buy enquiries" tab (created if missing) and
+ *                    emails it to this Google account (counts toward MAIL_DAILY_CAP; the row is saved even when the
+ *                    day's email allowance is used up).
  *
  * Status "Removed" hides an item from the website without deleting its row (the history stays).
  */
@@ -121,6 +126,45 @@ function mail_(b) {
   return { ok: true };
 }
 
+var ENQUIRY_TAB = 'Buy enquiries';
+var ENQUIRY_FIELDS = ['name', 'email', 'phone', 'location', 'kinds', 'cardCount', 'details', 'askingPrice'];
+
+/** Saves a sell-us enquiry to its own tab and emails it to the shop's Google account. */
+function enquiry_(b) {
+  var q = b.enquiry || {};
+  var clean = function (v, max) { return String(v === null || v === undefined ? '' : v).replace(/^[=+\-@]/, "'$&").slice(0, max); };
+  var row = [Utilities.formatDate(new Date(), 'Australia/Sydney', 'yyyy-MM-dd HH:mm')].concat(ENQUIRY_FIELDS.map(function (f) {
+    return clean(Array.isArray(q[f]) ? q[f].join(', ') : q[f], f === 'details' ? 3000 : 200);
+  }));
+  if (!row[1] || !row[2]) throw new Error('Name and email are required');
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var sheet = ss.getSheetByName(ENQUIRY_TAB);
+  if (!sheet) {
+    sheet = ss.insertSheet(ENQUIRY_TAB);
+    sheet.appendRow(['Received', 'Name', 'Email', 'Phone', 'Suburb/state', 'Has', 'Cards', 'Details', 'Asking price', 'Status']);
+    sheet.getRange(1, 1, 1, 10).setFontWeight('bold');
+  }
+  sheet.appendRow(row.concat(['New']));
+
+  var mailed = false;
+  try {
+    var cache = CacheService.getScriptCache();
+    var day = 'mailday:' + Utilities.formatDate(new Date(), 'Australia/Sydney', 'yyyyMMdd');
+    var sent = Number(cache.get(day) || 0);
+    var me = Session.getEffectiveUser().getEmail();
+    if (me && sent < MAIL_DAILY_CAP && MailApp.getRemainingDailyQuota() >= 5) {
+      var text = ENQUIRY_FIELDS.map(function (f, i) { return f + ': ' + row[i + 1]; }).join('\n') +
+        '\n\nSaved in the "' + ENQUIRY_TAB + '" tab. Reply to this email to answer the seller.';
+      var opts = { name: 'Gurk Collectibles website' };
+      if (oneAddress_(row[2])) opts.replyTo = row[2];
+      MailApp.sendEmail(me, 'Sell-us enquiry: ' + row[1].slice(0, 60), text, opts);
+      cache.put(day, String(sent + 1), 6 * 60 * 60);
+      mailed = true;
+    }
+  } catch (x) { /* the row is saved; the email is a bonus */ }
+  return { ok: true, mailed: mailed };
+}
+
 function doPost(e) {
   var err = checkToken_(e);
   if (err) return json_({ error: err });
@@ -147,6 +191,7 @@ function doPost(e) {
     if (body.action === 'release') return json_(release_(body));
     if (body.action === 'stockImages') return json_(stockImages_(body));
     if (body.action === 'sales') return json_(saveSales_(body));
+    if (body.action === 'enquiry') return json_(enquiry_(body));
     return json_({ error: 'Unknown action' });
   } catch (x) {
     return json_({ error: String(x && x.message || x) });
@@ -196,6 +241,9 @@ function update_(b) {
     if (b.status === 'Listed' && !get_(sheet, row, cols, 'listed date')) set_(sheet, row, cols, 'listed date', today);
     if (b.status === 'Sold' && !b.soldDate && !get_(sheet, row, cols, 'sold date')) set_(sheet, row, cols, 'sold date', today);
   }
+  // Cost and market value from the admin's bulk edit. Never typed over a formula, so a formula column stays intact.
+  if ('cost' in b) setValueNotFormula_(sheet, row, cols, 'cost', num_(b.cost));
+  if ('marketValue' in b) setValueNotFormula_(sheet, row, cols, 'market value', num_(b.marketValue));
   if ('listPrice' in b) set_(sheet, row, cols, 'list price', num_(b.listPrice));
   if ('soldPrice' in b) set_(sheet, row, cols, 'sold price', num_(b.soldPrice));
   if (b.soldDate) set_(sheet, row, cols, 'sold date', b.soldDate);
@@ -205,7 +253,10 @@ function update_(b) {
   if ('notes' in b) set_(sheet, row, cols, 'notes', b.notes);
   if (b.appendNote) {
     var current = String(get_(sheet, row, cols, 'notes') || '');
-    set_(sheet, row, cols, 'notes', current ? current + '; ' + b.appendNote : b.appendNote);
+    // Stripe retries a webhook until it gets a 200, so the same order note can arrive twice: add it once.
+    if (current.indexOf(String(b.appendNote)) === -1) {
+      set_(sheet, row, cols, 'notes', current ? current + '; ' + b.appendNote : b.appendNote);
+    }
   }
   if (b.photos) {
     // Final list in order: keep { url } entries, save { data } entries to Drive.
@@ -656,6 +707,14 @@ function set_(sheet, row, cols, prefix, value) {
   var c = colFor_(cols, prefix);
   if (!c) return;
   sheet.getRange(row, c).setValue(value === null || value === undefined ? '' : value);
+}
+
+function setValueNotFormula_(sheet, row, cols, prefix, value) {
+  var c = colFor_(cols, prefix);
+  if (!c) return;
+  var cell = sheet.getRange(row, c);
+  if (cell.getFormula()) throw new Error('The ' + prefix + ' cell in row ' + row + ' is a formula, so it was left as it is');
+  cell.setValue(value === null || value === undefined ? '' : value);
 }
 
 function get_(sheet, row, cols, prefix) {
