@@ -21,6 +21,12 @@
  *                    notes?, appendNote?, addPhotos?: [...], photos?: [ { url } | { name, mimeType, data } ] (final order, replaces all) }
  * POST ?token=...  { action: "duplicate", sku }  -> copies the row as another unit with SKU <sku>-2, -3, ... (In stock)
  *
+ * POST ?token=...  { action: "reserve", skus: [...] }  -> checkout: all or nothing, under the script lock. Every SKU must
+ *                    still be Listed or In stock (and unsold); then all are set Reserved in one go.
+ *                    -> { ok: true, prev: { SKU: "Listed" | "In stock" } } or { ok: false, taken: [SKUs already gone] }
+ * POST ?token=...  { action: "release", items: [{ sku, status }] }  -> puts reserved items back on sale, but only rows
+ *                    that are still Reserved (a row marked Sold or Removed by hand meanwhile is left alone).
+ *
  * POST ?token=...  { action: "stockImages", limit? }  -> fills the "Stock image" column for rows without photos:
  *                    English singles from the free Pokémon TCG API (official card scans), sealed product from TCGCSV
  *                    (tcgcsv.com, a free daily mirror of the TCGplayer catalogue). Never touches the Photos column.
@@ -137,6 +143,8 @@ function doPost(e) {
     if (body.action === 'add') return json_(add_(body));
     if (body.action === 'update') return json_(update_(body));
     if (body.action === 'duplicate') return json_(duplicate_(body));
+    if (body.action === 'reserve') return json_(reserve_(body));
+    if (body.action === 'release') return json_(release_(body));
     if (body.action === 'stockImages') return json_(stockImages_(body));
     if (body.action === 'sales') return json_(saveSales_(body));
     return json_({ error: 'Unknown action' });
@@ -246,6 +254,69 @@ function duplicate_(b) {
   ['listed date', 'sold price', 'sold date', 'postage'].forEach(function (p) { set_(sheet, row, cols, p, ''); });
   set_(sheet, row, cols, 'notes', 'Another unit of ' + String(b.sku).trim().toUpperCase());
   return { ok: true, sku: sku, row: row };
+}
+
+/* ---------- checkout holds ---------- */
+
+var RESERVABLE = ['listed', 'in stock'];
+
+/** SKU (upper case) -> { row, status, sold } for every data row, read in one go. */
+function skuIndex_(sheet, cols) {
+  var last = sheet.getLastRow();
+  var out = {};
+  if (last < FIRST_DATA_ROW) return out;
+  var cSku = colFor_(cols, 'sku'), cStatus = colFor_(cols, 'status'), cSold = colFor_(cols, 'sold date');
+  var grid = sheet.getRange(FIRST_DATA_ROW, 1, last - FIRST_DATA_ROW + 1, sheet.getLastColumn()).getValues();
+  grid.forEach(function (r, i) {
+    var sku = String(r[cSku - 1]).trim().toUpperCase();
+    if (!sku || out[sku]) return;
+    out[sku] = {
+      row: FIRST_DATA_ROW + i,
+      status: String(r[cStatus - 1]).trim(),
+      sold: cSold ? String(r[cSold - 1]).trim() !== '' : false,
+    };
+  });
+  return out;
+}
+
+/**
+ * Checkout hold, all or nothing. doPost already holds the script lock, so two buyers can't both pass the check for
+ * the same one-off card: the second one sees it Reserved and gets it back in `taken`.
+ */
+function reserve_(b) {
+  var skus = (b.skus || []).map(function (s) { return String(s).trim().toUpperCase(); }).filter(String);
+  if (!skus.length) throw new Error('No SKUs to reserve');
+  var sheet = inventory_();
+  var cols = columns_(sheet);
+  var cStatus = colFor_(cols, 'status');
+  var index = skuIndex_(sheet, cols);
+  var taken = [], prev = {};
+  skus.forEach(function (sku) {
+    var hit = index[sku];
+    if (!hit || hit.sold || RESERVABLE.indexOf(hit.status.toLowerCase()) < 0) taken.push(sku);
+    else prev[sku] = hit.status.toLowerCase() === 'listed' ? 'Listed' : 'In stock';
+  });
+  if (taken.length) return { ok: false, taken: taken };
+  skus.forEach(function (sku) { sheet.getRange(index[sku].row, cStatus).setValue('Reserved'); });
+  return { ok: true, prev: prev };
+}
+
+/** Ends a checkout hold: each row goes back to its earlier status only if it is still Reserved. */
+function release_(b) {
+  var items = b.items || [];
+  var sheet = inventory_();
+  var cols = columns_(sheet);
+  var cStatus = colFor_(cols, 'status');
+  var index = skuIndex_(sheet, cols);
+  var released = [], skipped = [];
+  items.forEach(function (it) {
+    var sku = String(it && it.sku || '').trim().toUpperCase();
+    var hit = index[sku];
+    if (!hit || hit.status.toLowerCase() !== 'reserved') { if (sku) skipped.push(sku); return; }
+    sheet.getRange(hit.row, cStatus).setValue(it.status === 'Listed' ? 'Listed' : 'In stock');
+    released.push(sku);
+  });
+  return { ok: true, released: released, skipped: skipped };
 }
 
 /* ---------- stock images (Pokémon TCG API) ---------- */
