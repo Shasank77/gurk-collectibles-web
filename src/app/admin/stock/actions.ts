@@ -1,6 +1,7 @@
 "use server";
 
 import { redirect } from "next/navigation";
+import { requireAdmin } from "@/lib/requireAdmin";
 import { baseSku, clearCatalogueCache } from "@/lib/catalogue";
 import { dropTenPercent } from "@/lib/inventory/health";
 import { isRemoved, isSold } from "@/lib/inventory/metrics";
@@ -16,6 +17,7 @@ const back = (msg: string) => redirect(`/admin/stock?msg=${encodeURIComponent(ms
  * `was` is the price on the page you pressed; if the Sheet has changed since, nothing is changed.
  */
 export async function dropPrice(form: FormData) {
+  await requireAdmin();
   const sku = String(form.get("sku") ?? "").trim().toUpperCase();
   const was = Number(form.get("was"));
   let msg: string;
