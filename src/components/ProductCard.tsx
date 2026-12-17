@@ -88,8 +88,15 @@ export function ProductCard({ product, eager = false }: { product: Product; eage
         </div>
         <div className="flex items-center justify-between">
           <span className="rounded-full bg-accent/15 text-accent px-2.5 py-0.5 text-sm font-semibold">
+            <span className="sr-only">Price: </span>
             {product.price === null ? "Make an offer" : formatAUD(product.price)}
-            {product.wasPrice !== undefined && <s className="ml-1.5 text-xs font-normal text-muted">{formatAUD(product.wasPrice)}</s>}
+            {product.wasPrice !== undefined && (
+              <s className="ml-1.5 text-xs font-normal text-muted">
+                <span className="sr-only">, was </span>
+                {formatAUD(product.wasPrice)}
+              </s>
+            )}
+            <span className="sr-only">. </span>
           </span>
           <span className="text-xs text-muted text-right ml-2">
             {unitsOf(product).length > 1 ? `${unitsOf(product).length} available` : product.condition}

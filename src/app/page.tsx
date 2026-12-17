@@ -2,7 +2,7 @@ import { freeShippingOver } from "@/lib/checkout";
 import Link from "next/link";
 import { browseHref, filterProducts, parseBrowse, priceBands } from "@/lib/browse";
 import { ChipRow, Spotlight, SwipeGrid } from "@/components/SwipeRow";
-import { categories, getProducts, getSales } from "@/lib/catalogue";
+import { categories, getProducts, getSales, inCategory } from "@/lib/catalogue";
 import { SaleBanner } from "@/components/SaleBadge";
 import { site } from "@/lib/site";
 import { FeaturedDeal } from "@/components/FeaturedDeal";
@@ -93,7 +93,7 @@ export default async function Home() {
       <section className="space-y-4">
         <h2 className="text-2xl sm:text-3xl font-bold tracking-tight">Shop by category</h2>
         <ChipRow>
-          {categories.map((c) => (
+          {categories.filter((c) => products.some((p) => inCategory(p, c.slug))).map((c) => (
             <Link prefetch={false} key={c.slug} href={`/shop/${c.slug}`} className="snap-start shrink-0 w-36 sm:w-44 rounded-2xl glass holo-hover p-4">
               <p className="text-2xl" aria-hidden>
                 {categoryIcon[c.slug] ?? "✨"}

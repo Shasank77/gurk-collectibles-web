@@ -2,7 +2,7 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import { ShopBrowser } from "@/components/ShopBrowser";
 import { parseBrowse } from "@/lib/browse";
-import { categories, categoryOf, getProducts, getSales } from "@/lib/catalogue";
+import { categories, getProducts, getSales, inCategory } from "@/lib/catalogue";
 import { SaleBanner } from "@/components/SaleBadge";
 import { FeaturedDeal } from "@/components/FeaturedDeal";
 import { featuredDeal } from "@/lib/featured";
@@ -31,7 +31,7 @@ export default async function Shop({ searchParams }: Props) {
       </div>
       <div className="flex flex-wrap gap-2">
         {categories.map((c) => {
-          const n = products.filter((p) => categoryOf(p) === c.slug).length;
+          const n = products.filter((p) => inCategory(p, c.slug)).length;
           return n ? (
             <Link prefetch={false} key={c.slug} href={`/shop/${c.slug}`} className="rounded-full border border-border px-4 py-1.5 text-sm hover:border-brand">
               {c.name} <span className="text-muted tabular-nums">({n})</span>

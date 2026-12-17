@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { site } from "@/lib/site";
-import { categories } from "@/lib/catalogue";
+import { stockedCategories } from "@/lib/catalogue";
 import { policyLinks } from "@/components/PolicyPage";
 import { SavedLink } from "@/components/Saved";
 
@@ -8,7 +8,8 @@ const heading = "font-semibold text-foreground mb-2";
 const link = "hover:text-brand";
 
 /** Grouped footer: Shop, Help, Follow us, then the business details in one line at the bottom. */
-export function Footer() {
+export async function Footer() {
+  const shopCategories = await stockedCategories();
   return (
     <footer className="border-t border-border bg-surface-solid/60 mt-16 text-sm text-muted">
       <div className="max-w-6xl mx-auto px-4 py-10 grid gap-8 grid-cols-2 sm:grid-cols-4">
@@ -24,7 +25,7 @@ export function Footer() {
         <nav aria-label="Shop">
           <p className={heading}>Shop</p>
           <ul className="space-y-1.5">
-            {categories.map((c) => (
+            {shopCategories.map((c) => (
               <li key={c.slug}>
                 <Link prefetch={false} href={`/shop/${c.slug}`} className={link}>{c.name}</Link>
               </li>
