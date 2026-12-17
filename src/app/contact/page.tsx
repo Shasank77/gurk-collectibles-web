@@ -14,6 +14,10 @@ export default function Contact() {
         <li>eBay: <a href={site.ebayUrl}>message us through our store</a></li>
         <li>Selling cards? Use the <a href="/we-buy">sell your cards form</a>.</li>
       </ul>
+      <p>
+        We only take payment through this site&apos;s checkout or eBay, never by bank transfer in a message.{" "}
+        <a href="/payments">How to stay safe from scams</a>.
+      </p>
     </Prose>
   );
 }

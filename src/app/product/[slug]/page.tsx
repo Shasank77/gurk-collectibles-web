@@ -207,7 +207,7 @@ export default async function ProductPage({ params }: Props) {
               ["★ " + site.ebayFeedback, `${site.ebayOrders} eBay orders`, site.ebayUrl],
               ["Ships in 2 business days", `From ${site.location}, Australia Post`, "/shipping"],
               site.checkoutOpen
-                ? ["Secure checkout", "Stripe: card, Apple Pay, Google Pay", "/shipping"]
+                ? ["Secure checkout", "Stripe: card, Apple Pay, Google Pay", "/payments"]
                 : ["eBay buyer protection", "Buy through our eBay store", site.ebayUrl],
             ].map(([t, s, href]) => (
               <li key={t}>

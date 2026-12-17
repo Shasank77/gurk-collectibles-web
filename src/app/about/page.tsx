@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Prose } from "@/components/Prose";
 import { site } from "@/lib/site";
+import { AbnLink } from "@/components/AbnLink";
 
 export const metadata: Metadata = { title: "About", alternates: { canonical: "/about" } };
 
@@ -17,8 +18,14 @@ export default function About() {
         Every item is checked in hand, priced from recent sales, and packed like it&apos;s going into our own binder.
       </p>
       <p>
-        Gurk Collectibles is a registered Australian business{site.abn ? ` (ABN ${site.abn})` : ""}. All prices are in
-        Australian dollars and include GST.
+        Gurk Collectibles is a registered Australian business
+        {site.abn && (
+          <>
+            {" ("}
+            <AbnLink abn={site.abn} />)
+          </>
+        )}
+        . All prices are in Australian dollars and include GST. See <a href="/payments">how paying works</a>.
       </p>
     </Prose>
   );
