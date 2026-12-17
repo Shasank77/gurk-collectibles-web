@@ -142,7 +142,8 @@ export function toProduct(r: InventoryRow): Product {
     sku: r.sku,
     name: parts.name,
     set: parts.set,
-    rarity: parts.rarity || undefined,
+    // A placeholder such as "None" isn't a rarity; leave it off titles and the details table.
+    rarity: parts.rarity && !/^(none|n\/?a|-|—|unknown)$/i.test(parts.rarity) ? parts.rarity : undefined,
     number: parts.number || undefined,
     language: parts.language,
     type: r.type,
