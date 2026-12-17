@@ -8,8 +8,8 @@ export const SELL_DOWN_PLAN: { month: string; target: number }[] = [
   { month: "2027-05", target: 2000 },
 ];
 
-/** Rule L4: list at least this many items a day. */
-export const DAILY_LISTING_COUNT = 5;
+/** Rule L4: items to list each day (2, to match the daily picks). */
+export const DAILY_LISTING_COUNT = 2;
 
 /** Rule S5: cards under this go in lots and bundles, never one by one. */
 export const LOT_THRESHOLD = 20;
