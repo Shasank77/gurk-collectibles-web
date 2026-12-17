@@ -21,7 +21,15 @@ export default async function Items({ searchParams }: Props) {
   const needle = q.trim().toLowerCase();
   const rows = inv.rows
     .filter((r) =>
-      show === "sold" ? isSold(r) : show === "removed" ? isRemoved(r) : show === "all" ? true : !isSold(r) && !isRemoved(r),
+      show === "sold"
+        ? isSold(r)
+        : show === "removed"
+          ? isRemoved(r)
+          : show === "reserved"
+            ? r.status.toLowerCase() === "reserved"
+            : show === "all"
+              ? true
+              : !isSold(r) && !isRemoved(r),
     )
     .filter((r) => !needle || `${r.sku} ${r.item} ${r.type}`.toLowerCase().includes(needle))
     .sort((a, b) => (b.listPrice ?? b.marketValue ?? 0) - (a.listPrice ?? a.marketValue ?? 0))
@@ -40,6 +48,7 @@ export default async function Items({ searchParams }: Props) {
         <select name="show" defaultValue={show} className="rounded-lg border border-border bg-surface px-3 py-2">
           <option value="open">Not sold</option>
           <option value="sold">Sold</option>
+          <option value="reserved">Reserved</option>
           <option value="removed">Removed</option>
           <option value="all">All</option>
         </select>
