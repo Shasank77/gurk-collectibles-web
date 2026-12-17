@@ -1,6 +1,6 @@
 import { isKept, isSold } from "@/lib/inventory/metrics";
 import type { InventoryRow } from "@/lib/inventory/parse";
-import { loadInventory } from "@/lib/inventory/source";
+import { forgetInventory, loadInventory } from "@/lib/inventory/source";
 import { site } from "@/lib/site";
 import { purgeShopPages } from "@/lib/edgeCache";
 import { bestSale, salePrice, sydneyDay, type Sale } from "@/lib/sales";
@@ -245,6 +245,7 @@ export async function getProducts(): Promise<Product[]> {
 /** Call after a change to the Sheet so the shop shows it straight away. */
 export function clearCatalogueCache() {
   cache = null;
+  forgetInventory();
   // Also drop the cached home and shop pages (product pages refresh within 5 minutes).
   void purgeShopPages(site.url, categories.map((c) => c.slug));
 }

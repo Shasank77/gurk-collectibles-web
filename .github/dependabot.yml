@@ -1,0 +1,21 @@
+# Weekly pull requests for security fixes and updates. Nothing merges by itself: review and merge each one.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      timezone: Australia/Sydney
+    open-pull-requests-limit: 5
+    groups:
+      # One PR for Next.js, its lint config and the Cloudflare adapter, which have to move together.
+      next-and-cloudflare:
+        patterns: ["next", "eslint-config-next", "@opennextjs/*", "wrangler"]
+      dev-tools:
+        dependency-type: development
+        update-types: [minor, patch]
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly

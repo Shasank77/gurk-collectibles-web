@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { altOf, type Product, slugOf, titleOf, unitsOf } from "@/lib/catalogue";
 import { formatAUD } from "@/lib/money";
-import { sized } from "@/lib/images";
+import { CARD_SIZES, cardSrcSet, sized } from "@/lib/images";
 import { CardBack } from "@/components/CardBack";
 import { SaleBadge } from "@/components/SaleBadge";
 import { SaveHeart } from "@/components/Saved";
@@ -14,6 +14,8 @@ export function ProductImage({ product, large = false, eager = false }: { produc
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src={sized(src, large ? 800 : 400)}
+          srcSet={large ? undefined : cardSrcSet(src)}
+          sizes={large ? undefined : CARD_SIZES}
           alt={altOf(product, product.stockImage ? (/sealed/i.test(product.type) ? "official product image" : "official card image") : "front")}
           width={large ? 600 : 300}
           height={large ? 800 : 400}

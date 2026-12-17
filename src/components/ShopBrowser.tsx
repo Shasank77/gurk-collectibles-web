@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { ProductGrid } from "@/components/ProductCard";
 import { SearchBox } from "@/components/SearchBox";
-import { browseHref, filterProducts, gradesOf, LANGS, PAGE_SIZE, priceBands, setsOf, showUpTo, SORTS, type Browse } from "@/lib/browse";
+import { browseHref, filterProducts, gradesOf, LANGS, PAGE_SIZE, priceBands, savingOf, setsOf, showUpTo, SORTS, type Browse } from "@/lib/browse";
 import type { Product } from "@/lib/catalogue";
 import { CARD_CONDITIONS, conditionGroup } from "@/lib/conditions";
 import { site } from "@/lib/site";
@@ -16,7 +16,10 @@ const chip = "inline-flex items-center min-h-11 rounded-full border px-3.5 text-
 export function ShopBrowser({ base, products, browse }: { base: string; products: Product[]; browse: Browse }) {
   const found = filterProducts(products, browse);
   const { items, page, pages, left } = showUpTo(found, browse.page);
-  const active = [browse.min !== null || browse.max !== null, !!browse.cond, !!browse.lang, !!browse.grade].filter(Boolean).length;
+  const active = [browse.min !== null || browse.max !== null, !!browse.cond, !!browse.lang, !!browse.grade, !!browse.sale].filter(Boolean).length;
+  // "Biggest saving" only means something while a sale is on.
+  const onSale = products.filter((p) => savingOf(p) > 0).length;
+  const sorts = SORTS.filter((x) => x.sort !== "saving" || onSale > 0 || browse.sort === "saving");
   const filtered = !!browse.q || !!browse.set || active > 0;
   const sets = setsOf(products);
 
@@ -25,7 +28,7 @@ export function ShopBrowser({ base, products, browse }: { base: string; products
       <form action={base} className="flex flex-wrap gap-2" role="search">
         <SearchBox defaultValue={browse.q} />
         <select name="sort" defaultValue={browse.sort} aria-label="Sort" className="rounded-full border border-border bg-surface px-3 py-2 text-sm">
-          {SORTS.map((x) => (
+          {sorts.map((x) => (
             <option key={x.sort} value={x.sort}>
               {x.label}
             </option>
@@ -47,6 +50,7 @@ export function ShopBrowser({ base, products, browse }: { base: string; products
         {browse.cond && <input type="hidden" name="cond" value={browse.cond.toLowerCase().replace(/\s+/g, "-")} />}
         {browse.lang && <input type="hidden" name="lang" value={LANGS.find((l) => l.lang === browse.lang)!.slug} />}
         {browse.grade && <input type="hidden" name="grade" value={browse.grade.toLowerCase().replace(/\s+/g, "-")} />}
+        {browse.sale && <input type="hidden" name="sale" value="1" />}
         <button className="rounded-full bg-brand text-brand-ink px-5 py-2 text-sm font-medium">Search</button>
       </form>
 
@@ -105,6 +109,7 @@ function FilterChips({ base, products, browse, wrap = false }: { base: string; p
   const bothLangs = products.some((p) => p.language === "Japanese") && products.some((p) => p.language === "English" && !/coin|banknote/i.test(p.type));
   // Grade chips (PSA 10, CGC 9.5 ...) where slabs are listed.
   const grades = gradesOf(products);
+  const onSale = products.filter((p) => savingOf(p) > 0).length;
   const row = wrap ? "flex flex-wrap gap-2" : "-mx-4 px-4 flex gap-2 overflow-x-auto [scrollbar-width:none]";
   const link = (on: boolean, href: string, label: string, extra = "") => (
     <Link prefetch={false} key={label} href={href} className={`${chip} ${extra} ${on ? "border-brand text-brand" : "border-border hover:border-brand"}`} aria-current={on || undefined}>
@@ -113,6 +118,16 @@ function FilterChips({ base, products, browse, wrap = false }: { base: string; p
   );
   return (
     <div className="space-y-3">
+      {onSale > 0 && (
+        <div className={row} aria-label="On sale">
+          {link(
+            !!browse.sale,
+            browseHref(base, { ...browse, sale: !browse.sale, sort: browse.sale ? browse.sort : "saving", page: 1 }),
+            `🏷️ On sale (${onSale})`,
+            "font-medium",
+          )}
+        </div>
+      )}
       {bothLangs && (
         <div className={row} aria-label="Card language">
           {LANGS.map(({ lang, label }) => {

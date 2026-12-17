@@ -1,12 +1,14 @@
 import { freeShippingOver } from "@/lib/checkout";
 import Link from "next/link";
-import { browseHref, priceBands } from "@/lib/browse";
+import { browseHref, filterProducts, parseBrowse, priceBands } from "@/lib/browse";
 import { ChipRow, Spotlight, SwipeGrid } from "@/components/SwipeRow";
 import { categories, getProducts, getSales, inCategory } from "@/lib/catalogue";
 import { SaleBanner } from "@/components/SaleBadge";
 import { site } from "@/lib/site";
 import { FeaturedDeal } from "@/components/FeaturedDeal";
+import { BuyerQuotes } from "@/components/BuyerQuotes";
 import { featuredDeal } from "@/lib/featured";
+import { jsonLd } from "@/lib/jsonLd";
 
 const reasons = [
   ["📸", "Honest pictures", "Real photos of graded and higher-value items, label close-ups on slabs. Other cards show the official image, clearly labelled."],
@@ -21,10 +23,12 @@ export const dynamic = "force-dynamic";
 
 export default async function Home() {
   const [products, sales] = await Promise.all([getProducts(), getSales()]);
-  const latest = products.slice(0, 8);
   const deal = featuredDeal(products);
   // Spotlight: the priciest items that have a photo, swiped through (never auto-rotating).
   const spotlight = products.filter((p) => p.images.length).sort((a, b) => (b.price ?? 0) - (a.price ?? 0)).slice(0, 6);
+  // New arrivals: newest by the Sheet's Listed date (then SKU), leaving out what Top picks already shows.
+  const shown = new Set(spotlight.map((p) => p.sku));
+  const latest = filterProducts(products, { ...parseBrowse({}), sort: "newest" }).filter((p) => !shown.has(p.sku)).slice(0, 8);
   const trust = [
     `✓ ${site.ebayFeedback} on eBay`,
     `🚚 Free shipping over $${freeShippingOver()}`,
@@ -103,9 +107,9 @@ export default async function Home() {
 
       <section className="space-y-4">
         <div className="flex items-baseline justify-between">
-          <h2 className="text-2xl sm:text-3xl font-bold tracking-tight">Featured</h2>
-          <Link prefetch={false} href="/shop" className="text-sm text-brand">
-            See everything →
+          <h2 className="text-2xl sm:text-3xl font-bold tracking-tight">New arrivals</h2>
+          <Link prefetch={false} href={browseHref("/shop", { sort: "newest" })} className="text-sm text-brand">
+            See all new →
           </Link>
         </div>
         <SwipeGrid products={latest} />
@@ -147,10 +151,12 @@ export default async function Home() {
           Got cards to sell? Tell us what you have →
         </Link>
       </section>
+
+      <BuyerQuotes />
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{
-          __html: JSON.stringify({
+          __html: jsonLd({
             "@context": "https://schema.org",
             "@type": "OnlineStore",
             name: site.name,
