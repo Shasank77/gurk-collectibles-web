@@ -2,6 +2,7 @@ import { Breadcrumbs } from "@/components/Breadcrumbs";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { ShopBrowser } from "@/components/ShopBrowser";
+import { listingShare } from "@/lib/shareImage";
 import { parseBrowse } from "@/lib/browse";
 import { categories, categoryIntros, getProductsIn, type CategorySlug } from "@/lib/catalogue";
 import { freeShippingOver } from "@/lib/checkout";
@@ -19,7 +20,13 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const c = categories.find((x) => x.slug === category);
   if (!c) return { title: "Shop" };
   const title = c.slug === "coins" ? "Australian coins" : `${c.name} Pokémon cards`;
-  return { title, description: `${c.blurb} Shipped from Grafton NSW, prices include GST.`, alternates: { canonical: `/shop/${c.slug}` } };
+  const description = `${c.blurb} Shipped from Grafton NSW, prices include GST.`;
+  return {
+    title,
+    description,
+    alternates: { canonical: `/shop/${c.slug}` },
+    ...listingShare(await getProductsIn(c.slug as CategorySlug), title, description, `/shop/${c.slug}`),
+  };
 }
 
 export default async function CategoryPage({ params, searchParams }: Props) {
