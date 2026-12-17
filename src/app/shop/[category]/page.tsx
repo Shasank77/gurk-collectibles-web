@@ -5,6 +5,7 @@ import { ShopBrowser } from "@/components/ShopBrowser";
 import { parseBrowse } from "@/lib/browse";
 import { categories, categoryIntros, getProductsIn, type CategorySlug } from "@/lib/catalogue";
 import { freeShippingOver } from "@/lib/checkout";
+import { ldJson, productItemList } from "@/lib/structuredData";
 
 type Props = {
   params: Promise<{ category: string }>;
@@ -26,9 +27,10 @@ export default async function CategoryPage({ params, searchParams }: Props) {
   const { category } = await params;
   const c = categories.find((x) => x.slug === category);
   if (!c) notFound();
+  const products = await getProductsIn(c.slug as CategorySlug);
   return (
     <div className="space-y-6">
-      <Breadcrumbs trail={[{ label: "Shop", href: "/shop" }, { label: c.name }]} />
+      <Breadcrumbs trail={[{ label: "Shop", href: "/shop" }, { label: c.name }]} pageUrl={`/shop/${c.slug}`} />
       <div>
         <h1 className="text-3xl font-bold">{c.name}</h1>
         <p className="text-muted mt-1">{c.blurb}</p>
@@ -36,7 +38,8 @@ export default async function CategoryPage({ params, searchParams }: Props) {
           <p className="text-sm text-muted mt-3 max-w-3xl leading-relaxed">{categoryIntros[c.slug]!.replace("{free}", String(freeShippingOver()))}</p>
         )}
       </div>
-      <ShopBrowser base={`/shop/${c.slug}`} products={await getProductsIn(c.slug as CategorySlug)} browse={parseBrowse(sp)} />
+      <ShopBrowser base={`/shop/${c.slug}`} products={products} browse={parseBrowse(sp)} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: ldJson(productItemList(c.name, products)) }} />
     </div>
   );
 }

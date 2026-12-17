@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Prose } from "@/components/Prose";
 import { guideBy, guides, type GuideSlug } from "@/lib/guides";
 import { site } from "@/lib/site";
+import { Breadcrumbs } from "@/components/Breadcrumbs";
 
 /** Layout for one guide: breadcrumb, the article, Article markup, then links to the other guides and the shop. */
 export function Guide({ slug, children }: { slug: GuideSlug; children: React.ReactNode }) {
@@ -18,9 +19,7 @@ export function Guide({ slug, children }: { slug: GuideSlug; children: React.Rea
   };
   return (
     <div className="space-y-10">
-      <p className="text-sm text-muted">
-        <Link prefetch={false} href="/guides" className="hover:text-brand">Guides</Link> › {g.title}
-      </p>
+      <Breadcrumbs trail={[{ label: "Guides", href: "/guides" }, { label: g.title }]} pageUrl={`/guides/${slug}`} />
       <Prose>
         <h1>{g.title}</h1>
         {children}

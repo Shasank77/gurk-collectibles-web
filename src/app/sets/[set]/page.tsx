@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ProductGrid } from "@/components/ProductCard";
 import { getProducts } from "@/lib/catalogue";
 import { productsInSet } from "@/lib/sets";
+import { Breadcrumbs } from "@/components/Breadcrumbs";
+import { ldJson, productItemList } from "@/lib/structuredData";
 
 type Props = { params: Promise<{ set: string }> };
 
@@ -33,9 +34,7 @@ export default async function SetPage({ params }: Props) {
   const jp = items.every((p) => p.language === "Japanese");
   return (
     <div className="space-y-6">
-      <p className="text-sm text-muted">
-        <Link prefetch={false} href="/sets" className="hover:text-brand">All sets</Link> › {name}
-      </p>
+      <Breadcrumbs trail={[{ label: "All sets", href: "/sets" }, { label: name }]} pageUrl={`/sets/${slug}`} />
       <div>
         <h1 className="text-3xl font-bold">{name}</h1>
         <p className="text-muted mt-1">
@@ -44,6 +43,7 @@ export default async function SetPage({ params }: Props) {
         </p>
       </div>
       <ProductGrid products={items} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: ldJson(productItemList(`${name} Pokémon cards`, items)) }} />
     </div>
   );
 }
