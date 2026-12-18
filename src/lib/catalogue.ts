@@ -217,7 +217,8 @@ function sortProducts(a: Product, b: Product) {
 }
 
 const TTL_MS = 5 * 60 * 1000;
-let cache: { at: number; products: Product[]; sales: Sale[]; sold: Product[] } | null = null;
+export type SoldProduct = Product & { soldOn?: string };
+let cache: { at: number; products: Product[]; sales: Sale[]; sold: SoldProduct[] } | null = null;
 
 /** Every public unit (one per Sheet row), cached for 5 minutes per worker so the Sheet isn't hit on every page view. */
 async function getUnits(): Promise<Product[]> {
@@ -226,7 +227,9 @@ async function getUnits(): Promise<Product[]> {
   const today = sydneyDay();
   const products = inv.rows.filter(isPublic).map((r) => withSale(toProduct(r), inv.sales, today)).sort(sortProducts);
   // Sold items keep a page (old links, Google, shared posts) that points buyers to similar cards in stock.
-  const sold = inv.rows.filter((r) => isSold(r) && !isKept(r) && r.status.toLowerCase() !== "removed").map(toProduct);
+  const sold = inv.rows
+    .filter((r) => isSold(r) && !isKept(r) && r.status.toLowerCase() !== "removed")
+    .map((r) => ({ ...toProduct(r), ...(r.soldDate && { soldOn: r.soldDate }) }));
   cache = { at: Date.now(), products, sales: inv.sales, sold };
   return products;
 }
@@ -277,6 +280,30 @@ export async function getBySkuInSlug(slug: string): Promise<Product | undefined>
   return [...units, ...(cache?.sold ?? [])]
     .sort((a, b) => b.sku.length - a.sku.length)
     .find((p) => s.endsWith(`-${p.sku.toLowerCase()}`));
+}
+
+/**
+ * Items sold in the last `days` days (site or eBay), newest first, one per name. Public facts only: the name and
+ * the day it sold, never the price paid. Shows visitors that stock really moves.
+ */
+export function recentlySold(sold: SoldProduct[], today: string, days = 30, n = 8): SoldProduct[] {
+  const since = new Date(Date.parse(`${today}T00:00:00Z`) - days * 86_400_000).toISOString().slice(0, 10);
+  const seen = new Set<string>();
+  return sold
+    .filter((p) => p.soldOn && p.soldOn >= since && p.soldOn <= today)
+    .sort((a, b) => b.soldOn!.localeCompare(a.soldOn!))
+    .filter((p) => {
+      const key = titleOf(p).toLowerCase();
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    })
+    .slice(0, n);
+}
+
+export async function getRecentlySold(): Promise<SoldProduct[]> {
+  await getUnits();
+  return recentlySold(cache?.sold ?? [], sydneyDay());
 }
 
 export const productUrl = (p: Product) => `${site.url}/product/${slugOf(p)}`;
