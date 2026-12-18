@@ -57,9 +57,13 @@ function GradeBadge({ product }: { product: Product }) {
   );
 }
 
+/** Small, quiet label so the card art and price stay the focus; the image alt text says "official image" too. */
 export function StockBadge() {
   return (
-    <span className="absolute bottom-2 left-2 rounded bg-black/70 text-white text-[10px] uppercase tracking-wide px-1.5 py-0.5">
+    <span
+      className="absolute bottom-1.5 left-1.5 rounded-full bg-black/40 backdrop-blur-sm text-white/65 text-[9px] leading-none font-normal px-1.5 py-[3px]"
+      title="Official image, not a photo of this exact copy"
+    >
       Stock image
     </span>
   );

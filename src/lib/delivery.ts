@@ -79,3 +79,17 @@ export function christmasBanner(now: Date): string | null {
   if (m === 12 && d <= 24) return "Heads up: orders placed now may not arrive before Christmas. We still post within 2 business days.";
   return null;
 }
+
+/** The everyday second half of the top banner, outside the gift season. */
+export const EVERGREEN_BANNER = `Posted within ${HANDLING_DAYS} business days from Grafton, NSW`;
+
+/**
+ * What follows "Free shipping over $X" in the top banner. The ANNOUNCEMENT variable in Cloudflare wins when set:
+ * "off" (or "none") hides it, any other text is shown as written, so a sale or holiday note needs no code change.
+ * Unset, it follows the calendar: the Christmas lines up to Christmas Eve, then the evergreen line.
+ */
+export function announcement(now: Date, env: Record<string, string | undefined> = process.env): string | null {
+  const custom = env.ANNOUNCEMENT?.trim();
+  if (custom) return /^(off|none)$/i.test(custom) ? null : custom;
+  return christmasBanner(now) ?? EVERGREEN_BANNER;
+}
