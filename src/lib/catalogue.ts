@@ -81,7 +81,7 @@ export const categoryIntros: Partial<Record<CategorySlug, string>> = {
 
 export const categories: { slug: CategorySlug; name: string; blurb: string }[] = [
   { slug: "singles", name: "Singles", blurb: "Raw cards, condition described honestly." },
-  { slug: "graded", name: "Graded", blurb: "PSA, CGC and BGS slabs with label close-ups." },
+  { slug: "graded", name: "Graded", blurb: "PSA, CGC and BGS slabs, real photos available on request." },
   { slug: "sealed", name: "Sealed", blurb: "Booster boxes, Elite Trainer Boxes and collections." },
   { slug: "japanese", name: "Japanese", blurb: "Japanese singles and sealed product." },
   { slug: "coins", name: "Coins", blurb: "Australian commemorative, carded and proof coins." },

@@ -11,7 +11,7 @@ import { featuredDeal } from "@/lib/featured";
 import { jsonLd } from "@/lib/jsonLd";
 
 const reasons = [
-  ["📸", "Honest pictures", "Real photos of graded and higher-value items, label close-ups on slabs. Other cards show the official image, clearly labelled."],
+  ["📸", "Honest pictures", "Official card and product images are shown on the store, clearly labelled. Real front and back photos and slab close-ups are available on request (or via our eBay store) before you buy."],
   ["💲", "Fair prices", "Priced from recent sold prices, not hype."],
   ["📦", "Packed properly", "Penny sleeve and top loader on every card. Tracked and insured on bigger orders."],
   ["👋", "A real person", "Run from Grafton NSW. Messages answered by the owner."],

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addBusinessDays, christmasBanner, christmasLine, deliveryEstimate, sydneyToday } from "@/lib/delivery";
+import { addBusinessDays, announcement, christmasBanner, christmasLine, deliveryEstimate, EVERGREEN_BANNER, sydneyToday } from "@/lib/delivery";
 
 describe("sydneyToday", () => {
   it("uses Sydney time, not UTC", () => {
@@ -47,5 +47,20 @@ describe("Christmas banner", () => {
     expect(at("12-24")).toMatch(/may not arrive before Christmas/);
     expect(at("12-26")).toBeNull();
     expect(at("10-15")).toBeNull();
+  });
+});
+
+describe("Top banner announcement", () => {
+  const at = (md: string, env: Record<string, string | undefined> = {}) => announcement(new Date(`2026-${md}T01:00:00Z`), env);
+  it("follows the Christmas lines, then the evergreen line", () => {
+    expect(at("12-18")).toMatch(/order by 18 December/);
+    expect(at("12-26")).toBe("Posted within 2 business days from Grafton, NSW");
+    expect(at("03-10")).toBe(EVERGREEN_BANNER);
+  });
+  it("lets ANNOUNCEMENT override or hide it", () => {
+    expect(at("12-18", { ANNOUNCEMENT: "Posted within 2 business days from Grafton, NSW" })).toBe(EVERGREEN_BANNER);
+    expect(at("12-18", { ANNOUNCEMENT: "Boxing Day sale: 10% off with BOXING10" })).toBe("Boxing Day sale: 10% off with BOXING10");
+    expect(at("12-18", { ANNOUNCEMENT: "off" })).toBeNull();
+    expect(at("12-18", { ANNOUNCEMENT: "  " })).toMatch(/order by 18 December/);
   });
 });
