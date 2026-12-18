@@ -2,7 +2,7 @@ import { freeShippingOver } from "@/lib/checkout";
 import Link from "next/link";
 import { browseHref, filterProducts, parseBrowse, priceBands } from "@/lib/browse";
 import { ChipRow, Spotlight, SwipeGrid } from "@/components/SwipeRow";
-import { categories, getProducts, getSales } from "@/lib/catalogue";
+import { categories, getProducts, getRecentlySold, getSales, slugOf, titleOf } from "@/lib/catalogue";
 import { SaleBanner } from "@/components/SaleBadge";
 import { site } from "@/lib/site";
 import { FeaturedDeal } from "@/components/FeaturedDeal";
@@ -22,7 +22,7 @@ const categoryIcon: Record<string, string> = { singles: "🃏", graded: "🏆", 
 export const dynamic = "force-dynamic";
 
 export default async function Home() {
-  const [products, sales] = await Promise.all([getProducts(), getSales()]);
+  const [products, sales, sold] = await Promise.all([getProducts(), getSales(), getRecentlySold()]);
   const deal = featuredDeal(products);
   // Spotlight: the priciest items that have a photo, swiped through (never auto-rotating).
   const spotlight = products.filter((p) => p.images.length).sort((a, b) => (b.price ?? 0) - (a.price ?? 0)).slice(0, 6);
@@ -114,6 +114,25 @@ export default async function Home() {
         </div>
         <SwipeGrid products={latest} />
       </section>
+
+      {sold.length >= 3 && (
+        <section className="space-y-3" aria-labelledby="recently-sold">
+          <h2 id="recently-sold" className="text-lg sm:text-xl font-semibold tracking-tight">Recently sold</h2>
+          <ChipRow>
+            {sold.map((p) => (
+              <Link
+                key={p.sku}
+                prefetch={false}
+                href={`/product/${slugOf(p)}`}
+                className="snap-start shrink-0 rounded-full glass px-4 py-2 text-sm whitespace-nowrap text-muted hover:text-foreground"
+              >
+                ✓ {titleOf(p)}
+              </Link>
+            ))}
+          </ChipRow>
+          <p className="text-xs text-muted">Sold here and on eBay in the last 30 days. Tap one to see similar cards in stock.</p>
+        </section>
+      )}
 
       <section className="space-y-3">
         <h2 className="text-2xl sm:text-3xl font-bold tracking-tight">🎄 Christmas gift ideas</h2>
