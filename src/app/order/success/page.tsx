@@ -1,10 +1,12 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { ClearCart } from "@/components/cart";
 import { formatAUD, gstIncluded } from "@/lib/money";
 import { site } from "@/lib/site";
 import { stripe } from "@/lib/stripe";
 import { HighValueBadge } from "@/components/HighValueBadge";
 import { isHighValue } from "@/lib/shipping";
+import { ShareShop } from "@/components/ShareShop";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Thank you", robots: { index: false, follow: false } };
@@ -114,6 +116,25 @@ export default async function Success({ searchParams }: Props) {
           </tbody>
         </table>
         <p className="text-xs text-muted">Keep this page or print it for your records. Stripe has also emailed your payment receipt.</p>
+      </section>
+
+      <section className="rounded-2xl glass p-5 space-y-3 print:hidden" aria-labelledby="whats-next">
+        <h2 id="whats-next" className="text-lg font-semibold">While you wait</h2>
+        <p className="text-sm text-muted">
+          New cards and sealed product go up on Instagram first. Follow along, and tag us when your order arrives.
+        </p>
+        <div className="flex flex-wrap items-start gap-3">
+          <a
+            href={`https://instagram.com/${site.instagram}`}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="rounded-full bg-brand text-brand-ink px-5 py-2.5 text-sm font-medium"
+          >
+            Follow @{site.instagram}
+          </a>
+          <ShareShop url={site.url} />
+          <Link href="/shop" className="px-2 py-2.5 text-sm underline">Keep browsing</Link>
+        </div>
       </section>
     </div>
   );
