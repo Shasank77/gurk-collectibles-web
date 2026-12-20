@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { HighValueBadge } from "@/components/HighValueBadge";
 import { isHighValue } from "@/lib/shipping";
+import { track } from "@/components/Analytics";
 
 const KEY = "gurk-cart";
 const EVENT = "gurk-cart-change";
@@ -31,6 +32,7 @@ function write(skus: string[]) {
 export const cart = {
   read,
   add: (sku: string, name?: string) => {
+    if (!read().includes(sku)) track("cart_add", { s: sku });
     write([...read(), sku]);
     if (name) window.dispatchEvent(new CustomEvent(ADDED_EVENT, { detail: { name } }));
   },
@@ -129,6 +131,7 @@ function BuyNow({ sku, others }: { sku: string; others: number }) {
     setBusy(true);
     setError("");
     cart.add(sku);
+    track("checkout");
     try {
       const res = await fetch("/api/checkout", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ skus: read() }) });
       const out = (await res.json()) as { url?: string; error?: string };
@@ -221,6 +224,7 @@ export function CartView({ testMode }: { testMode: boolean }) {
   async function checkout() {
     setBusy(true);
     setError("");
+    track("checkout");
     try {
       const res = await fetch("/api/checkout", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ skus: items }) });
       const out = (await res.json()) as { url?: string; error?: string; unavailable?: string[] };

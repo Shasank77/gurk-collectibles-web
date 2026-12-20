@@ -3,6 +3,7 @@ import { Geist } from "next/font/google";
 import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
 import { AddedPanel, PhoneTabBar } from "@/components/PhoneBar";
+import { PageViews } from "@/components/Analytics";
 import { site } from "@/lib/site";
 import { ldJson, websiteMarkup } from "@/lib/structuredData";
 import "./globals.css";
@@ -43,6 +44,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         <Footer />
         <PhoneTabBar cart={site.checkoutOpen} />
         {site.checkoutOpen && <AddedPanel />}
+        <PageViews />
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: ldJson(websiteMarkup()) }} />
       </body>
     </html>

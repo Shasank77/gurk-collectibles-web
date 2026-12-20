@@ -7,7 +7,8 @@
  *   keeping stock off sale.
  * - forms: 5 posts a minute per IP to /account (sign-in emails, which share the shop's 80-a-day email allowance)
  *   and /we-buy (sell-us form).
- * - api: 60 a minute per IP to /api/cart and /api/search, which read the Sheet.
+ * - api: 60 a minute per IP to /api/cart and /api/search, which read the Sheet, and (counted separately) to the
+ *   /api/track visitor beacon.
  * - admin: 10 wrong admin passwords a minute per IP. Only wrong guesses count, so the owner is never slowed down.
  */
 
@@ -22,7 +23,7 @@ export function ruleFor(method: string, path: string): Rule | null {
   if (method === "POST" && (path === "/account" || path.startsWith("/account/") || path === "/we-buy")) {
     return { binding: "RL_FORMS", group: path === "/we-buy" ? "we-buy" : "account" };
   }
-  if (path === "/api/cart" || path === "/api/search") return { binding: "RL_API", group: path.slice(5) };
+  if (path === "/api/cart" || path === "/api/search" || path === "/api/track") return { binding: "RL_API", group: path.slice(5) };
   return null;
 }
 
