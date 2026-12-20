@@ -6,6 +6,8 @@ import { track } from "@/components/Analytics";
 import { HighValueBadge } from "@/components/HighValueBadge";
 import { isHighValue } from "@/lib/shipping";
 import { CHRISTMAS_CUTOFF, deliveryEstimate, sydneyToday } from "@/lib/delivery";
+import { RECENT_KEY, leftOffItems, parseRecent, type Recent } from "@/lib/recent";
+import { SAVED_KEY } from "@/components/Saved";
 
 const KEY = "gurk-cart";
 const EVENT = "gurk-cart-change";
@@ -243,9 +245,12 @@ export function CartView({ testMode }: { testMode: boolean }) {
 
   if (!items.length) {
     return (
-      <p className="text-muted">
-        Your cart is empty. <Link prefetch={false} href="/shop" className="text-brand underline">Browse the shop</Link>.
-      </p>
+      <div className="space-y-6">
+        <p className="text-muted">
+          Your cart is empty. <Link prefetch={false} href="/shop" className="text-brand underline">Browse the shop</Link>.
+        </p>
+        <PickUpWhereYouLeftOff />
+      </div>
     );
   }
   if (!quote) return <p className="text-muted">{error || "Checking stock and prices…"}</p>;
@@ -326,6 +331,42 @@ export function CartView({ testMode }: { testMode: boolean }) {
 }
 
 /** Progress towards free postage, so the gap reads at a glance. */
+/**
+ * An empty cart is often someone who came back for a card they were weighing up (or emptied the cart after a
+ * failed payment). Show the items they saved or looked at, so they're one tap away instead of a search away.
+ */
+function PickUpWhereYouLeftOff() {
+  const [items, setItems] = useState<Recent[]>([]);
+  useEffect(() => {
+    try {
+      setItems(leftOffItems(parseRecent(localStorage.getItem(SAVED_KEY)), parseRecent(localStorage.getItem(RECENT_KEY))));
+    } catch {
+      // storage blocked: show nothing extra
+    }
+  }, []);
+  if (!items.length) return null;
+  return (
+    <section className="space-y-3">
+      <h2 className="text-lg font-semibold">Pick up where you left off</h2>
+      <ul className="flex gap-3 overflow-x-auto pb-2 [scrollbar-width:thin]">
+        {items.map((r) => (
+          <li key={r.slug} className="w-32 shrink-0">
+            <a href={`/product/${r.slug}`} className="block space-y-1 group">
+              <span className="block aspect-[3/4] rounded-lg border border-border bg-surface overflow-hidden">
+                {r.image && (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={r.image} alt="" loading="lazy" className="w-full h-full object-contain" />
+                )}
+              </span>
+              <span className="block text-xs leading-snug break-words group-hover:underline">{r.name}</span>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
 /**
  * The same "arrives around" dates as the product page, at the moment of deciding to pay. From the Christmas
  * cut-off to Christmas Eve it also says plainly that the order may not arrive in time.

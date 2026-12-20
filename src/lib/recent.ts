@@ -20,3 +20,13 @@ export function parseRecent(raw: string | null, max = RECENT_MAX): Recent[] {
 export function pushRecent(list: Recent[], item: Recent): Recent[] {
   return [item, ...list.filter((r) => r.slug !== item.slug)].slice(0, RECENT_MAX);
 }
+
+/** Saved (♡) items first, then recently viewed, one per item, for the empty cart. */
+export function leftOffItems(saved: Recent[], recent: Recent[], n = 6): Recent[] {
+  const seen = new Set<string>();
+  return [...saved, ...recent].filter((r) => {
+    if (seen.has(r.slug)) return false;
+    seen.add(r.slug);
+    return true;
+  }).slice(0, n);
+}
