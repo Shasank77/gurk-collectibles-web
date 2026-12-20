@@ -2,9 +2,9 @@
 
 import Link from "next/link";
 import { useEffect, useState, useSyncExternalStore } from "react";
+import { track } from "@/components/Analytics";
 import { HighValueBadge } from "@/components/HighValueBadge";
 import { isHighValue } from "@/lib/shipping";
-import { track } from "@/components/Analytics";
 
 const KEY = "gurk-cart";
 const EVENT = "gurk-cart-change";
