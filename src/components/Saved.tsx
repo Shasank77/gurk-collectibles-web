@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { useSyncExternalStore } from "react";
 import { parseRecent, type Recent } from "@/lib/recent";
+import { skuFromPath } from "@/lib/analytics";
+import { track } from "@/components/Analytics";
 
 /** Saved items (the ♡ button), kept in the visitor's own browser only: no account needed. */
 const KEY = "gc_saved";
@@ -57,6 +59,7 @@ export function SaveHeart({ item, overlay = false }: { item: Recent; overlay?: b
     e.preventDefault();
     const list = read();
     write(saved ? list.filter((s) => s.slug !== item.slug) : [item, ...list.filter((s) => s.slug !== item.slug)]);
+    track(saved ? "unsave" : "save", { s: skuFromPath(`/product/${item.slug}`) });
   }
   const label = saved ? `Remove ${item.name} from saved items` : `Save ${item.name}`;
   const heart = (

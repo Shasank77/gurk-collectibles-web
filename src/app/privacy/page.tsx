@@ -27,6 +27,13 @@ export default function Privacy() {
         <li>Order history, purchased items, and customer support correspondence</li>
       </ul>
 
+      <h2>Visitor Statistics</h2>
+      <p>
+        To understand how the shop is used, the site counts page views, saved (♡) items, add-to-cart and checkout starts. We do not use
+        cookies or third-party trackers for this, and we do not store your IP address: each visitor is counted with a one-way code that
+        changes every day, so visits can&apos;t be linked to you or across days. Counts are kept for about 13 months.
+      </p>
+
       <h2>Payment Security (Stripe)</h2>
       <p>
         All online card and wallet payments are processed securely through Stripe. Gurk Collectibles never sees, collects, or stores

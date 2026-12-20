@@ -13,6 +13,10 @@
   // Keep variables set in the Cloudflare dashboard (e.g. CHECKOUT_OPEN) when a git deploy runs.
   // CHECKOUT_OPEN lives only in the dashboard so checkout can be switched off without a deploy.
   "keep_vars": true,
+  // Visitor counts for /admin/visitors (src/lib/analytics.ts). Free D1 database; table made by migrations/analytics/0001_events.sql.
+  "d1_databases": [
+    { "binding": "ANALYTICS", "database_name": "gurk-analytics", "database_id": "2d3e921f-e957-48a5-b36e-a130c20aff83", "migrations_dir": "migrations/analytics" }
+  ],
   // Free per-visitor limits on checkout, the sign-in and sell-us forms, the cart/search APIs and wrong admin passwords (src/lib/rateLimit.ts).
   // namespace_id is any number unique in the Cloudflare account.
   "ratelimits": [
