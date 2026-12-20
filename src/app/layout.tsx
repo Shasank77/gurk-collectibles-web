@@ -10,6 +10,9 @@ import "./globals.css";
 
 const geist = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
 
+// Google Merchant Center site verification (HTML tag method).
+const GOOGLE_MERCHANT_VERIFICATION = "Nb2ys9dH1WgHAVVnjkiNXt6g1Ji-6qBDzyoGd4-HVWE";
+
 export const metadata: Metadata = {
   metadataBase: new URL(site.url),
   title: { default: `${site.name} | Pokémon cards and sealed product, Australia`, template: `%s | ${site.name}` },
@@ -19,7 +22,10 @@ export const metadata: Metadata = {
   twitter: { card: "summary_large_image", images: ["/og.jpg"] },
   // Search Console / Bing verification tokens, set once you've added the site there.
   verification: {
-    google: process.env.GOOGLE_SITE_VERIFICATION || undefined,
+    // Merchant Center token (Dec 2026) is always served; GOOGLE_SITE_VERIFICATION can add a Search Console one.
+    google: [GOOGLE_MERCHANT_VERIFICATION, process.env.GOOGLE_SITE_VERIFICATION].filter(
+      (v, i, all): v is string => !!v && all.indexOf(v) === i,
+    ),
     other: process.env.BING_SITE_VERIFICATION ? { "msvalidate.01": process.env.BING_SITE_VERIFICATION } : undefined,
   },
   // Keep search engines out until launch (rulebook C6).
