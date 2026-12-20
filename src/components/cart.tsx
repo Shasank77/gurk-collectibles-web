@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { HighValueBadge } from "@/components/HighValueBadge";
 import { isHighValue } from "@/lib/shipping";
+import { CHRISTMAS_CUTOFF, deliveryEstimate, sydneyToday } from "@/lib/delivery";
 
 const KEY = "gurk-cart";
 const EVENT = "gurk-cart-change";
@@ -279,6 +280,7 @@ export function CartView({ testMode }: { testMode: boolean }) {
         <dt className="font-semibold text-base">Total</dt><dd className="font-semibold text-base">{aud(quote.total)}</dd>
         <dt className="text-muted">Includes GST of</dt><dd className="text-muted">{aud(quote.gst)}</dd>
       </dl>
+      <DeliveryLine />
       {isHighValue(quote.subtotal) && <HighValueBadge />}
       {!!quote.freeOver && quote.subtotal > 0 && <PostageBar subtotal={quote.subtotal} freeOver={quote.freeOver} />}
       {!quote.freeShipping && !!quote.fillers?.length && (
@@ -320,6 +322,25 @@ export function CartView({ testMode }: { testMode: boolean }) {
 }
 
 /** Progress towards free postage, so the gap reads at a glance. */
+/**
+ * The same "arrives around" dates as the product page, at the moment of deciding to pay. From the Christmas
+ * cut-off to Christmas Eve it also says plainly that the order may not arrive in time.
+ */
+function DeliveryLine() {
+  const now = new Date();
+  const { arrives } = deliveryEstimate(now);
+  const { m, d } = sydneyToday(now);
+  const late = m === CHRISTMAS_CUTOFF.month && d > CHRISTMAS_CUTOFF.day && d <= 24;
+  return (
+    <div className="text-sm space-y-0.5">
+      <p>
+        🚚 Order today, arrives around <strong>{arrives}</strong> with Australia Post.
+      </p>
+      {late && <p className="text-xs text-muted">Orders placed now may not arrive before Christmas.</p>}
+    </div>
+  );
+}
+
 function PostageBar({ subtotal, freeOver }: { subtotal: number; freeOver: number }) {
   const pct = Math.min(100, Math.round((subtotal / freeOver) * 100));
   const done = subtotal >= freeOver;
