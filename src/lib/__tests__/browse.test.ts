@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { browseHref, filterProducts, gradeOf, gradesOf, paginate, parseBrowse, setsOf, showUpTo } from "../browse";
+import { browseHref, filterProducts, gradeOf, gradesOf, paginate, parseBrowse, setsOf, showUpTo, wordForms } from "../browse";
 import type { Product } from "../catalogue";
 
 const p = (sku: string, name: string, price: number | null, set = ""): Product => ({
@@ -80,5 +80,27 @@ describe("shop browsing", () => {
     expect(filterProducts(items, parseBrowse({ sort: "newest" })).map((x) => x.sku)).toEqual(["P10", "P11", "S3", "P2", "P1"]);
     expect(filterProducts(items, parseBrowse({ sort: "set" })).map((x) => x.sku)).toEqual(["P1", "P2", "P11", "S3", "P10"]);
     expect(browseHref("/shop", { sort: "newest" })).toBe("/shop?sort=newest");
+  });
+});
+
+describe("collector shorthand in search", () => {
+  const box = (sku: string, name: string, condition = "Sealed"): Product => ({
+    sku, name, set: "", type: "Pokémon sealed", condition, language: "English", price: 50, images: [], stockImage: false, description: "",
+  });
+  const items = [
+    box("S1", "Prismatic Evolutions Elite Trainer Box"),
+    box("S2", "Destined Rivals Booster Box"),
+    { ...box("P1", "Umbreon ex"), type: "Pokémon card", rarity: "Special Illustration Rare", condition: "PSA 10" },
+  ];
+  const find = (q: string) => filterProducts(items, parseBrowse({ q })).map((x) => x.sku);
+  it("expands common abbreviations", () => {
+    expect(find("etb")).toEqual(["S1"]);
+    expect(find("prismatic etb")).toEqual(["S1"]);
+    expect(find("bb")).toEqual(["S2"]);
+    expect(find("umbreon sir")).toEqual(["P1"]);
+  });
+  it("reads psa10 as PSA 10", () => {
+    expect(find("psa10")).toEqual(["P1"]);
+    expect(wordForms("cgc9.5")).toContain("cgc 9.5");
   });
 });
