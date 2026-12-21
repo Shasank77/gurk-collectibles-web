@@ -16,7 +16,7 @@
   },
   "dependencies": {
     "@opennextjs/cloudflare": "^1.21.1",
-    "next": "15.5.31",
+    "next": "16.5.3",
     "react": "19.1.0",
     "react-dom": "19.1.0",
     "server-only": "^0.0.1"
@@ -28,11 +28,11 @@
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "eslint": "^9",
-    "eslint-config-next": "15.5.31",
+    "eslint-config-next": "16.5.3",
     "tailwindcss": "^4",
     "typescript": "^5",
     "vitest": "^3.2.7",
-    "wrangler": "^4.175.0"
+    "wrangler": "^4.176.0"
   },
   "overrides": {
     "terser": "^5.51.4",
