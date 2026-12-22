@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { browseHref, filterProducts, gradeOf, gradesOf, paginate, parseBrowse, setsOf, showUpTo } from "../browse";
+import { browseHref, didYouMean, editDistance, filterProducts, gradeOf, gradesOf, paginate, parseBrowse, setsOf, showUpTo } from "../browse";
 import type { Product } from "../catalogue";
 
 const p = (sku: string, name: string, price: number | null, set = ""): Product => ({
@@ -80,5 +80,19 @@ describe("shop browsing", () => {
     expect(filterProducts(items, parseBrowse({ sort: "newest" })).map((x) => x.sku)).toEqual(["P10", "P11", "S3", "P2", "P1"]);
     expect(filterProducts(items, parseBrowse({ sort: "set" })).map((x) => x.sku)).toEqual(["P1", "P2", "P11", "S3", "P10"]);
     expect(browseHref("/shop", { sort: "newest" })).toBe("/shop?sort=newest");
+  });
+});
+
+describe("did you mean", () => {
+  it("measures typos", () => {
+    expect(editDistance("charzard", "charizard")).toBe(1);
+    expect(editDistance("umbrion", "umbreon")).toBe(1);
+  });
+  it("suggests the closest in-stock words, only when that finds something", () => {
+    expect(didYouMean(all, "charzard")).toBe("charizard");
+    expect(didYouMean(all, "charzard ex")).toBe("charizard ex");
+    expect(didYouMean(all, "obsidain flames")).toBe("obsidian flames");
+    expect(didYouMean(all, "charizard")).toBeNull();
+    expect(didYouMean(all, "blastoise")).toBeNull();
   });
 });
