@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { browseHref, filterProducts, gradeOf, gradesOf, paginate, parseBrowse, setsOf, showUpTo, wordForms } from "../browse";
+import { browseHref, didYouMean, editDistance, filterProducts, gradeOf, gradesOf, paginate, parseBrowse, setsOf, showUpTo, wordForms } from "../browse";
 import type { Product } from "../catalogue";
 
 const p = (sku: string, name: string, price: number | null, set = ""): Product => ({
@@ -102,5 +102,19 @@ describe("collector shorthand in search", () => {
   it("reads psa10 as PSA 10", () => {
     expect(find("psa10")).toEqual(["P1"]);
     expect(wordForms("cgc9.5")).toContain("cgc 9.5");
+  });
+});
+
+describe("did you mean", () => {
+  it("measures typos", () => {
+    expect(editDistance("charzard", "charizard")).toBe(1);
+    expect(editDistance("umbrion", "umbreon")).toBe(1);
+  });
+  it("suggests the closest in-stock words, only when that finds something", () => {
+    expect(didYouMean(all, "charzard")).toBe("charizard");
+    expect(didYouMean(all, "charzard ex")).toBe("charizard ex");
+    expect(didYouMean(all, "obsidain flames")).toBe("obsidian flames");
+    expect(didYouMean(all, "charizard")).toBeNull();
+    expect(didYouMean(all, "blastoise")).toBeNull();
   });
 });

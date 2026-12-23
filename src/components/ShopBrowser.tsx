@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { ProductGrid } from "@/components/ProductCard";
 import { SearchBox } from "@/components/SearchBox";
-import { browseHref, filterProducts, gradesOf, LANGS, PAGE_SIZE, priceBands, savingOf, setsOf, showUpTo, SORTS, type Browse } from "@/lib/browse";
+import { browseHref, didYouMean, filterProducts, gradesOf, LANGS, PAGE_SIZE, priceBands, savingOf, setsOf, showUpTo, SORTS, type Browse } from "@/lib/browse";
 import type { Product } from "@/lib/catalogue";
 import { CARD_CONDITIONS, conditionGroup } from "@/lib/conditions";
 import { site } from "@/lib/site";
@@ -173,10 +173,20 @@ function NoResults({ base, browse, products }: { base: string; browse: Browse; p
     ? `mailto:${site.supportEmail}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(`Hi, I'm looking for ${q || "..."}. Condition / budget: `)}`
     : `https://instagram.com/${site.instagram}`;
   const popular = [...products].filter((p) => p.price !== null && p.images.length).slice(0, 4);
+  const suggestion = q ? didYouMean(products, q) : null;
   return (
     <div className="space-y-6">
       <div className="rounded-2xl glass p-5 space-y-3">
         <p className="text-lg font-semibold">{q ? <>No &ldquo;{q}&rdquo; in stock right now.</> : "Nothing matches those filters."}</p>
+        {suggestion && (
+          <p className="text-base">
+            Did you mean{" "}
+            <Link prefetch={false} href={browseHref(base, { q: suggestion })} className="font-semibold text-brand underline">
+              {suggestion}
+            </Link>
+            ?
+          </p>
+        )}
         <p className="text-sm text-muted">
           New cards go up every week, and plenty of stock isn&apos;t listed yet. Tell us what you&apos;re after and we&apos;ll check, or
           look out for one for you.

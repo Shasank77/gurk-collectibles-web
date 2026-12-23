@@ -224,3 +224,46 @@ export function browseHref(base: string, b: Partial<Browse>): string {
   const s = sp.toString();
   return s ? `${base}?${s}` : base;
 }
+
+/** Edit distance between two short words (typos: "charzard" -> "charizard" is 1). */
+export function editDistance(a: string, b: string): number {
+  let prev = Array.from({ length: b.length + 1 }, (_, j) => j);
+  for (let i = 1; i <= a.length; i++) {
+    const cur = [i];
+    for (let j = 1; j <= b.length; j++) cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    prev = cur;
+  }
+  return prev[b.length];
+}
+
+/**
+ * "Did you mean …?" for a search that found nothing: each misspelt word is swapped for the closest word in our
+ * listing names and sets (1 typo for short words, 2 for longer ones). Returns the corrected search only when it
+ * finds something, else null.
+ */
+export function didYouMean(products: Product[], q: string): string | null {
+  const words = fold(q).split(/\s+/).filter(Boolean);
+  if (!words.length || words.length > 5) return null;
+  const vocab = new Map<string, number>();
+  for (const p of products) {
+    for (const w of fold(`${p.name} ${p.set}`).split(/[^a-z0-9]+/)) if (w.length >= 3) vocab.set(w, (vocab.get(w) ?? 0) + 1);
+  }
+  let changed = false;
+  const fixed = words.map((w) => {
+    if (w.length < 4 || /\d/.test(w) || [...vocab.keys()].some((v) => v.includes(w))) return w;
+    const limit = w.length <= 5 ? 1 : 2;
+    let best: string | null = null;
+    let bestD = limit + 1;
+    for (const [v, n] of vocab) {
+      if (Math.abs(v.length - w.length) > limit) continue;
+      const d = editDistance(w, v);
+      if (d < bestD || (d === bestD && best !== null && n > (vocab.get(best) ?? 0))) [best, bestD] = [v, d];
+    }
+    if (best === null) return w;
+    changed = true;
+    return best;
+  });
+  if (!changed) return null;
+  const suggestion = fixed.join(" ");
+  return filterProducts(products, { ...parseBrowse({}), q: suggestion }).length ? suggestion : null;
+}
