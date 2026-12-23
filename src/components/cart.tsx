@@ -5,6 +5,7 @@ import { useEffect, useState, useSyncExternalStore } from "react";
 import { track } from "@/components/Analytics";
 import { HighValueBadge } from "@/components/HighValueBadge";
 import { isHighValue } from "@/lib/shipping";
+import { cartSaving } from "@/lib/sales";
 import { CHRISTMAS_CUTOFF, deliveryEstimate, sydneyToday } from "@/lib/delivery";
 
 const KEY = "gurk-cart";
@@ -280,6 +281,11 @@ export function CartView({ testMode }: { testMode: boolean }) {
       </ul>
       <dl className="grid grid-cols-[1fr_auto] gap-y-1 text-sm tabular-nums">
         <dt>Items</dt><dd>{aud(quote.subtotal)}</dd>
+        {cartSaving(quote.lines) > 0 && (
+          <>
+            <dt className="text-brand font-medium">You save (sale)</dt><dd className="text-brand font-medium">{aud(cartSaving(quote.lines))}</dd>
+          </>
+        )}
         <dt>Postage: {quote.tier}</dt><dd>{quote.freeShipping ? "Free" : aud(quote.shipping)}</dd>
         <dt className="font-semibold text-base">Total</dt><dd className="font-semibold text-base">{aud(quote.total)}</dd>
         <dt className="text-muted">Includes GST of</dt><dd className="text-muted">{aud(quote.gst)}</dd>
