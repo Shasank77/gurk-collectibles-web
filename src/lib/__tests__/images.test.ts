@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cardSrcSet, sized, snapWidth } from "../images";
+import { cardSrcSet, sitemapImages, sized, snapWidth } from "../images";
 
 const id = "1AbCdEfGhIjKlMnOpQrStUvWxYz012345";
 
@@ -34,5 +34,16 @@ describe("snapWidth", () => {
     expect(snapWidth(1)).toBe(200);
     expect(snapWidth(401)).toBe(800);
     expect(snapWidth(9999)).toBe(1600);
+  });
+});
+
+describe("sitemapImages", () => {
+  it("gives absolute, page-sized URLs, at most 5, XML-safe", () => {
+    const drive = `https://lh3.googleusercontent.com/d/${id}`;
+    const out = sitemapImages([drive, "https://images.pokemontcg.io/sv1/1.png", "https://x.test/a?b=1&c=2", "a", "b", "c"]);
+    expect(out).toHaveLength(5);
+    expect(out[0]).toMatch(new RegExp(`^https?://.+/img/${id}\\?w=1200$`));
+    expect(out[1]).toBe("https://images.pokemontcg.io/sv1/1_hires.png");
+    expect(out[2]).toBe("https://x.test/a?b=1&amp;c=2");
   });
 });

@@ -47,3 +47,11 @@ export const CARD_SIZES = "(min-width: 1024px) 270px, (min-width: 640px) 31vw, 4
 export function snapWidth(w: number): (typeof IMAGE_WIDTHS)[number] {
   return IMAGE_WIDTHS.find((x) => x >= w) ?? 1600;
 }
+
+/**
+ * Product images for the sitemap (Google Images), at the size the product page shows: absolute URLs, at most 5,
+ * with "&" escaped because Next writes these into the XML as they are.
+ */
+export function sitemapImages(urls: string[]): string[] {
+  return urls.slice(0, 5).map((u) => sized(u, 1200, true).replace(/&/g, "&amp;"));
+}
