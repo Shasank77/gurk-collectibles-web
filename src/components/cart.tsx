@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { track } from "@/components/Analytics";
 import { HighValueBadge } from "@/components/HighValueBadge";
+import { MAX_ITEMS } from "@/lib/checkout";
 import { isHighValue } from "@/lib/shipping";
 import { cartSaving } from "@/lib/sales";
 import { CHRISTMAS_CUTOFF, deliveryEstimate, sydneyToday } from "@/lib/delivery";
@@ -41,6 +42,65 @@ export const cart = {
   remove: (sku: string) => write(read().filter((s) => s !== sku)),
   clear: () => write([]),
 };
+
+const HOLD_KEY = "gurk-checkout";
+type Hold = { id: string; until: number };
+
+/** The payment page this browser opened last, while its items are still held. Lets Back from Stripe keep the cart. */
+const hold = {
+  read(): Hold | null {
+    try {
+      const h = JSON.parse(localStorage.getItem(HOLD_KEY) ?? "null") as Hold | null;
+      return h && typeof h.id === "string" && h.until > Date.now() ? h : null;
+    } catch {
+      return null;
+    }
+  },
+  save(h: Hold) {
+    try {
+      localStorage.setItem(HOLD_KEY, JSON.stringify(h));
+    } catch {
+      // storage blocked: Back from Stripe then shows the items as held, as before
+    }
+  },
+  clear() {
+    try {
+      localStorage.removeItem(HOLD_KEY);
+    } catch {
+      // nothing to clear
+    }
+  },
+};
+
+type CheckoutReply = { url?: string; id?: string; until?: number; error?: string; unavailable?: string[]; gone?: Gone[] };
+
+/** Opens (or reopens) the Stripe payment page for these items. Resolves only when it couldn't. */
+async function openPayment(skus: string[]): Promise<CheckoutReply> {
+  track("checkout");
+  try {
+    const res = await fetch("/api/checkout", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ skus, previous: hold.read()?.id }),
+    });
+    const out = (await res.json()) as CheckoutReply;
+    if (!out.url) return { ...out, error: out.error ?? "Checkout couldn't start." };
+    if (out.id && out.until) hold.save({ id: out.id, until: out.until });
+    window.location.href = out.url;
+    return out;
+  } catch {
+    return { error: "Checkout couldn't start. Please try again." };
+  }
+}
+
+/** Runs `cb` when the browser brings this page back from memory (Back button), where a "busy" button would stay stuck. */
+function useOnReturn(cb: () => void) {
+  useEffect(() => {
+    const on = (e: PageTransitionEvent) => e.persisted && cb();
+    window.addEventListener("pageshow", on);
+    return () => window.removeEventListener("pageshow", on);
+  });
+}
 
 let snapshot = "[]";
 function subscribe(cb: () => void) {
@@ -133,20 +193,13 @@ function BuyNow({ sku, others }: { sku: string; others: number }) {
     setBusy(true);
     setError("");
     cart.add(sku);
-    track("checkout");
-    try {
-      const res = await fetch("/api/checkout", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ skus: read() }) });
-      const out = (await res.json()) as { url?: string; error?: string };
-      if (out.url) {
-        window.location.href = out.url;
-        return;
-      }
-      setError(out.error ?? "Checkout couldn't start.");
-    } catch {
-      setError("Checkout couldn't start. Please try again.");
-    }
+    // This item first, so it's always in the order even when the cart is over the per-order limit.
+    const out = await openPayment([sku, ...read().filter((s) => s !== sku)]);
+    if (out.url) return;
+    setError(out.error ?? "");
     setBusy(false);
   }
+  useOnReturn(() => setBusy(false));
   return (
     <span className="inline-flex flex-col gap-1">
       <button onClick={go} disabled={busy} className="rounded-full border border-brand px-6 py-3 font-medium hover:bg-brand/10 disabled:opacity-60">
@@ -161,10 +214,18 @@ function BuyNow({ sku, others }: { sku: string; others: number }) {
   );
 }
 
-export function ClearCart() {
-  useEffect(() => cart.clear(), []);
+/** After payment: takes the items that were bought out of the cart (anything else stays for the next order). */
+export function ClearCart({ skus }: { skus: string[] }) {
+  const key = skus.join(",").toUpperCase();
+  useEffect(() => {
+    const bought = key.split(",").filter(Boolean);
+    write(bought.length ? read().filter((s) => !bought.includes(s.toUpperCase())) : []);
+    hold.clear();
+  }, [key]);
   return null;
 }
+
+type Gone = { sku: string; name: string; slug: string };
 
 type Quote = {
   lines: { sku: string; name: string; price: number; was?: number; image?: string }[];
@@ -176,6 +237,12 @@ type Quote = {
   total: number;
   gst: number;
   unavailable: string[];
+  /** The unavailable ones we can name, with their sold page. */
+  gone?: Gone[];
+  /** Items over the per-order limit, left in the cart for the next order. */
+  later?: string[];
+  /** The buyer's payment page is still open and holding these items. */
+  hold?: boolean;
   /** In-stock items that would take the order over the free-postage line. */
   fillers?: { sku: string; name: string; price: number; image?: string; slug: string }[];
   error?: string;
@@ -202,19 +269,31 @@ export function CartView({ testMode }: { testMode: boolean }) {
   const [quote, setQuote] = useState<Quote | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [gone, setGone] = useState<{ count: number; items: Gone[] }>({ count: 0, items: [] });
   const key = items.join(",");
+  useOnReturn(() => setBusy(false));
+
+  // Kept apart from the quote: taking the items out of the cart loads a new quote, which would wipe the message.
+  function dropGone(skus: string[], named: Gone[] = []) {
+    if (!skus.length) return;
+    setGone((g) => ({ count: g.count + skus.length, items: [...g.items, ...named] }));
+    write(read().filter((s) => !skus.includes(s.toUpperCase())));
+  }
 
   useEffect(() => {
     if (!key) return;
     let live = true;
-    fetch(`/api/cart?skus=${encodeURIComponent(key)}`)
+    const held = hold.read();
+    fetch(`/api/cart?skus=${encodeURIComponent(key)}${held ? `&hold=${encodeURIComponent(held.id)}` : ""}`)
       .then((r) => r.json() as Promise<Quote>)
       .then((q) => {
         if (!live) return;
         if (q.error) setError(q.error);
         else {
+          setError("");
           setQuote(q);
-          q.unavailable.forEach((s) => cart.remove(s));
+          if (held && !q.hold) hold.clear();
+          dropGone(q.unavailable, q.gone);
         }
       })
       .catch(() => live && setError("Couldn't load your cart."));
@@ -226,35 +305,40 @@ export function CartView({ testMode }: { testMode: boolean }) {
   async function checkout() {
     setBusy(true);
     setError("");
-    track("checkout");
-    try {
-      const res = await fetch("/api/checkout", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ skus: items }) });
-      const out = (await res.json()) as { url?: string; error?: string; unavailable?: string[] };
-      if (out.url) {
-        window.location.href = out.url;
-        return;
-      }
-      out.unavailable?.forEach((s) => cart.remove(s));
-      setError(out.error ?? "Checkout couldn't start.");
-    } catch {
-      setError("Checkout couldn't start. Please try again.");
-    }
+    const out = await openPayment(items);
+    if (out.url) return;
+    if (out.unavailable?.length) {
+      const taken = out.unavailable.map((s) => s.toUpperCase());
+      dropGone(taken, out.gone ?? quote?.lines.filter((l) => taken.includes(l.sku.toUpperCase())).map((l) => ({ sku: l.sku, name: l.name, slug: "" })));
+    } else setError(out.error ?? "");
     setBusy(false);
   }
 
   if (!items.length) {
     return (
-      <p className="text-muted">
-        Your cart is empty. <Link prefetch={false} href="/shop" className="text-brand underline">Browse the shop</Link>.
-      </p>
+      <div className="space-y-4 max-w-xl">
+        <GoneNote {...gone} />
+        <p className="text-muted">
+          Your cart is empty. <Link prefetch={false} href="/shop" className="text-brand underline">Browse the shop</Link>.
+        </p>
+      </div>
     );
   }
   if (!quote) return <p className="text-muted">{error || "Checking stock and prices…"}</p>;
 
   return (
     <div className="space-y-4 max-w-xl">
-      {quote.unavailable.length > 0 && (
-        <p className="rounded-lg border border-brand p-3 text-sm">Sorry, {quote.unavailable.length} item(s) just sold and were removed.</p>
+      <GoneNote {...gone} />
+      {quote.hold && (
+        <p role="status" className="rounded-lg border border-border p-3 text-sm">
+          Your payment page is still open and your items are held for you. Press Checkout to go back to it, or change your cart first.
+        </p>
+      )}
+      {!!quote.later?.length && (
+        <p role="status" className="rounded-lg border border-brand p-3 text-sm">
+          One order holds up to {MAX_ITEMS} items. The items below are in this order, and the other {quote.later.length} stay in your cart for
+          the next one.
+        </p>
       )}
       <ul className="divide-y divide-border rounded-2xl glass">
         {groupLines(quote.lines).map((g) => (
@@ -327,6 +411,30 @@ export function CartView({ testMode }: { testMode: boolean }) {
         are held for you for 30 minutes during checkout.
         {testMode && " TEST MODE: use card 4242 4242 4242 4242, any future date and any CVC. No real money moves."}
       </p>
+    </div>
+  );
+}
+
+/** Says which items sold while they sat in the cart, with a link to similar cards. */
+function GoneNote({ count, items }: { count: number; items: Gone[] }) {
+  if (!count) return null;
+  const others = count - items.length;
+  return (
+    <div role="status" className="rounded-lg border border-brand p-3 text-sm space-y-1">
+      <p>Sorry, {count === 1 ? "an item in your cart is" : `${count} items in your cart are`} no longer available:</p>
+      <ul className="list-disc pl-5">
+        {items.map((g) => (
+          <li key={g.sku}>
+            {g.name}
+            {g.slug && (
+              <>
+                {" "}(<a href={`/product/${g.slug}`} className="underline">see similar cards</a>)
+              </>
+            )}
+          </li>
+        ))}
+        {others > 0 && <li>{others === 1 ? "1 item" : `${others} items`} taken off sale</li>}
+      </ul>
     </div>
   );
 }

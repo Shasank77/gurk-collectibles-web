@@ -23,6 +23,7 @@ type Session = {
   shipping_details?: { name?: string; address?: Record<string, string | null> };
   shipping_cost?: { amount_total: number };
   line_items?: { data: { description: string; amount_total: number; amount_subtotal?: number }[] };
+  metadata?: { skus?: string };
   total_details?: { amount_discount?: number };
 };
 
@@ -49,7 +50,7 @@ export default async function Success({ searchParams }: Props) {
 
   return (
     <div className="space-y-6 max-w-2xl">
-      <ClearCart />
+      <ClearCart skus={(s.metadata?.skus ?? "").split(",")} />
       <div>
         <h1 className="text-3xl font-bold">Thanks{s.customer_details?.name ? `, ${s.customer_details.name.split(" ")[0]}` : ""}!</h1>
         <p className="text-muted">Your order is paid. We&apos;ll post it from Grafton within 2 business days and email tracking where the postage tier has it.</p>

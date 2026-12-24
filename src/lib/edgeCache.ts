@@ -23,7 +23,7 @@ const KEY_HOST = "https://page-cache.internal";
  * Query parameters that change what a public page shows (the shop filters in src/lib/browse.ts). Anything else, like
  * utm_source, fbclid or a random value, is left out of the key, so it can't force a fresh render on every request.
  */
-const PAGE_PARAMS = ["q", "sort", "min", "max", "page", "cond", "lang", "set", "grade"];
+const PAGE_PARAMS = ["q", "sort", "min", "max", "page", "cond", "lang", "set", "grade", "sale"];
 
 /** Whether this request may be answered from (and stored in) the page cache. */
 export function isCacheable(req: Request, siteLive: boolean): boolean {

@@ -8,10 +8,11 @@ export const dynamic = "force-dynamic";
 
 export async function POST(req: Request) {
   if (!site.checkoutOpen) return NextResponse.json({ error: "Checkout isn't open yet." }, { status: 403 });
-  const body = (await req.json().catch(() => ({}))) as { skus?: unknown };
+  const body = (await req.json().catch(() => ({}))) as { skus?: unknown; previous?: unknown };
   const skus = Array.isArray(body.skus) ? body.skus.map(String) : [];
+  const previous = typeof body.previous === "string" ? body.previous : null;
   try {
-    const out = await startCheckout(skus, await currentEmail().catch(() => null));
+    const out = await startCheckout(skus, await currentEmail().catch(() => null), previous);
     return NextResponse.json(out, { status: "error" in out ? 409 : 200 });
   } catch (e) {
     console.error("[checkout]", e);
