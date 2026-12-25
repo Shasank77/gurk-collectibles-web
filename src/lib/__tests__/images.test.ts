@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cardSrcSet, sitemapImages, sized, snapWidth } from "../images";
+import { cardSrcSet, sitemapImages, sized, snapWidth, STOCK_IMAGE_HOSTS } from "../images";
 
 const id = "1AbCdEfGhIjKlMnOpQrStUvWxYz012345";
 
@@ -45,5 +45,13 @@ describe("sitemapImages", () => {
     expect(out[0]).toMatch(new RegExp(`^https?://.+/img/${id}\\?w=1200$`));
     expect(out[1]).toBe("https://images.pokemontcg.io/sv1/1_hires.png");
     expect(out[2]).toBe("https://x.test/a?b=1&amp;c=2");
+  });
+});
+
+describe("STOCK_IMAGE_HOSTS", () => {
+  it("covers the hosts sized() serves stock images from", () => {
+    for (const u of ["https://images.pokemontcg.io/sv1/1.png", "https://tcgplayer-cdn.tcgplayer.com/product/576009_in_1000x1000.jpg"]) {
+      expect(STOCK_IMAGE_HOSTS.some((h) => sized(u, 400).startsWith(`${h}/`))).toBe(true);
+    }
   });
 });
