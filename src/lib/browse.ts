@@ -116,8 +116,35 @@ const fold = (s: string) =>
 const skuNumber = (sku: string) => Number(sku.match(/\d+/)?.[0] ?? 0);
 
 /**
+ * Collector shorthand people type into search, and what it means in our listing names. A word matches when it,
+ * or any of its meanings, appears ("etb" finds "Elite Trainer Box", "sir" finds "Special Illustration Rare").
+ */
+const SHORTHAND: Record<string, string[]> = {
+  etb: ["elite trainer box"],
+  bb: ["booster box"],
+  upc: ["ultra premium collection"],
+  spc: ["super premium collection"],
+  pc: ["pokemon center"],
+  sir: ["special illustration rare"],
+  sar: ["special art rare"],
+  ir: ["illustration rare"],
+  ar: ["art rare"],
+  fa: ["full art"],
+  hr: ["hyper rare"],
+  ur: ["ultra rare"],
+  alt: ["alternate art", "alt art"],
+};
+
+/** The ways one search word can match: itself, its shorthand meanings, and "psa10" as "psa 10". */
+export function wordForms(word: string): string[] {
+  const w = word.replace(/^#/, "");
+  const grade = w.match(/^(psa|cgc|bgs|tag|ace)(\d+(?:\.\d)?)$/);
+  return [w, ...(SHORTHAND[w] ?? []), ...(grade ? [`${grade[1]} ${grade[2]}`] : [])];
+}
+
+/**
  * Every word must match the name, set, card number ("4/165" or "#4/165" finds 004/165), rarity, condition or
- * language ("jp" finds Japanese items). Unpriced items drop out of price filters.
+ * language ("jp" finds Japanese items), with collector shorthand (see SHORTHAND). Unpriced items drop out of price filters.
  */
 export function filterProducts(products: Product[], b: Browse): Product[] {
   const words = fold(b.q).split(/\s+/).filter(Boolean);
@@ -128,7 +155,7 @@ export function filterProducts(products: Product[], b: Browse): Product[] {
           .filter(Boolean)
           .join(" "),
       );
-      if (!words.every((w) => hay.includes(w.replace(/^#/, "")))) return false;
+      if (!words.every((w) => wordForms(w).some((f) => hay.includes(f)))) return false;
     }
     if (b.grade && gradeOf(p) !== b.grade) return false;
     if (b.sale && savingOf(p) <= 0) return false;
