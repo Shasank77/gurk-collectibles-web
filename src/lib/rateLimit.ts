@@ -5,7 +5,7 @@
  *
  * - checkout: 3 a minute per IP. Each checkout holds up to 20 items for 30 minutes, so this stops a script from
  *   keeping stock off sale.
- * - forms: 5 posts a minute per IP to /account (sign-in emails, which share the shop's 80-a-day email allowance)
+ * - forms: 5 posts a minute per IP to any page: /account (sign-in emails, which share the shop's 80-a-day email allowance)
  *   and /we-buy (sell-us form).
  * - api: 60 a minute per IP to /api/cart and /api/search, which read the Sheet, and (counted separately) to the
  *   /api/track visitor beacon.
@@ -17,10 +17,14 @@ export type Limiters = { RL_CHECKOUT?: Limiter; RL_FORMS?: Limiter; RL_API?: Lim
 
 type Rule = { binding: keyof Limiters; group: string };
 
+const isAdminPath = (path: string) => path === "/admin" || path.startsWith("/admin/");
+
 /** Which limit (if any) a request counts against. */
 export function ruleFor(method: string, path: string): Rule | null {
   if (method === "POST" && path === "/api/checkout") return { binding: "RL_CHECKOUT", group: "checkout" };
-  if (method === "POST" && (path === "/account" || path.startsWith("/account/") || path === "/we-buy")) {
+  // Any other post outside the admin is a form (server action). Next.js runs an action whichever page address it is sent
+  // to, so the limit can't depend on the address being the form's own page.
+  if (method === "POST" && !path.startsWith("/api/") && !isAdminPath(path)) {
     return { binding: "RL_FORMS", group: path === "/we-buy" ? "we-buy" : "account" };
   }
   if (path === "/api/cart" || path === "/api/search" || path === "/api/track") return { binding: "RL_API", group: path.slice(5) };
@@ -51,8 +55,6 @@ export async function overLimit(req: Request, env: Limiters): Promise<Response |
     ? Response.json({ error: message }, { status: 429, headers: { "Retry-After": "60" } })
     : new Response(message, { status: 429, headers: { "Retry-After": "60", "content-type": "text/plain; charset=utf-8" } });
 }
-
-const isAdminPath = (path: string) => path === "/admin" || path.startsWith("/admin/");
 
 /** The password in an HTTP Basic auth header (any username), or null. */
 function basicPassword(header: string | null): string | null {

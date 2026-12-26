@@ -41,11 +41,12 @@ export default async function CategoryPage({ params, searchParams }: Props) {
       <div>
         <h1 className="text-3xl font-bold">{c.name}</h1>
         <p className="text-muted mt-1">{c.blurb}</p>
-        {categoryIntros[c.slug] && (
-          <p className="text-sm text-muted mt-3 max-w-3xl leading-relaxed">{categoryIntros[c.slug]!.replace("{free}", String(freeShippingOver()))}</p>
-        )}
       </div>
       <ShopBrowser base={`/shop/${c.slug}`} products={products} browse={parseBrowse(sp)} />
+      {/* Below the products, so on a phone the cards come first. */}
+      {categoryIntros[c.slug] && (
+        <p className="text-sm text-muted max-w-3xl leading-relaxed">{categoryIntros[c.slug]!.replace("{free}", String(freeShippingOver()))}</p>
+      )}
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: ldJson(productItemList(c.name, products)) }} />
     </div>
   );

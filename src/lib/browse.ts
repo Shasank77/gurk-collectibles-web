@@ -74,7 +74,7 @@ export const PAGE_SIZE = 48;
 
 /** Gift price bands shown as quick links. */
 export const priceBands: { label: string; min: number | null; max: number | null }[] = [
-  { label: "Stocking fillers under $20", min: null, max: 20 },
+  { label: "Under $20", min: null, max: 20 },
   { label: "Under $50", min: null, max: 50 },
   { label: "$50 to $100", min: 50, max: 100 },
   { label: "$100 and up", min: 100, max: null },
@@ -105,6 +105,10 @@ export function parseBrowse(sp: Record<string, string | string[] | undefined>): 
     sale: one("sale") === "1",
   };
 }
+
+/** A search or filter is on (sorting alone doesn't count). */
+export const isNarrowed = (b: Browse): boolean =>
+  !!(b.q || b.set || b.cond || b.lang || b.grade || b.sale || b.page > 1) || b.min !== null || b.max !== null;
 
 const fold = (s: string) =>
   s
