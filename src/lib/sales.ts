@@ -122,3 +122,9 @@ export function bestSale(sales: Sale[], sku: string, category: string, today: st
 
 /** Price after the discount, to the cent (GST-inclusive like the list price). */
 export const salePrice = (price: number, percent: number) => Math.round(price * (100 - percent)) / 100;
+
+/** What a sale knocks off a cart: the sum of (normal price - sale price) over the lines that are on sale. */
+export function cartSaving(lines: { price: number; was?: number }[]): number {
+  const cents = lines.reduce((sum, l) => sum + (l.was !== undefined && l.was > l.price ? Math.round((l.was - l.price) * 100) : 0), 0);
+  return cents / 100;
+}

@@ -4,7 +4,7 @@ import { verifyStripeSignature } from "@/lib/stripe";
 
 export const dynamic = "force-dynamic";
 
-type Event = { type: string; livemode?: boolean; data: { object: { id: string; metadata?: { skus?: string; prev?: string } } } };
+type Event = { type: string; livemode?: boolean; data: { object: { id: string; metadata?: { skus?: string; prev?: string; released?: string } } } };
 
 /** Whether the site's Stripe key is a live key (sk_live_ or rk_live_). */
 function liveKey(): boolean | null {

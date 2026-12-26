@@ -116,8 +116,35 @@ const fold = (s: string) =>
 const skuNumber = (sku: string) => Number(sku.match(/\d+/)?.[0] ?? 0);
 
 /**
+ * Collector shorthand people type into search, and what it means in our listing names. A word matches when it,
+ * or any of its meanings, appears ("etb" finds "Elite Trainer Box", "sir" finds "Special Illustration Rare").
+ */
+const SHORTHAND: Record<string, string[]> = {
+  etb: ["elite trainer box"],
+  bb: ["booster box"],
+  upc: ["ultra premium collection"],
+  spc: ["super premium collection"],
+  pc: ["pokemon center"],
+  sir: ["special illustration rare"],
+  sar: ["special art rare"],
+  ir: ["illustration rare"],
+  ar: ["art rare"],
+  fa: ["full art"],
+  hr: ["hyper rare"],
+  ur: ["ultra rare"],
+  alt: ["alternate art", "alt art"],
+};
+
+/** The ways one search word can match: itself, its shorthand meanings, and "psa10" as "psa 10". */
+export function wordForms(word: string): string[] {
+  const w = word.replace(/^#/, "");
+  const grade = w.match(/^(psa|cgc|bgs|tag|ace)(\d+(?:\.\d)?)$/);
+  return [w, ...(SHORTHAND[w] ?? []), ...(grade ? [`${grade[1]} ${grade[2]}`] : [])];
+}
+
+/**
  * Every word must match the name, set, card number ("4/165" or "#4/165" finds 004/165), rarity, condition or
- * language ("jp" finds Japanese items). Unpriced items drop out of price filters.
+ * language ("jp" finds Japanese items), with collector shorthand (see SHORTHAND). Unpriced items drop out of price filters.
  */
 export function filterProducts(products: Product[], b: Browse): Product[] {
   const words = fold(b.q).split(/\s+/).filter(Boolean);
@@ -128,7 +155,7 @@ export function filterProducts(products: Product[], b: Browse): Product[] {
           .filter(Boolean)
           .join(" "),
       );
-      if (!words.every((w) => hay.includes(w.replace(/^#/, "")))) return false;
+      if (!words.every((w) => wordForms(w).some((f) => hay.includes(f)))) return false;
     }
     if (b.grade && gradeOf(p) !== b.grade) return false;
     if (b.sale && savingOf(p) <= 0) return false;
@@ -196,4 +223,47 @@ export function browseHref(base: string, b: Partial<Browse>): string {
   if (b.page && b.page > 1) sp.set("page", String(b.page));
   const s = sp.toString();
   return s ? `${base}?${s}` : base;
+}
+
+/** Edit distance between two short words (typos: "charzard" -> "charizard" is 1). */
+export function editDistance(a: string, b: string): number {
+  let prev = Array.from({ length: b.length + 1 }, (_, j) => j);
+  for (let i = 1; i <= a.length; i++) {
+    const cur = [i];
+    for (let j = 1; j <= b.length; j++) cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    prev = cur;
+  }
+  return prev[b.length];
+}
+
+/**
+ * "Did you mean …?" for a search that found nothing: each misspelt word is swapped for the closest word in our
+ * listing names and sets (1 typo for short words, 2 for longer ones). Returns the corrected search only when it
+ * finds something, else null.
+ */
+export function didYouMean(products: Product[], q: string): string | null {
+  const words = fold(q).split(/\s+/).filter(Boolean);
+  if (!words.length || words.length > 5) return null;
+  const vocab = new Map<string, number>();
+  for (const p of products) {
+    for (const w of fold(`${p.name} ${p.set}`).split(/[^a-z0-9]+/)) if (w.length >= 3) vocab.set(w, (vocab.get(w) ?? 0) + 1);
+  }
+  let changed = false;
+  const fixed = words.map((w) => {
+    if (w.length < 4 || /\d/.test(w) || [...vocab.keys()].some((v) => v.includes(w))) return w;
+    const limit = w.length <= 5 ? 1 : 2;
+    let best: string | null = null;
+    let bestD = limit + 1;
+    for (const [v, n] of vocab) {
+      if (Math.abs(v.length - w.length) > limit) continue;
+      const d = editDistance(w, v);
+      if (d < bestD || (d === bestD && best !== null && n > (vocab.get(best) ?? 0))) [best, bestD] = [v, d];
+    }
+    if (best === null) return w;
+    changed = true;
+    return best;
+  });
+  if (!changed) return null;
+  const suggestion = fixed.join(" ");
+  return filterProducts(products, { ...parseBrowse({}), q: suggestion }).length ? suggestion : null;
 }

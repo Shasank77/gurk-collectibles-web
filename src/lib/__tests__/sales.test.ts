@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { bestSale, parseSales, parseTargets, salePrice, saleState, salesToRows, toDay, type Sale } from "../sales";
+import { bestSale, parseSales, parseTargets, salePrice, saleState, salesToRows, toDay, cartSaving, type Sale } from "../sales";
 import { withSale, type Product } from "../catalogue";
 
 const sale = (over: Partial<Sale> = {}): Sale => ({
@@ -55,5 +55,13 @@ describe("sales", () => {
     expect(p).toMatchObject({ price: 217.59, wasPrice: 271.99, sale: { name: "Xmas", percent: 20, ends: "2026-12-24" } });
     expect(withSale(product({ price: null }), [sale({ all: true })], "2026-12-06").price).toBeNull();
     expect(withSale(product(), [sale({ skus: ["P001"] })], "2026-12-06").wasPrice).toBeUndefined();
+  });
+});
+
+describe("cart saving", () => {
+  it("adds up what the sale takes off, to the cent", () => {
+    expect(cartSaving([{ price: 89.99, was: 99.99 }, { price: 20 }, { price: 8.5, was: 10 }])).toBe(11.5);
+    expect(cartSaving([{ price: 20 }])).toBe(0);
+    expect(cartSaving([{ price: 20, was: 15 }])).toBe(0);
   });
 });

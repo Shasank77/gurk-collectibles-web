@@ -6,6 +6,7 @@ import { AddedPanel, PhoneTabBar } from "@/components/PhoneBar";
 import { PageViews } from "@/components/Analytics";
 import { site } from "@/lib/site";
 import { ldJson, websiteMarkup } from "@/lib/structuredData";
+import { STOCK_IMAGE_HOSTS } from "@/lib/images";
 import "./globals.css";
 
 const geist = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
@@ -39,8 +40,15 @@ export const viewport: Viewport = { themeColor: "#0a0a12", colorScheme: "dark" }
 export const dynamic = "force-dynamic";
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+  // Most card pictures are official images from these hosts: open the connection while the HTML is still
+  // arriving, instead of after the browser finds the first <img>. Saves a DNS + TLS round trip on phones.
   return (
     <html lang="en-AU">
+      <head>
+        {STOCK_IMAGE_HOSTS.map((host) => (
+          <link key={host} rel="preconnect" href={host} />
+        ))}
+      </head>
       <body className={`${geist.variable} font-sans antialiased min-h-screen flex flex-col pb-[calc(3.5rem+env(safe-area-inset-bottom))] sm:pb-0`}>
         <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[70] focus:rounded-full focus:bg-brand focus:text-brand-ink focus:px-4 focus:py-2">
           Skip to content

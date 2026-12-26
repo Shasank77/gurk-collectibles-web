@@ -54,8 +54,11 @@ export function freeShippingOver(env: Record<string, string | undefined> = proce
   return Number.isFinite(n) && n >= 0 ? n : 199;
 }
 
-/** `was` is the normal price when a sale is on (price is then the sale price). */
-export type CartLine = { sku: string; name: string; price: number; was?: number; image?: string };
+/** Most items in one order. The cart says so and keeps the rest for the next order. */
+export const MAX_ITEMS = 20;
+
+/** `was` is the normal price when a sale is on (price is then the sale price). `tracked`: never sent by letter. */
+export type CartLine = { sku: string; name: string; price: number; was?: number; image?: string; tracked?: boolean };
 
 export type PricedCart = {
   lines: CartLine[];
@@ -76,7 +79,7 @@ const cents = (n: number) => Math.round(n * 100) / 100;
 export function priceCart(lines: CartLine[], prices = shippingPrices(), freeOver = freeShippingOver()): PricedCart {
   const unique = [...new Map(lines.map((l) => [l.sku, l])).values()];
   const subtotal = cents(unique.reduce((a, l) => a + l.price, 0));
-  const tier = requiredTier(subtotal);
+  const tier = requiredTier(subtotal, unique.some((l) => l.tracked));
   // Still sent with the tier's packing and tracking; the business pays the postage.
   const freeShipping = freeOver > 0 && subtotal >= freeOver;
   const shipping = freeShipping ? 0 : prices[tier.id];

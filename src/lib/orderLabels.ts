@@ -2,7 +2,7 @@
  * Website orders for the admin Orders page: turning a Stripe Checkout session into an order, the sender address,
  * and the MyPost Business CSV (free order import: upload it in MyPost Business, check the parcels, pay, print).
  */
-import { isHighValue, requiredTier, type ShippingTier } from "@/lib/shipping";
+import { isHighValue, requiredTier, shippingTiers, type ShippingTier } from "@/lib/shipping";
 
 type Addr = { line1?: string | null; line2?: string | null; city?: string | null; state?: string | null; postal_code?: string | null; country?: string | null };
 
@@ -17,7 +17,7 @@ export type StripeSession = {
   shipping_details?: { name?: string | null; address?: Addr } | null;
   shipping_cost?: { amount_total: number } | null;
   line_items?: { data: { description?: string; amount_total: number; amount_subtotal?: number; price?: { product?: { metadata?: { sku?: string } } | string } }[] };
-  metadata?: { skus?: string; prev?: string };
+  metadata?: { skus?: string; prev?: string; tier?: string };
   payment_intent?: { id: string; metadata?: Record<string, string>; latest_charge?: { amount_refunded?: number } | string | null } | string | null;
   custom_fields?: { key: string; text?: { value?: string | null } | null; dropdown?: { value?: string | null } | null }[];
 };
@@ -138,7 +138,8 @@ export function toOrder(s: StripeSession): Order {
     itemsTotal: Math.round(items.reduce((t, l) => t + l.price, 0) * 100) / 100,
     shippingPaid: (s.shipping_cost?.amount_total ?? 0) / 100,
     total: (s.amount_total ?? 0) / 100,
-    tier: requiredTier(before),
+    // Checkout records the tier it charged for; older orders have only the value to go by.
+    tier: shippingTiers.find((t) => t.id === s.metadata?.tier) ?? requiredTier(before),
     highValue: isHighValue(before),
     paymentIntent: pi?.id ?? (typeof s.payment_intent === "string" ? s.payment_intent : null),
     shipped: on ? { on, tracking: pi?.metadata?.[TRACKING_KEY] ?? "" } : null,

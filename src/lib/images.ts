@@ -10,6 +10,9 @@ const PTCG = /^(https:\/\/images\.pokemontcg\.io\/[\w-]+\/[\w-]+?)(_hires)?\.png
 /** TCGplayer product photos: `<id>_in_1000x1000.jpg`, with a 200 px `<id>_200w.jpg`. */
 const TCGP = /^(https:\/\/tcgplayer-cdn\.tcgplayer\.com\/product\/\d+)(?:_in_1000x1000|_200w)\.jpg$/;
 
+/** Hosts of the official stock images, which the page warms up early (see layout) so card pictures show sooner. */
+export const STOCK_IMAGE_HOSTS = ["https://tcgplayer-cdn.tcgplayer.com", "https://images.pokemontcg.io"] as const;
+
 /**
  * Our own Drive photos go through /img/<id> on the site (resized by Google once, then cached by
  * Cloudflare), so visitors never hit Drive directly. Official stock images use the smaller file their
@@ -46,4 +49,12 @@ export const CARD_SIZES = "(min-width: 1024px) 270px, (min-width: 640px) 31vw, 4
 /** Nearest allowed width at or above the request, so the cache only holds a few sizes. */
 export function snapWidth(w: number): (typeof IMAGE_WIDTHS)[number] {
   return IMAGE_WIDTHS.find((x) => x >= w) ?? 1600;
+}
+
+/**
+ * Product images for the sitemap (Google Images), at the size the product page shows: absolute URLs, at most 5,
+ * with "&" escaped because Next writes these into the XML as they are.
+ */
+export function sitemapImages(urls: string[]): string[] {
+  return urls.slice(0, 5).map((u) => sized(u, 1200, true).replace(/&/g, "&amp;"));
 }

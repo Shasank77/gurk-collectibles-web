@@ -15,10 +15,17 @@ export const shippingTiers: ShippingTier[] = [
   { id: "signature", label: "Tracked, signature and insured", description: "Signature on delivery and insurance", minOrder: 100 },
 ];
 
-/** The minimum postage tier an order of this value must use. */
-export function requiredTier(orderTotal: number): ShippingTier {
-  return [...shippingTiers].reverse().find((t) => orderTotal >= t.minOrder) ?? shippingTiers[0];
+/**
+ * The minimum postage tier an order of this value must use. `tracked`: the order has sealed product, which never goes
+ * by untracked letter whatever its price (as promised on /shipping).
+ */
+export function requiredTier(orderTotal: number, tracked = false): ShippingTier {
+  const tier = [...shippingTiers].reverse().find((t) => orderTotal >= t.minOrder) ?? shippingTiers[0];
+  return tracked && tier.id === "letter" ? shippingTiers.find((t) => t.id === "tracked")! : tier;
 }
+
+/** Sealed product (boxes, tins, blisters) is always sent tracked. */
+export const alwaysTracked = (p: { type: string }) => /sealed/i.test(p.type);
 
 /** Orders with items worth this much or more (AUD) get 3D Secure, signature + Extra Cover, and a packing checklist. */
 export const HIGH_VALUE_MIN = 100;

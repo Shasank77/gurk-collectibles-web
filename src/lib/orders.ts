@@ -1,35 +1,47 @@
 import "server-only";
-import { isPublic, sellsOnSite, toProduct, withSale } from "@/lib/catalogue";
-import { priceCart, splitFee, stripeFeeShare, type CartLine, type PricedCart } from "@/lib/checkout";
+import { isPublic, sellsOnSite, slugOf, toProduct, withSale } from "@/lib/catalogue";
+import { MAX_ITEMS, priceCart, splitFee, stripeFeeShare, type CartLine, type PricedCart } from "@/lib/checkout";
+import { isKept, isSold } from "@/lib/inventory/metrics";
 import { loadInventory } from "@/lib/inventory/source";
 import { writeSheet } from "@/lib/inventory/write";
 import { stripe } from "@/lib/stripe";
 import { site } from "@/lib/site";
 import { sized } from "@/lib/images";
-import { isHighValue, orderNote } from "@/lib/shipping";
+import { alwaysTracked, isHighValue, orderNote } from "@/lib/shipping";
 import { GIFT_FIELDS } from "@/lib/orderLabels";
 
-const MAX_ITEMS = 20;
+const upper = (skus: string[]) => [...new Set(skus.map((s) => s.trim().toUpperCase()).filter(Boolean))];
 
-/** Re-reads the Sheet (no cache) and prices the cart from it. Anything sold, reserved or unpriced is dropped. */
+/** An item that went while it sat in a cart: its name, and once sold its page, which shows similar cards. */
+export type GoneItem = { sku: string; name: string; slug: string };
+
 /**
  * Live prices for a cart. The cart drawer passes `maxAgeMs` so repeat views reuse a recent Sheet read; checkout leaves it
- * out, so the price and stock it charges for are always read fresh.
+ * out, so the price and stock it charges for are always read fresh. Anything sold, reserved or unpriced is dropped, except
+ * items in `held`: those are Reserved by this buyer's own open payment page.
  */
 export async function quoteCart(
   skus: string[],
-  opts: { maxAgeMs?: number } = {},
-): Promise<PricedCart & { unavailable: string[]; prev: Record<string, string> }> {
-  const wanted = [...new Set(skus.map((s) => s.trim().toUpperCase()).filter(Boolean))].slice(0, MAX_ITEMS);
-  const { rows, sales } = await loadInventory(opts);
+  opts: { maxAgeMs?: number; held?: string[] } = {},
+): Promise<PricedCart & { unavailable: string[]; gone: GoneItem[]; later: string[]; prev: Record<string, string> }> {
+  const all = upper(skus);
+  const wanted = all.slice(0, MAX_ITEMS);
+  const held = new Set(upper(opts.held ?? []));
+  const { rows, sales } = await loadInventory({ maxAgeMs: opts.maxAgeMs });
   const lines: CartLine[] = [];
   const unavailable: string[] = [];
+  const gone: GoneItem[] = [];
   const prev: Record<string, string> = {};
   for (const sku of wanted) {
     const row = rows.find((r) => r.sku.toUpperCase() === sku);
     const p = row && withSale(toProduct(row), sales);
-    if (!row || !p || !isPublic(row) || !sellsOnSite(p) || p.price === null || p.price <= 0) {
+    const reserved = row?.status.toLowerCase() === "reserved" && !isSold(row) && !isKept(row);
+    if (!row || !p || !(isPublic(row) || (reserved && held.has(sku))) || !sellsOnSite(p) || p.price === null || p.price <= 0) {
       unavailable.push(sku);
+      // Name it only when it was for sale, never a row the owner keeps or has taken off the site.
+      if (row && p && !isKept(row) && (reserved || (isSold(row) && row.status.toLowerCase() !== "removed"))) {
+        gone.push({ sku, name: [p.name, p.number].filter(Boolean).join(" "), slug: reserved ? "" : slugOf(p) });
+      }
       continue;
     }
     lines.push({
@@ -38,13 +50,14 @@ export async function quoteCart(
       price: p.price,
       ...(p.wasPrice !== undefined && { was: p.wasPrice }),
       image: p.images[0] && sized(p.images[0], 400, true),
+      ...(alwaysTracked(p) && { tracked: true }),
     });
     prev[row.sku] = row.status;
   }
-  return { ...priceCart(lines), unavailable, prev };
+  return { ...priceCart(lines), unavailable, gone, later: all.slice(MAX_ITEMS), prev };
 }
 
-type Session = { id: string; url: string; metadata?: Record<string, string> };
+type Session = { id: string; url: string; status?: string; expires_at?: number; metadata?: Record<string, string> };
 
 const toCents = (n: number) => Math.round(n * 100);
 
@@ -101,10 +114,61 @@ export async function releaseItems(items: { sku: string; prev?: string }[]) {
   }
 }
 
-/** Reserves the items in the Sheet (all or nothing) and then creates a Stripe Checkout session for them. */
-export async function startCheckout(skus: string[], email?: string | null): Promise<{ url: string } | { error: string; unavailable?: string[] }> {
+/** Set on a session we cancel ourselves, so Stripe's "expired" notice doesn't release the items a second time. */
+const RELEASED = "released";
+
+const skusOf = (s: { metadata?: { skus?: string } }) => upper((s.metadata?.skus ?? "").split(","));
+
+/**
+ * The buyer's own payment page from earlier, when it is still open (they pressed Back to the shop). The id is a long
+ * random Stripe id that only their browser has. Null when there is none, or it is paid, expired or not ours.
+ */
+export async function openCheckout(id: string | null | undefined): Promise<Session | null> {
+  if (!id || !/^cs_(test|live)_[A-Za-z0-9]{1,200}$/.test(id)) return null;
+  const s = await stripe<Session>("GET", `checkout/sessions/${id}`).catch(() => null);
+  return s?.status === "open" && s.url && s.metadata?.skus ? s : null;
+}
+
+/**
+ * Closes an open payment page and puts its items back on sale. Marked as released before it is closed: Stripe then sends
+ * "expired", and releasing again at that point could free an item the next buyer has just reserved. Throws (leaving the
+ * page and its hold alone) when Stripe won't close it, e.g. because it was paid a moment ago.
+ */
+export async function cancelCheckout(s: Session): Promise<void> {
+  await stripe("POST", `checkout/sessions/${s.id}`, { metadata: { [RELEASED]: "1" } });
+  try {
+    await stripe("POST", `checkout/sessions/${s.id}/expire`);
+  } catch (e) {
+    await stripe("POST", `checkout/sessions/${s.id}`, { metadata: { [RELEASED]: "" } }).catch(() => undefined);
+    throw e;
+  }
+  const prev = (s.metadata?.prev ?? "").split("|");
+  const items = (s.metadata?.skus ?? "").split(",").filter(Boolean).map((sku, i) => ({ sku, prev: prev[i] }));
+  // Nothing else will release these now, so a busy Sheet gets a second try.
+  await releaseItems(items).catch(() => releaseItems(items));
+}
+
+export type CheckoutResult = { url: string; id: string; until: number } | { error: string; unavailable?: string[]; gone?: GoneItem[] };
+
+const HOLD_SECONDS = 31 * 60;
+
+const opened = (s: Session): CheckoutResult => ({ url: s.url, id: s.id, until: (s.expires_at ?? Math.floor(Date.now() / 1000) + HOLD_SECONDS) * 1000 });
+
+/**
+ * Reserves the items in the Sheet (all or nothing) and then creates a Stripe Checkout session for them. `previous` is the
+ * buyer's earlier session id: with the same items they go back to that page, otherwise it is closed and a new one made.
+ */
+export async function startCheckout(skus: string[], email?: string | null, previous?: string | null): Promise<CheckoutResult> {
+  const open = await openCheckout(previous);
+  if (open) {
+    const had = skusOf(open);
+    const want = upper(skus).slice(0, MAX_ITEMS);
+    if (had.length === want.length && want.every((s) => had.includes(s))) return opened(open);
+    await cancelCheckout(open);
+  }
+
   const cart = await quoteCart(skus);
-  if (cart.unavailable.length) return { error: "Some items just sold or are no longer available.", unavailable: cart.unavailable };
+  if (cart.unavailable.length) return { error: "Some items just sold or are no longer available.", unavailable: cart.unavailable, gone: cart.gone };
   if (!cart.lines.length) return { error: "Your cart is empty." };
 
   const lineSkus = cart.lines.map((l) => l.sku);
@@ -135,7 +199,7 @@ export async function startCheckout(skus: string[], email?: string | null): Prom
       throw e;
     }
   }
-  return { url: session.url };
+  return opened(session);
 }
 
 function createSession(cart: Awaited<ReturnType<typeof quoteCart>>, prev: Record<string, string>, email?: string | null): Promise<Session> {
@@ -148,7 +212,7 @@ function createSession(cart: Awaited<ReturnType<typeof quoteCart>>, prev: Record
     cancel_url: `${site.url}/cart`,
     // Stripe's minimum is 30 minutes after it receives the request, so ask for 31 (exactly 30 is rejected
     // once network time is counted). Reserved items return to the shop when it expires.
-    expires_at: Math.floor(Date.now() / 1000) + 31 * 60,
+    expires_at: Math.floor(Date.now() / 1000) + HOLD_SECONDS,
     line_items: cart.lines.map((l) => ({
       quantity: 1,
       price_data: {
@@ -181,7 +245,7 @@ function createSession(cart: Awaited<ReturnType<typeof quoteCart>>, prev: Record
     custom_text: {
       submit: { message: "Prices include GST. Dispatched from Grafton NSW within 2 business days. Your tax invoice is on the next page." },
     },
-    metadata: { skus: cart.lines.map((l) => l.sku).join(","), prev: cart.lines.map((l) => prev[l.sku]).join("|") },
+    metadata: { tier: cart.tier.id, skus: cart.lines.map((l) => l.sku).join(","), prev: cart.lines.map((l) => prev[l.sku]).join("|") },
     payment_intent_data: { description: `Gurk Collectibles order: ${cart.lines.map((l) => l.sku).join(", ")}` },
     // $100+ orders: ask the bank for 3D Secure whenever the card supports it. A fraud dispute on a 3DS-authenticated
     // payment is usually the card issuer's liability, not ours. Smaller orders skip it so checkout stays one step.
@@ -237,7 +301,9 @@ export async function completeOrder(sessionId: string) {
 }
 
 /** Webhook: checkout expired unpaid -> put the items back on sale with their earlier status (only rows still Reserved). */
-export async function releaseOrder(session: { id: string; metadata?: { skus?: string; prev?: string } }) {
+export async function releaseOrder(session: { id: string; metadata?: { skus?: string; prev?: string; released?: string } }) {
+  // We closed this one ourselves and its items are already back (see cancelCheckout).
+  if (session.metadata?.[RELEASED]) return;
   const skus = (session.metadata?.skus ?? "").split(",").filter(Boolean);
   const prev = (session.metadata?.prev ?? "").split("|");
   await releaseItems(skus.map((sku, i) => ({ sku, prev: prev[i] })));
