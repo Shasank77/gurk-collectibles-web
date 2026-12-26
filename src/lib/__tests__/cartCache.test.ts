@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { browseHref } from "@/lib/browse";
 import { cacheKey, pageKey } from "@/lib/edgeCache";
 import { forgetInventory, loadInventory } from "@/lib/inventory/source";
 
@@ -44,6 +45,13 @@ describe("page cache key", () => {
   it("ignores tracking and random parameters", async () => {
     expect(await key("/shop?utm_source=ig&fbclid=x")).toBe(await key("/shop"));
     expect(await key("/?nocache=123")).toBe(pageKey("gurkcollectibles.com.au", "/").url);
+  });
+
+  it("keeps every filter the shop can put in its address", async () => {
+    const all = browseHref("/shop", { q: "a", sort: "saving", min: 1, max: 2, cond: "Mint", lang: "Japanese", set: "151", grade: "PSA 10", sale: true, page: 2 });
+    const names = [...new URL(all, "https://x").searchParams.keys()];
+    expect(names).toHaveLength(10);
+    for (const n of names) expect(await key(`/shop?${n}=1`), n).not.toBe(await key("/shop"));
   });
 
   it("keeps the shop filters, in a fixed order", async () => {

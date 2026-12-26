@@ -19,7 +19,7 @@ import { afterpayInstalment, freeShippingOver, shippingPrices } from "@/lib/chec
 import { postageLine } from "@/lib/postage";
 import { pricePerPack } from "@/lib/packs";
 import { formatAUD, gstIncluded } from "@/lib/money";
-import { requiredTier } from "@/lib/shipping";
+import { alwaysTracked, requiredTier } from "@/lib/shipping";
 import { christmasLine, deliveryEstimate } from "@/lib/delivery";
 import { productMeta } from "@/lib/seo";
 import { site } from "@/lib/site";
@@ -75,7 +75,7 @@ export default async function ProductPage({ params }: Props) {
   }
   const related = relatedProducts(p, await getProducts());
   const cat = categories.find((c) => c.slug === categoryOf(p))!;
-  const tier = p.price === null ? null : requiredTier(p.price);
+  const tier = p.price === null ? null : requiredTier(p.price, alwaysTracked(p));
   const delivery = deliveryEstimate(new Date());
   const perPack = pricePerPack(p);
   const details: [string, string | undefined][] = [
@@ -111,7 +111,7 @@ export default async function ProductPage({ params }: Props) {
           shippingRate: {
             "@type": "MonetaryAmount",
             currency: "AUD",
-            value: freeShippingOver() > 0 && p.price >= freeShippingOver() ? 0 : shippingPrices()[requiredTier(p.price).id],
+            value: freeShippingOver() > 0 && p.price >= freeShippingOver() ? 0 : shippingPrices()[requiredTier(p.price, alwaysTracked(p)).id],
           },
           // Dispatched within 2 business days from Grafton, then Australia Post 2 to 10 business days (/shipping).
           deliveryTime: {
@@ -177,7 +177,7 @@ export default async function ProductPage({ params }: Props) {
                 )}
                 <p className="text-sm text-muted">
                   Includes GST of {formatAUD(gstIncluded(p.price))}.{" "}
-                  {sellsOnSite(p) ? postageLine(p.price) : "Coins are sold through our eBay store."}
+                  {sellsOnSite(p) ? postageLine(p.price, alwaysTracked(p)) : "Coins are sold through our eBay store."}
                 </p>
                 {site.checkoutOpen && site.afterpay && sellsOnSite(p) && afterpayInstalment(p.price) !== null && (
                   <p className="text-sm">

@@ -15,6 +15,12 @@ describe("priceCart", () => {
     expect(priceCart([line("S001", 100)], prices)).toMatchObject({ shipping: 16, total: 116 });
   });
 
+  it("never sends sealed product by untracked letter", () => {
+    expect(priceCart([{ ...line("S001", 15), tracked: true }], prices)).toMatchObject({ shipping: 11, tier: { id: "tracked" } });
+    expect(priceCart([line("P001", 2), { ...line("S001", 15), tracked: true }], prices)).toMatchObject({ shipping: 11 });
+    expect(priceCart([{ ...line("S001", 120), tracked: true }], prices)).toMatchObject({ shipping: 16 });
+  });
+
   it("counts each one-off item once and includes GST as total/11", () => {
     const c = priceCart([line("P001", 54), line("P001", 54)], prices);
     expect(c.lines).toHaveLength(1);
