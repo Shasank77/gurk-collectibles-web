@@ -10,6 +10,9 @@ const PTCG = /^(https:\/\/images\.pokemontcg\.io\/[\w-]+\/[\w-]+?)(_hires)?\.png
 /** TCGplayer product photos: `<id>_in_1000x1000.jpg`, with a 200 px `<id>_200w.jpg`. */
 const TCGP = /^(https:\/\/tcgplayer-cdn\.tcgplayer\.com\/product\/\d+)(?:_in_1000x1000|_200w)\.jpg$/;
 
+/** Hosts of the official stock images, which the page warms up early (see layout) so card pictures show sooner. */
+export const STOCK_IMAGE_HOSTS = ["https://tcgplayer-cdn.tcgplayer.com", "https://images.pokemontcg.io"] as const;
+
 /**
  * Our own Drive photos go through /img/<id> on the site (resized by Google once, then cached by
  * Cloudflare), so visitors never hit Drive directly. Official stock images use the smaller file their
