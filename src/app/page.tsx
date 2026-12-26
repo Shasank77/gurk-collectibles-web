@@ -8,6 +8,7 @@ import { site } from "@/lib/site";
 import { FeaturedDeal } from "@/components/FeaturedDeal";
 import { BuyerQuotes } from "@/components/BuyerQuotes";
 import { featuredDeal } from "@/lib/featured";
+import { isChristmasSeason } from "@/lib/delivery";
 import { jsonLd } from "@/lib/jsonLd";
 
 const reasons = [
@@ -80,7 +81,7 @@ export default async function Home() {
         )}
       </section>
 
-      <ChipRow>
+      <ChipRow label="Why shop here">
         {trust.map((t) => (
           <span key={t} className="snap-start shrink-0 rounded-full glass px-4 py-2 text-sm whitespace-nowrap">
             {t}
@@ -135,7 +136,7 @@ export default async function Home() {
       )}
 
       <section className="space-y-3">
-        <h2 className="text-2xl sm:text-3xl font-bold tracking-tight">🎄 Christmas gift ideas</h2>
+        <h2 className="text-2xl sm:text-3xl font-bold tracking-tight">{isChristmasSeason(new Date()) ? "🎄 Christmas gift ideas" : "🎁 Gift ideas"}</h2>
         <ChipRow>
           <Link prefetch={false} href="/gifts" className="snap-start shrink-0 rounded-full bg-brand text-brand-ink px-4 py-2 text-sm font-medium whitespace-nowrap">
             Gift guide

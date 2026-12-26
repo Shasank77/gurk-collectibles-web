@@ -377,6 +377,11 @@ export function CartView({ testMode }: { testMode: boolean }) {
         <dt className="font-semibold text-base">Total</dt><dd className="font-semibold text-base">{aud(quote.total)}</dd>
         <dt className="text-muted">Includes GST of</dt><dd className="text-muted">{aud(quote.gst)}</dd>
       </dl>
+      {/* Straight under the total, above the suggestions, so it's in reach on a phone. */}
+      {error && <p className="text-sm text-brand">{error}</p>}
+      <button disabled={busy || !quote.lines.length} onClick={checkout} className="w-full rounded-full bg-brand text-brand-ink px-6 py-3 font-medium disabled:opacity-60">
+        {busy ? "Opening secure checkout…" : "Checkout"}
+      </button>
       <DeliveryLine />
       {isHighValue(quote.subtotal) && <HighValueBadge />}
       {!!quote.freeOver && quote.subtotal > 0 && <PostageBar subtotal={quote.subtotal} freeOver={quote.freeOver} />}
@@ -404,10 +409,6 @@ export function CartView({ testMode }: { testMode: boolean }) {
           </ul>
         </div>
       )}
-      {error && <p className="text-sm text-brand">{error}</p>}
-      <button disabled={busy || !quote.lines.length} onClick={checkout} className="w-full rounded-full bg-brand text-brand-ink px-6 py-3 font-medium disabled:opacity-60">
-        {busy ? "Opening secure checkout…" : "Checkout"}
-      </button>
       <p className="text-xs text-muted">
         Secure payment by Stripe: card, Apple Pay or Google Pay. Have a promo code? Enter it on the payment page. Buying
         a gift? Say so at checkout and we&apos;ll leave prices off the packing slip and include your note. Items

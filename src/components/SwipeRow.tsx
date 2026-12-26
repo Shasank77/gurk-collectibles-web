@@ -52,6 +52,7 @@ export function Spotlight({ products }: { products: Product[] }) {
 }
 
 /** Chips or tiles in one swipeable line on phones, wrapping on wider screens. */
-export function ChipRow({ children }: { children: React.ReactNode }) {
-  return <div className={`${row} sm:mx-0 sm:px-0 sm:flex-wrap sm:overflow-visible`}>{children}</div>;
+export function ChipRow({ children, label }: { children: React.ReactNode; label?: string }) {
+  // A row with no links in it needs a label: that makes it a tab stop, so the keyboard can scroll it.
+  return <div {...(label ? { role: "region", tabIndex: 0, "aria-label": label } : {})} className={`${row} sm:mx-0 sm:px-0 sm:flex-wrap sm:overflow-visible`}>{children}</div>;
 }

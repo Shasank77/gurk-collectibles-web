@@ -12,6 +12,24 @@ export const CHRISTMAS_CUTOFF = { month: 12, day: 18 };
 /** National public holidays when Australia Post doesn't deliver (MM-DD; Easter is not needed for the gift season). */
 const HOLIDAYS = new Set(["01-01", "01-26", "04-25", "12-25", "12-26"]);
 
+/**
+ * The weekday holiday NSW adds when one of these falls on a weekend: New Year's Day and Australia Day move to Monday;
+ * Christmas and Boxing Day take the Monday and Tuesday after (Boxing Day 2026 is a Saturday, so Monday 28 December).
+ */
+function isMovedHoliday(date: Date): boolean {
+  const wasHoliday = (daysAgo: number, days: string[], weekday: number) => {
+    const d = new Date(date);
+    d.setUTCDate(d.getUTCDate() - daysAgo);
+    return d.getUTCDay() === weekday && days.includes(`${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())}`);
+  };
+  const [SUN, SAT] = [0, 6];
+  return (
+    wasHoliday(1, ["01-01", "01-26"], SUN) ||
+    wasHoliday(2, ["01-01", "01-26", "12-25", "12-26"], SAT) ||
+    wasHoliday(2, ["12-25", "12-26"], SUN)
+  );
+}
+
 type Ymd = { y: number; m: number; d: number };
 
 /** Today's date in Sydney. */
@@ -27,7 +45,7 @@ const pad = (n: number) => String(n).padStart(2, "0");
 
 function isBusinessDay(date: Date): boolean {
   const dow = date.getUTCDay();
-  return dow !== 0 && dow !== 6 && !HOLIDAYS.has(`${pad(date.getUTCMonth() + 1)}-${pad(date.getUTCDate())}`);
+  return dow !== 0 && dow !== 6 && !HOLIDAYS.has(`${pad(date.getUTCMonth() + 1)}-${pad(date.getUTCDate())}`) && !isMovedHoliday(date);
 }
 
 export function addBusinessDays(from: Date, days: number): Date {
@@ -61,6 +79,12 @@ export function deliveryEstimate(now: Date): DeliveryEstimate {
     arrives: `${fmt(earliest)} – ${fmt(latest)}`,
     christmasDaysLeft: today.m === 12 && daysLeft >= 0 ? daysLeft : null,
   };
+}
+
+/** November and December up to Christmas Day, when the site talks about Christmas gifts. */
+export function isChristmasSeason(now: Date): boolean {
+  const { m, d } = sydneyToday(now);
+  return m === 11 || (m === 12 && d <= 25);
 }
 
 /** Short line for the product page. */

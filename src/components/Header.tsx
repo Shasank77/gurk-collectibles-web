@@ -16,8 +16,9 @@ const nav = [
 
 export function Header() {
   const note = announcement(new Date());
+  // Phones: scrolls away with the page (cart and search stay in the bottom bar), so products get the whole screen.
   return (
-    <header className="sticky top-0 z-30 border-b border-border bg-background/70 backdrop-blur-xl">
+    <header className="relative sm:sticky top-0 z-30 border-b border-border bg-background/70 backdrop-blur-xl">
       {!site.checkoutOpen ? (
         <div className="bg-brand text-center text-xs font-medium py-1.5 px-4">
           {site.live ? "Checkout opens soon. Buy any item now through our " : "Preview: this site isn't open yet. Shop with us on "}
@@ -34,8 +35,9 @@ export function Header() {
           Gurk <span className="holo-text">Collectibles</span>
         </Link>
         {site.checkoutOpen && <span className="sm:hidden ml-auto mr-2"><CartLink /></span>}
-        {/* Search on every page: its own line on phones, between the logo and the menu on wider screens. */}
-        <form action="/shop" role="search" className="w-full sm:w-auto sm:flex-1 sm:max-w-sm flex gap-2">
+        {/* Search on every page: its own line on phones (except shop pages, which have their own box: #q), between the
+            logo and the menu on wider screens. */}
+        <form action="/shop" role="search" className="max-sm:[body:has(#q)_&]:hidden w-full sm:w-auto sm:flex-1 sm:max-w-sm flex gap-2">
           <SearchBox id="header-q" defaultValue="" className="relative flex-1 min-w-0" />
           <button className="rounded-full bg-brand text-brand-ink px-4 py-2 text-sm font-medium">Search</button>
         </form>
@@ -48,8 +50,9 @@ export function Header() {
           <Link prefetch={false} href="/account" className="hidden sm:inline text-muted hover:text-foreground transition-colors">
             Account
           </Link>
-          {site.checkoutOpen && <span className="hidden sm:inline"><CartLink /></span>}
         </nav>
+        {/* Outside the nav: the nav scrolls sideways, which would cut the count bubble off. */}
+        {site.checkoutOpen && <span className="hidden sm:inline pr-2"><CartLink /></span>}
       </div>
     </header>
   );

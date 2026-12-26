@@ -26,8 +26,9 @@ export function ShopBrowser({ base, products, browse }: { base: string; products
   return (
     <div className="space-y-4">
       <form action={base} className="flex flex-wrap gap-2" role="search">
-        <SearchBox defaultValue={browse.q} />
-        <select name="sort" defaultValue={browse.sort} aria-label="Sort" className="rounded-full border border-border bg-surface px-3 py-2 text-sm">
+        {/* Phones: the box and its button on one line, sort and set on the next. */}
+        <SearchBox defaultValue={browse.q} className="relative flex-1 basis-0 min-w-48" />
+        <select name="sort" defaultValue={browse.sort} aria-label="Sort" className="max-sm:order-1 max-sm:grow max-sm:basis-[40%] min-w-0 rounded-full border border-border bg-surface px-3 py-2 text-sm">
           {sorts.map((x) => (
             <option key={x.sort} value={x.sort}>
               {x.label}
@@ -35,7 +36,7 @@ export function ShopBrowser({ base, products, browse }: { base: string; products
           ))}
         </select>
         {sets.length > 1 && (
-          <select name="set" defaultValue={browse.set ?? ""} aria-label="Set" className="max-w-[12rem] rounded-full border border-border bg-surface px-3 py-2 text-sm">
+          <select name="set" defaultValue={browse.set ?? ""} aria-label="Set" className="max-sm:order-1 max-sm:grow max-sm:basis-[40%] min-w-0 sm:max-w-[12rem] rounded-full border border-border bg-surface px-3 py-2 text-sm">
             <option value="">All sets</option>
             {sets.map((x) => (
               <option key={x.set} value={x.set}>
