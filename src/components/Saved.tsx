@@ -7,7 +7,8 @@ import { skuFromPath } from "@/lib/analytics";
 import { track } from "@/components/Analytics";
 
 /** Saved items (the ♡ button), kept in the visitor's own browser only: no account needed. */
-const KEY = "gc_saved";
+export const SAVED_KEY = "gc_saved";
+const KEY = SAVED_KEY;
 const EVENT = "gc-saved-change";
 const MAX = 60;
 
