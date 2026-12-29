@@ -5,6 +5,7 @@ import { CARD_SIZES, cardSrcSet, sized } from "@/lib/images";
 import { CardBack } from "@/components/CardBack";
 import { SaleBadge } from "@/components/SaleBadge";
 import { SaveHeart } from "@/components/Saved";
+import { postsFree } from "@/lib/checkout";
 
 export function ProductImage({ product, large = false, eager = false }: { product: Product; large?: boolean; eager?: boolean }) {
   const src = product.images[0];
@@ -99,6 +100,7 @@ export function ProductCard({ product, eager = false }: { product: Product; eage
             {unitsOf(product).length > 1 ? `${unitsOf(product).length} available` : product.condition}
           </span>
         </div>
+        {postsFree(product.price) && <p className="-mt-2 text-xs font-medium text-brand">Free postage</p>}
       </Link>
       <SaveHeart
         overlay
