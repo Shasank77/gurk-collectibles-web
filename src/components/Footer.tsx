@@ -5,7 +5,7 @@ import { policyLinks } from "@/components/PolicyPage";
 import { SavedLink } from "@/components/Saved";
 
 const heading = "font-semibold text-foreground mb-2";
-const link = "hover:text-brand";
+const link = "inline-block py-1 hover:text-brand";
 
 /** Grouped footer: Shop, Help, Follow us, then the business details in one line at the bottom. */
 export function Footer() {
@@ -23,7 +23,7 @@ export function Footer() {
         </div>
         <nav aria-label="Shop">
           <p className={heading}>Shop</p>
-          <ul className="space-y-1.5">
+          <ul>
             {categories.map((c) => (
               <li key={c.slug}>
                 <Link prefetch={false} href={`/shop/${c.slug}`} className={link}>{c.name}</Link>
@@ -34,7 +34,7 @@ export function Footer() {
         </nav>
         <nav aria-label="Help">
           <p className={heading}>Help</p>
-          <ul className="space-y-1.5">
+          <ul>
             <li><Link prefetch={false} href="/contact" className={link}>Contact us</Link></li>
             <li><Link prefetch={false} href="/account" className={link}>My orders</Link></li>
             <li><SavedLink className={link} /></li>
@@ -47,7 +47,7 @@ export function Footer() {
         </nav>
         <div>
           <p className={heading}>Follow us</p>
-          <ul className="space-y-1.5">
+          <ul>
             <li><a href={`https://instagram.com/${site.instagram}`} className={link}>Instagram @{site.instagram}</a></li>
             <li><a href={site.ebayUrl} className={link}>Our eBay store</a></li>
           </ul>

@@ -33,7 +33,7 @@ export function SellForm() {
         <legend className="text-sm font-medium">What do you have?</legend>
         <div className="flex flex-wrap gap-4 text-sm">
           {["singles", "graded", "sealed", "bulk"].map((k) => (
-            <label key={k} className="flex items-center gap-2"><input type="checkbox" name="kinds" value={k} />{k[0].toUpperCase() + k.slice(1)}</label>
+            <label key={k} className="flex items-center gap-2 py-1"><input className="size-4" type="checkbox" name="kinds" value={k} />{k[0].toUpperCase() + k.slice(1)}</label>
           ))}
         </div>
       </fieldset>

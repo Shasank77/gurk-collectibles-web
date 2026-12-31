@@ -41,11 +41,11 @@ export function Header() {
         </form>
         <nav className="-mx-4 px-4 sm:mx-0 sm:px-0 w-[calc(100%+2rem)] sm:w-auto flex gap-x-5 text-sm overflow-x-auto whitespace-nowrap [scrollbar-width:none]">
           {nav.map((n) => (
-            <Link prefetch={false} key={n.href} href={n.href} className="text-muted hover:text-foreground transition-colors">
+            <Link prefetch={false} key={n.href} href={n.href} className="py-1 text-muted hover:text-foreground transition-colors">
               {n.label}
             </Link>
           ))}
-          <Link prefetch={false} href="/account" className="hidden sm:inline text-muted hover:text-foreground transition-colors">
+          <Link prefetch={false} href="/account" className="hidden sm:inline py-1 text-muted hover:text-foreground transition-colors">
             Account
           </Link>
           {site.checkoutOpen && <span className="hidden sm:inline"><CartLink /></span>}
