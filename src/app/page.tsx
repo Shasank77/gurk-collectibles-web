@@ -40,8 +40,6 @@ export default async function Home() {
     <div className="space-y-10 sm:space-y-14">
       <SaleBanner sales={sales} />
       <section className="relative overflow-hidden rounded-3xl glass px-5 pt-3 pb-5 sm:px-12 sm:py-12 flex flex-col gap-3 sm:gap-6">
-        <div aria-hidden className="pointer-events-none absolute -top-32 -right-24 h-80 w-80 rounded-full bg-fuchsia-500/25 blur-3xl" />
-        <div aria-hidden className="pointer-events-none absolute -bottom-32 -left-24 h-80 w-80 rounded-full bg-cyan-400/15 blur-3xl" />
         <div className="relative max-w-3xl">
           {/* Phones: cards first (above), then one short line and the buttons. The full pitch shows from tablet up. */}
           <h1 className="text-[1.7rem] leading-[1.1] sm:text-6xl sm:leading-[1.05] font-bold tracking-tight">
@@ -52,10 +50,10 @@ export default async function Home() {
             Fair prices, honest condition notes and proper packing. Posted from Grafton NSW within 2 business days.
           </p>
           <div className="mt-4 sm:mt-8 grid grid-cols-2 sm:flex sm:flex-wrap gap-3">
-            <Link prefetch={false} href="/shop" className="sm:hidden rounded-full bg-brand text-brand-ink px-6 py-3 font-medium text-center shadow-lg shadow-fuchsia-500/20">
+            <Link prefetch={false} href="/shop" className="sm:hidden rounded-full bg-brand text-brand-ink px-6 py-3 font-medium text-center">
               Shop now
             </Link>
-            <Link prefetch={false} href="/shop/singles" className="hidden sm:inline-block rounded-full bg-brand text-brand-ink px-6 py-3 font-medium text-center shadow-lg shadow-fuchsia-500/20">
+            <Link prefetch={false} href="/shop/singles" className="hidden sm:inline-block rounded-full bg-brand text-brand-ink px-6 py-3 font-medium text-center">
               Shop singles
             </Link>
             <Link prefetch={false} href="/shop/sealed" className="hidden sm:inline-block rounded-full glass px-6 py-3 font-medium text-center hover:border-brand">
@@ -66,7 +64,7 @@ export default async function Home() {
               Gift guide
             </Link>
             <Link prefetch={false} href="/we-buy" className="hidden sm:inline-block rounded-full px-6 py-3 font-medium text-muted hover:text-foreground">
-              Sell your cards →
+              Sell your cards
             </Link>
           </div>
         </div>
@@ -105,8 +103,8 @@ export default async function Home() {
       <section className="space-y-4">
         <div className="flex items-baseline justify-between">
           <h2 className="text-2xl sm:text-3xl font-bold tracking-tight">New arrivals</h2>
-          <Link prefetch={false} href={browseHref("/shop", { sort: "newest" })} className="text-sm text-brand">
-            See all new →
+          <Link prefetch={false} href={browseHref("/shop", { sort: "newest" })} className="py-1 text-sm text-brand">
+            See all new
           </Link>
         </div>
         <SwipeGrid products={latest} />
@@ -161,8 +159,8 @@ export default async function Home() {
             </div>
           ))}
         </div>
-        <Link prefetch={false} href="/we-buy" className="mt-4 inline-block text-sm text-muted hover:text-foreground sm:hidden">
-          Got cards to sell? Tell us what you have →
+        <Link prefetch={false} href="/we-buy" className="mt-3 inline-block py-1 text-sm text-muted hover:text-foreground sm:hidden">
+          Sell us your cards
         </Link>
       </section>
 

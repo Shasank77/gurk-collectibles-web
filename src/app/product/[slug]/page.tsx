@@ -215,14 +215,14 @@ export default async function ProductPage({ params }: Props) {
             )}
             <li className="flex gap-2.5">
               <Icon name="check" size={18} className="mt-0.5 shrink-0 text-brand" />
-              <a href={site.ebayUrl} className="hover:text-brand">
+              <a href={site.ebayUrl} className="-my-0.5 py-0.5 hover:text-brand">
                 {site.ebayFeedback} on eBay <span className="text-muted">· {site.ebayOrders} orders</span>
               </a>
             </li>
             {!site.checkoutOpen && (
               <li className="flex gap-2.5">
                 <Icon name="shield" size={18} className="mt-0.5 shrink-0 text-brand" />
-                <a href={site.ebayUrl} className="hover:text-brand">eBay buyer protection when you buy through our eBay store</a>
+                <a href={site.ebayUrl} className="-my-0.5 py-0.5 hover:text-brand">eBay buyer protection when you buy through our eBay store</a>
               </li>
             )}
           </ul>

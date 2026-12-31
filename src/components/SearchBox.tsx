@@ -127,7 +127,7 @@ export function SearchBox({
           )}
           {hits.total > items.length && (
             <button type="submit" className="w-full border-t border-border px-4 py-2.5 text-sm text-brand font-medium text-left">
-              See all {hits.total} results →
+              See all {hits.total} results
             </button>
           )}
         </div>

@@ -55,7 +55,7 @@ export default async function Gifts() {
               <h2 className="text-2xl font-semibold">{s.title}</h2>
               <p className="text-sm text-muted">{s.blurb}</p>
             </div>
-            <Link prefetch={false} href={s.more} className="text-sm text-brand underline">
+            <Link prefetch={false} href={s.more} className="py-1 text-sm text-brand underline">
               See all
             </Link>
           </div>

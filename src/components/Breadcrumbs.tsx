@@ -14,7 +14,7 @@ export function Breadcrumbs({ trail, pageUrl }: { trail: { label: string; href?:
           <li key={i} className="flex items-center gap-1.5 min-w-0">
             {i > 0 && <span aria-hidden="true">›</span>}
             {t.href ? (
-              <Link prefetch={false} href={t.href} className="hover:text-brand underline-offset-2 hover:underline">
+              <Link prefetch={false} href={t.href} className="inline-block py-1 hover:text-brand underline-offset-2 hover:underline">
                 {t.label}
               </Link>
             ) : (

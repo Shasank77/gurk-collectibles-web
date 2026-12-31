@@ -29,7 +29,7 @@ export default async function Shop({ searchParams }: Props) {
         <h1 className="text-2xl sm:text-3xl font-bold">Shop Pokémon cards and sealed product</h1>
         <p className="text-muted mt-1">
           {products.length} items in stock, shipped Australia-wide from Grafton NSW.{" "}
-          <Link prefetch={false} href="/sets" className="text-brand underline underline-offset-2">Shop by set →</Link>
+          <Link prefetch={false} href="/sets" className="text-brand underline underline-offset-2">Shop by set</Link>
         </p>
       </div>
       {!narrowed && (
