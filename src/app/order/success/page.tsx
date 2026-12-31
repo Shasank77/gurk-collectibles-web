@@ -7,6 +7,7 @@ import { stripe } from "@/lib/stripe";
 import { HighValueBadge } from "@/components/HighValueBadge";
 import { isHighValue } from "@/lib/shipping";
 import { ShareShop } from "@/components/ShareShop";
+import { deliveryEstimate } from "@/lib/delivery";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Thank you", robots: { index: false, follow: false } };
@@ -46,6 +47,8 @@ export default async function Success({ searchParams }: Props) {
   const highValue = isHighValue((s.line_items?.data ?? []).reduce((a, l) => a + (l.amount_subtotal ?? l.amount_total), 0) / 100);
   const ship = s.collected_information?.shipping_details ?? s.shipping_details;
   const addr = ship?.address ?? {};
+  // Same estimate the product page and cart showed, counted from when the order was paid.
+  const { arrives } = deliveryEstimate(new Date(s.created * 1000));
   const date = new Date(s.created * 1000).toLocaleDateString("en-AU", { timeZone: "Australia/Sydney", day: "numeric", month: "long", year: "numeric" });
 
   return (
@@ -54,6 +57,9 @@ export default async function Success({ searchParams }: Props) {
       <div>
         <h1 className="text-3xl font-bold">Thanks{s.customer_details?.name ? `, ${s.customer_details.name.split(" ")[0]}` : ""}!</h1>
         <p className="text-muted">Your order is paid. We&apos;ll post it from Grafton within 2 business days and email tracking where the postage tier has it.</p>
+        <p className="mt-1">
+          Expected to arrive around <strong>{arrives}</strong>.
+        </p>
         <p className="text-sm text-muted mt-1">
           Track it any time in <a href="/account" className="underline">My account</a>: sign in with {s.customer_details?.email ? <strong>{s.customer_details.email}</strong> : "your checkout email"}, no password needed.
         </p>
