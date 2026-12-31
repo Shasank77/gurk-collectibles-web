@@ -42,6 +42,20 @@ export function parseGraded(condition: string): { company: string; grade: string
   return { company, grade: m[2] ?? "" };
 }
 
+/** Official cert lookup pages, where anyone can type the number on a slab's label to see that it is genuine. */
+const CERT_LOOKUP: Record<string, string> = {
+  PSA: "https://www.psacard.com/cert",
+  CGC: "https://www.cgccards.com/certlookup/",
+  BGS: "https://www.beckett.com/grading/card-lookup",
+};
+
+/** The grading company's own cert check for a graded condition, or null (raw cards, sealed, other companies). */
+export function certLookup(condition: string): { company: string; url: string } | null {
+  const g = parseGraded(condition);
+  const url = g && CERT_LOOKUP[g.company];
+  return url ? { company: g.company, url } : null;
+}
+
 /** Section of the condition guide that explains this condition, or null (sealed, coins, unknown). */
 export function conditionAnchor(condition: string): string | null {
   if (parseGraded(condition)) return "graded";

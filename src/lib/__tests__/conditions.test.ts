@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { conditionAnchor, conditionGroup, joinCondition, splitCondition } from "../conditions";
+import { certLookup, conditionAnchor, conditionGroup, joinCondition, splitCondition } from "../conditions";
 import { filterProducts, parseBrowse, browseHref } from "../browse";
 import type { Product } from "../catalogue";
 
@@ -62,5 +62,18 @@ describe("conditionAnchor", () => {
   it("has no section for sealed or coins", () => {
     expect(conditionAnchor("Sealed")).toBeNull();
     expect(conditionAnchor("UNC")).toBeNull();
+  });
+});
+
+describe("certLookup", () => {
+  it("links PSA, CGC and Beckett slabs to the company's own cert check", () => {
+    expect(certLookup("PSA 10")).toEqual({ company: "PSA", url: "https://www.psacard.com/cert" });
+    expect(certLookup("CGC Pristine 10")?.company).toBe("CGC");
+    expect(certLookup("Beckett 9.5")?.company).toBe("BGS");
+  });
+  it("gives nothing for raw cards, sealed items or companies without a known lookup", () => {
+    expect(certLookup("Mint")).toBeNull();
+    expect(certLookup("Sealed")).toBeNull();
+    expect(certLookup("ACE 10")).toBeNull();
   });
 });

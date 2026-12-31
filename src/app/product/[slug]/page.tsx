@@ -25,7 +25,7 @@ import { productMeta } from "@/lib/seo";
 import { site } from "@/lib/site";
 import { sized } from "@/lib/images";
 import { setSlug } from "@/lib/sets";
-import { conditionAnchor } from "@/lib/conditions";
+import { certLookup, conditionAnchor } from "@/lib/conditions";
 import { jsonLd as toJsonLd } from "@/lib/jsonLd";
 
 type Props = { params: Promise<{ slug: string }> };
@@ -243,6 +243,16 @@ export default async function ProductPage({ params }: Props) {
                       <Link prefetch={false} href={`/guides/pokemon-card-conditions-explained#${conditionAnchor(v!)}`} className="text-xs text-muted underline underline-offset-2 hover:text-brand">
                         What does this mean?
                       </Link>
+                      {certLookup(v!) && (
+                        <a
+                          href={certLookup(v!)!.url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="block text-xs text-muted underline underline-offset-2 hover:text-brand"
+                        >
+                          Check the cert number on {certLookup(v!)!.company}&apos;s site
+                        </a>
+                      )}
                     </>
                   ) : (
                     v
