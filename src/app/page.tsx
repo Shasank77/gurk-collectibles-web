@@ -78,7 +78,7 @@ export default async function Home() {
         )}
       </section>
 
-      <ChipRow>
+      <ChipRow label="Why shop here">
         {trust.map(([icon, t]) => (
           <span key={t} className="snap-start shrink-0 inline-flex items-center gap-2 rounded-full glass px-4 py-2 text-sm whitespace-nowrap">
             <Icon name={icon} size={16} className="text-brand" />

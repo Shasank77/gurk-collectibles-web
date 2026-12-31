@@ -23,6 +23,9 @@ describe("rate limits", () => {
     expect(ruleFor("POST", "/account")?.binding).toBe("RL_FORMS");
     expect(ruleFor("POST", "/account/verify")?.binding).toBe("RL_FORMS");
     expect(ruleFor("POST", "/we-buy")?.binding).toBe("RL_FORMS");
+    // Forms posted to another page address still count.
+    expect(ruleFor("POST", "/")?.binding).toBe("RL_FORMS");
+    expect(ruleFor("POST", "/shop")?.binding).toBe("RL_FORMS");
     expect(ruleFor("GET", "/api/cart")?.binding).toBe("RL_API");
     expect(ruleFor("GET", "/api/search")?.binding).toBe("RL_API");
     expect(ruleFor("GET", "/account")).toBeNull();

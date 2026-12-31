@@ -10,8 +10,17 @@ describe("sydneyToday", () => {
 
 describe("addBusinessDays", () => {
   it("skips weekends and Christmas holidays", () => {
-    // Mon 21 Dec + 4 business days: Tue 22, Wed 23, Thu 24, (Fri 25 holiday, weekend) Mon 28.
-    expect(addBusinessDays(new Date(Date.UTC(2026, 11, 21)), 4).toISOString().slice(0, 10)).toBe("2026-12-28");
+    // Mon 21 Dec + 4 business days: Tue 22, Wed 23, Thu 24, (Fri 25 holiday, weekend, Mon 28 for Boxing Day) Tue 29.
+    expect(addBusinessDays(new Date(Date.UTC(2026, 11, 21)), 4).toISOString().slice(0, 10)).toBe("2026-12-29");
+  });
+
+  it("skips the weekday holiday added when one falls on a weekend", () => {
+    const next = (y: number, m: number, d: number) => addBusinessDays(new Date(Date.UTC(y, m - 1, d)), 1).toISOString().slice(0, 10);
+    expect(next(2027, 12, 24)).toBe("2027-12-29"); // Christmas Saturday, Boxing Day Sunday: Mon 27 and Tue 28 off
+    expect(next(2022, 12, 23)).toBe("2022-12-28"); // Christmas Sunday: Mon 26 and Tue 27 off
+    expect(next(2027, 12, 31)).toBe("2028-01-04"); // New Year's Day Saturday: Mon 3 off
+    expect(next(2023, 12, 29)).toBe("2024-01-02"); // New Year's Day Monday: nothing extra
+    expect(next(2025, 1, 24)).toBe("2025-01-28"); // Australia Day Sunday: Mon 27 off
   });
 });
 
