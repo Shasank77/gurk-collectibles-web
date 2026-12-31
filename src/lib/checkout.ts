@@ -76,6 +76,11 @@ export type PricedCart = {
 const cents = (n: number) => Math.round(n * 100) / 100;
 
 /** One of each item (collectibles are one-offs). Postage tier follows the order value (rules D1, D2). */
+/** True when this item alone already gets free postage (same rule as the cart: at or over the threshold, "0" = off). */
+export function postsFree(price: number | null, freeOver = freeShippingOver()): boolean {
+  return price !== null && freeOver > 0 && price >= freeOver;
+}
+
 export function priceCart(lines: CartLine[], prices = shippingPrices(), freeOver = freeShippingOver()): PricedCart {
   const unique = [...new Map(lines.map((l) => [l.sku, l])).values()];
   const subtotal = cents(unique.reduce((a, l) => a + l.price, 0));
