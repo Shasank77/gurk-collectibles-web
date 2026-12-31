@@ -56,3 +56,11 @@ A real Aussie collector, not a warehouse: honest condition notes, fair prices se
 - Honest first: label stock images, state condition plainly, show postage and arrival dates before checkout.
 - Phones first: the name, price and buy button should be visible without hunting.
 - Restraint: one main call to action per screen; the cards are the colour, not the interface.
+
+## Design skills and precedence
+
+- `.claude/skills/impeccable` (Impeccable) is the main design skill.
+- `.claude/skills/taste-copywriting` (from Leonxlnx/taste-skill, MIT) is for wording: buttons, headings, errors, product text.
+- The full taste-skill design skill is not committed (about 120 MB with a Stop hook). Install it in your own Claude account if wanted.
+- Where they disagree, this file wins, then Impeccable, then taste-skill. For example, taste-skill says to avoid preset purple; the violet and holo look here is the shop's own identity and stays.
+- Owner wording (the home headline, policy pages) is changed only when the owner asks.

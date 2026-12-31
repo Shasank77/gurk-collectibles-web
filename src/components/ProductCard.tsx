@@ -91,7 +91,7 @@ export function ProductCard({ product, eager = false }: { product: Product; eage
           </p>
           <p className="sr-only">{titleOf(product)}</p>
         </div>
-        <div className="flex items-center justify-between">
+        <div className="flex max-[359px]:flex-wrap items-center justify-between">
           <span className="shrink-0 rounded-full bg-accent/15 text-accent px-2.5 py-0.5 text-sm font-semibold tabular-nums">
             {product.price === null ? "Make an offer" : formatAUD(product.price)}
             {product.wasPrice !== undefined && <s className="ml-1.5 text-xs font-normal text-muted">{formatAUD(product.wasPrice)}</s>}
