@@ -62,7 +62,7 @@ function GradeBadge({ product }: { product: Product }) {
 export function StockBadge() {
   return (
     <span
-      className="absolute bottom-1.5 left-1.5 rounded-full bg-black/40 backdrop-blur-sm text-white/65 text-[9px] leading-none font-normal px-1.5 py-[3px]"
+      className="absolute bottom-1.5 left-1.5 rounded-full bg-black/40 backdrop-blur-sm text-white/80 text-[9px] leading-none font-normal px-1.5 py-[3px]"
       title="Official image, not a photo of this exact copy"
     >
       Stock image
@@ -92,11 +92,11 @@ export function ProductCard({ product, eager = false }: { product: Product; eage
           <p className="sr-only">{titleOf(product)}</p>
         </div>
         <div className="flex items-center justify-between">
-          <span className="rounded-full bg-accent/15 text-accent px-2.5 py-0.5 text-sm font-semibold">
+          <span className="shrink-0 rounded-full bg-accent/15 text-accent px-2.5 py-0.5 text-sm font-semibold tabular-nums">
             {product.price === null ? "Make an offer" : formatAUD(product.price)}
             {product.wasPrice !== undefined && <s className="ml-1.5 text-xs font-normal text-muted">{formatAUD(product.wasPrice)}</s>}
           </span>
-          <span className="text-xs text-muted text-right ml-2">
+          <span className="min-w-0 truncate text-xs text-muted text-right ml-2">
             {unitsOf(product).length > 1 ? `${unitsOf(product).length} available` : product.condition}
           </span>
         </div>

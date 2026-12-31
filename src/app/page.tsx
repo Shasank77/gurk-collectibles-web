@@ -9,15 +9,16 @@ import { FeaturedDeal } from "@/components/FeaturedDeal";
 import { BuyerQuotes } from "@/components/BuyerQuotes";
 import { featuredDeal } from "@/lib/featured";
 import { jsonLd } from "@/lib/jsonLd";
+import { Icon, type IconName } from "@/components/Icon";
 
-const reasons = [
-  ["📸", "Honest pictures", "Official card and product images are shown on the store, clearly labelled. Real front and back photos and slab close-ups are available on request (or via our eBay store) before you buy."],
-  ["💲", "Fair prices", "Priced from recent sold prices, not hype."],
-  ["📦", "Packed properly", "Penny sleeve and top loader on every card. Tracked and insured on bigger orders."],
-  ["👋", "A real person", "Run from Grafton NSW. Messages answered by the owner."],
+const reasons: [IconName, string, string][] = [
+  ["camera", "Honest pictures", "Official card and product images are shown on the store, clearly labelled. Real front and back photos and slab close-ups are available on request (or via our eBay store) before you buy."],
+  ["tag", "Fair prices", "Priced from recent sold prices, not hype."],
+  ["box", "Packed properly", "Penny sleeve and top loader on every card. Tracked and insured on bigger orders."],
+  ["person", "A real person", "Run from Grafton NSW. Messages answered by the owner."],
 ];
 
-const categoryIcon: Record<string, string> = { singles: "🃏", graded: "🏆", sealed: "📦", japanese: "🇯🇵", coins: "🪙", lots: "🎁" };
+const categoryIcon: Record<string, IconName> = { singles: "card", graded: "award", sealed: "box", japanese: "flag", coins: "coins", lots: "gift" };
 
 export const dynamic = "force-dynamic";
 
@@ -29,12 +30,11 @@ export default async function Home() {
   // New arrivals: newest by the Sheet's Listed date (then SKU), leaving out what Top picks already shows.
   const shown = new Set(spotlight.map((p) => p.sku));
   const latest = filterProducts(products, { ...parseBrowse({}), sort: "newest" }).filter((p) => !shown.has(p.sku)).slice(0, 8);
-  const trust = [
-    `✓ ${site.ebayFeedback} on eBay`,
-    `🚚 Free shipping over $${freeShippingOver()}`,
-    "⚡ Posted within 2 business days",
-    "🔒 Secure checkout by Stripe",
-    "🛡️ Insured over $100",
+  const trust: [IconName, string][] = [
+    ["check", `${site.ebayFeedback} on eBay`],
+    ["truck", `Free shipping over $${freeShippingOver()}`],
+    ["clock", "Posted within 2 business days"],
+    ["lock", "Secure checkout by Stripe"],
   ];
   return (
     <div className="space-y-10 sm:space-y-14">
@@ -43,12 +43,9 @@ export default async function Home() {
         <div aria-hidden className="pointer-events-none absolute -top-32 -right-24 h-80 w-80 rounded-full bg-fuchsia-500/25 blur-3xl" />
         <div aria-hidden className="pointer-events-none absolute -bottom-32 -left-24 h-80 w-80 rounded-full bg-cyan-400/15 blur-3xl" />
         <div className="relative max-w-3xl">
-          <p className="hidden sm:inline-flex items-center gap-2 rounded-full glass px-3 py-1 text-xs text-muted">
-            <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" /> {site.ebayFeedback} on eBay · {site.ebayOrders} orders shipped
-          </p>
           {/* Phones: cards first (above), then one short line and the buttons. The full pitch shows from tablet up. */}
-          <h1 className="sm:mt-4 text-[1.7rem] leading-[1.1] sm:text-6xl sm:leading-[1.05] font-bold tracking-tight">
-            Pokémon cards, <span className="holo-text">slabs and sealed</span>
+          <h1 className="text-[1.7rem] leading-[1.1] sm:text-6xl sm:leading-[1.05] font-bold tracking-tight">
+            Pokémon cards, slabs and sealed
             <span className="hidden sm:inline">, from an Aussie collector</span>.
           </h1>
           <p className="hidden sm:block mt-5 text-lg text-muted max-w-xl">
@@ -65,7 +62,8 @@ export default async function Home() {
               Shop sealed
             </Link>
             <Link prefetch={false} href="/gifts" className="rounded-full glass px-6 py-3 font-medium text-center hover:border-brand">
-              🎁 Gift guide
+              <Icon name="gift" size={18} className="inline -mt-0.5 mr-1.5" />
+              Gift guide
             </Link>
             <Link prefetch={false} href="/we-buy" className="hidden sm:inline-block rounded-full px-6 py-3 font-medium text-muted hover:text-foreground">
               Sell your cards →
@@ -74,15 +72,16 @@ export default async function Home() {
         </div>
         {spotlight.length > 0 && (
           <div className="relative order-first sm:order-none">
-            <p className="sr-only sm:not-sr-only text-xs uppercase tracking-widest text-muted">Top picks</p>
+            <h2 className="sr-only">Top picks</h2>
             <Spotlight products={spotlight} />
           </div>
         )}
       </section>
 
       <ChipRow>
-        {trust.map((t) => (
-          <span key={t} className="snap-start shrink-0 rounded-full glass px-4 py-2 text-sm whitespace-nowrap">
+        {trust.map(([icon, t]) => (
+          <span key={t} className="snap-start shrink-0 inline-flex items-center gap-2 rounded-full glass px-4 py-2 text-sm whitespace-nowrap">
+            <Icon name={icon} size={16} className="text-brand" />
             {t}
           </span>
         ))}
@@ -95,9 +94,7 @@ export default async function Home() {
         <ChipRow>
           {categories.map((c) => (
             <Link prefetch={false} key={c.slug} href={`/shop/${c.slug}`} className="snap-start shrink-0 w-36 sm:w-44 rounded-2xl glass holo-hover p-4">
-              <p className="text-2xl" aria-hidden>
-                {categoryIcon[c.slug] ?? "✨"}
-              </p>
+              <Icon name={categoryIcon[c.slug] ?? "card"} size={26} className="text-brand" />
               <p className="font-medium mt-2">{c.name}</p>
               <p className="text-xs text-muted mt-1 line-clamp-2">{c.blurb}</p>
             </Link>
@@ -126,7 +123,7 @@ export default async function Home() {
                 href={`/product/${slugOf(p)}`}
                 className="snap-start shrink-0 rounded-full glass px-4 py-2 text-sm whitespace-nowrap text-muted hover:text-foreground"
               >
-                ✓ {titleOf(p)}
+                {titleOf(p)}
               </Link>
             ))}
           </ChipRow>
@@ -135,7 +132,7 @@ export default async function Home() {
       )}
 
       <section className="space-y-3">
-        <h2 className="text-2xl sm:text-3xl font-bold tracking-tight">🎄 Christmas gift ideas</h2>
+        <h2 className="text-2xl sm:text-3xl font-bold tracking-tight">Gift ideas</h2>
         <ChipRow>
           <Link prefetch={false} href="/gifts" className="snap-start shrink-0 rounded-full bg-brand text-brand-ink px-4 py-2 text-sm font-medium whitespace-nowrap">
             Gift guide
@@ -158,9 +155,7 @@ export default async function Home() {
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4">
           {reasons.map(([icon, t, d]) => (
             <div key={t} className="rounded-2xl glass p-4">
-              <p className="text-xl" aria-hidden>
-                {icon}
-              </p>
+              <Icon name={icon} size={22} className="text-brand" />
               <p className="font-medium mt-1">{t}</p>
               <p className="text-xs sm:text-sm text-muted mt-1">{d}</p>
             </div>
