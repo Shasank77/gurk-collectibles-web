@@ -1,6 +1,6 @@
 import { createHmac } from "node:crypto";
 import { describe, expect, it, vi } from "vitest";
-import { afterpayInstalment, freeShippingOver, priceCart, shippingPrices, splitFee, stripeFeeShare } from "../checkout";
+import { afterpayInstalment, freeShippingOver, postsFree, priceCart, shippingPrices, splitFee, stripeFeeShare } from "../checkout";
 
 vi.mock("server-only", () => ({}));
 const { toForm, verifyStripeSignature } = await import("../stripe");
@@ -119,5 +119,17 @@ describe("promo codes", () => {
     expect(site.promoCodes).toBe(false);
     if (old === undefined) delete process.env.PROMO_CODES;
     else process.env.PROMO_CODES = old;
+  });
+});
+
+describe("postsFree", () => {
+  it("marks items at or over the free postage threshold", () => {
+    expect(postsFree(199, 199)).toBe(true);
+    expect(postsFree(475, 199)).toBe(true);
+    expect(postsFree(198.99, 199)).toBe(false);
+  });
+  it("is off for unpriced items and when free postage is turned off", () => {
+    expect(postsFree(null, 199)).toBe(false);
+    expect(postsFree(500, 0)).toBe(false);
   });
 });

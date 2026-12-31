@@ -81,12 +81,6 @@ export function deliveryEstimate(now: Date): DeliveryEstimate {
   };
 }
 
-/** November and December up to Christmas Day, when the site talks about Christmas gifts. */
-export function isChristmasSeason(now: Date): boolean {
-  const { m, d } = sydneyToday(now);
-  return m === 11 || (m === 12 && d <= 25);
-}
-
 /** Short line for the product page. */
 export function christmasLine(daysLeft: number): string {
   if (daysLeft === 0) return "Last day to order for Christmas delivery.";

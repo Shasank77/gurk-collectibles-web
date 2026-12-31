@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { Icon } from "@/components/Icon";
 
 /**
  * "Add to my wish list": lets a fan send this item to whoever buys their presents. Uses the phone's share sheet
@@ -31,7 +32,8 @@ export function ShareWish({ url, title, price }: { url: string; title: string; p
   return (
     <div className="space-y-1">
       <button onClick={share} className="rounded-full border border-border px-6 py-3 font-medium hover:border-brand">
-        🎁 Send to my wish list
+        <Icon name="gift" size={18} className="inline -mt-0.5 mr-1.5" />
+        Send to my wish list
       </button>
       {done && <p className="text-xs text-muted" role="status">{done}</p>}
     </div>

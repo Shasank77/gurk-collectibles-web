@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { Icon } from "@/components/Icon";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { track } from "@/components/Analytics";
 import { HighValueBadge } from "@/components/HighValueBadge";
@@ -491,8 +492,9 @@ function DeliveryLine() {
   const late = m === CHRISTMAS_CUTOFF.month && d > CHRISTMAS_CUTOFF.day && d <= 24;
   return (
     <div className="text-sm space-y-0.5">
-      <p>
-        🚚 Order today, arrives around <strong>{arrives}</strong> with Australia Post.
+      <p className="flex gap-2">
+        <Icon name="truck" size={18} className="mt-px shrink-0 text-brand" />
+        <span>Order today, arrives around <strong>{arrives}</strong> with Australia Post.</span>
       </p>
       {late && <p className="text-xs text-muted">Orders placed now may not arrive before Christmas.</p>}
     </div>

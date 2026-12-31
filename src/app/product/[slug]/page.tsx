@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Icon } from "@/components/Icon";
 import { notFound, permanentRedirect } from "next/navigation";
 import { PayMarks } from "@/components/PayMarks";
 import { SaveHeart } from "@/components/Saved";
@@ -25,7 +26,7 @@ import { productMeta } from "@/lib/seo";
 import { site } from "@/lib/site";
 import { sized } from "@/lib/images";
 import { setSlug } from "@/lib/sets";
-import { conditionAnchor } from "@/lib/conditions";
+import { certLookup, conditionAnchor } from "@/lib/conditions";
 import { jsonLd as toJsonLd } from "@/lib/jsonLd";
 
 type Props = { params: Promise<{ slug: string }> };
@@ -146,7 +147,7 @@ export default async function ProductPage({ params }: Props) {
     <div className="space-y-6">
       <Breadcrumbs trail={[{ label: "Shop", href: "/shop" }, { label: cat.name, href: `/shop/${cat.slug}` }, { label: p.name }]} />
       <div className="grid md:grid-cols-2 gap-8">
-        <div className="max-w-sm w-full mx-auto space-y-3">
+        <div className="max-w-[min(100%,32svh)] md:max-w-sm w-full mx-auto space-y-3 md:sticky md:top-32 md:self-start">
           {p.images.length && !p.stockImage ? (
             <Gallery images={p.images} labels={photoLabels(p)} alt={altOf(p)} />
           ) : (
@@ -202,29 +203,28 @@ export default async function ProductPage({ params }: Props) {
           </div>
           {site.checkoutOpen && sellsOnSite(p) && p.price !== null && <PayMarks />}
           <AskAbout p={p} />
-          {sellsOnSite(p) && p.price !== null && (
-            <div className="rounded-xl border border-border px-4 py-3 text-sm">
-              <p>
-                Order today, arrives around <strong>{delivery.arrives}</strong> with Australia Post.
-              </p>
-              {delivery.christmasDaysLeft !== null && <p className="text-brand font-medium">🎄 {christmasLine(delivery.christmasDaysLeft)}</p>}
-            </div>
-          )}
-          <ul className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs">
-            {[
-              ["★ " + site.ebayFeedback, `${site.ebayOrders} eBay orders`, site.ebayUrl],
-              ["Ships in 2 business days", `From ${site.location}, Australia Post`, "/shipping"],
-              site.checkoutOpen
-                ? ["Secure checkout", "Stripe: card, Apple Pay, Google Pay", "/shipping"]
-                : ["eBay buyer protection", "Buy through our eBay store", site.ebayUrl],
-            ].map(([t, s, href]) => (
-              <li key={t}>
-                <a href={href} className="block rounded-xl glass px-3 py-2 hover:border-brand">
-                  <span className="block font-semibold">{t}</span>
-                  <span className="block text-muted">{s}</span>
-                </a>
+          <ul className="space-y-2 text-sm">
+            {sellsOnSite(p) && p.price !== null && (
+              <li className="flex gap-2.5">
+                <Icon name="truck" size={18} className="mt-0.5 shrink-0 text-brand" />
+                <span>
+                  Order today, arrives around <strong>{delivery.arrives}</strong> with Australia Post.
+                  {delivery.christmasDaysLeft !== null && <span className="block text-brand font-medium">{christmasLine(delivery.christmasDaysLeft)}</span>}
+                </span>
               </li>
-            ))}
+            )}
+            <li className="flex gap-2.5">
+              <Icon name="check" size={18} className="mt-0.5 shrink-0 text-brand" />
+              <a href={site.ebayUrl} className="hover:text-brand">
+                {site.ebayFeedback} on eBay <span className="text-muted">· {site.ebayOrders} orders</span>
+              </a>
+            </li>
+            {!site.checkoutOpen && (
+              <li className="flex gap-2.5">
+                <Icon name="shield" size={18} className="mt-0.5 shrink-0 text-brand" />
+                <a href={site.ebayUrl} className="hover:text-brand">eBay buyer protection when you buy through our eBay store</a>
+              </li>
+            )}
           </ul>
           {!site.checkoutOpen && (
             <p className="text-sm text-muted">Checkout on this site opens soon. Until then, buy through our eBay store for full buyer protection.</p>
@@ -243,6 +243,16 @@ export default async function ProductPage({ params }: Props) {
                       <Link prefetch={false} href={`/guides/pokemon-card-conditions-explained#${conditionAnchor(v!)}`} className="text-xs text-muted underline underline-offset-2 hover:text-brand">
                         What does this mean?
                       </Link>
+                      {certLookup(v!) && (
+                        <a
+                          href={certLookup(v!)!.url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="block text-xs text-muted underline underline-offset-2 hover:text-brand"
+                        >
+                          Check the cert number on {certLookup(v!)!.company}&apos;s site
+                        </a>
+                      )}
                     </>
                   ) : (
                     v

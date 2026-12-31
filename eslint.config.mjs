@@ -19,6 +19,8 @@ const eslintConfig = [
       "build/**",
       "next-env.d.ts",
       ".open-next/**",
+      // Third-party Impeccable design skill, kept as shipped.
+      ".claude/**",
       ".wrangler/**",
       "cloudflare-env.d.ts",
     ],
