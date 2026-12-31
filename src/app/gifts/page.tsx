@@ -39,7 +39,7 @@ export default async function Gifts() {
           Not sure what to get the Pokémon fan in your life? Here are our picks by budget, all in stock in Grafton NSW
           and posted within 2 business days{free > 0 ? `, with free postage on orders over $${free}` : ""}.
         </p>
-        {delivery.christmasDaysLeft !== null && <p className="font-medium text-brand">🎄 {christmasLine(delivery.christmasDaysLeft)}</p>}
+        {delivery.christmasDaysLeft !== null && <p className="font-medium text-brand">{christmasLine(delivery.christmasDaysLeft)}</p>}
         <nav className="flex flex-wrap gap-2 pt-1">
           {sections.map((s) => (
             <a key={s.id} href={`#${s.id}`} className="rounded-full border border-border px-4 py-1.5 text-sm hover:border-brand">

@@ -37,6 +37,17 @@ body {
   color: var(--foreground);
 }
 
+/* Browser surfaces in the site's own colours: text selection, caret, form controls and scrollbars. */
+::selection {
+  background: rgba(167, 139, 250, 0.35);
+  color: #fff;
+}
+html {
+  accent-color: var(--brand);
+  caret-color: var(--brand);
+  scrollbar-color: rgba(255, 255, 255, 0.18) transparent;
+}
+
 /* Keyboard users can always see where they are. */
 :focus-visible {
   outline: 2px solid var(--brand);

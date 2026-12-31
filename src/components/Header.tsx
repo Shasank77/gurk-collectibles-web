@@ -19,12 +19,12 @@ export function Header() {
   return (
     <header className="sticky top-0 z-30 border-b border-border bg-background/70 backdrop-blur-xl">
       {!site.checkoutOpen ? (
-        <div className="bg-brand text-center text-xs font-medium py-1.5 px-4">
+        <div className="border-b border-border bg-surface-solid text-center text-xs font-medium text-muted py-1.5 px-4">
           {site.live ? "Checkout opens soon. Buy any item now through our " : "Preview: this site isn't open yet. Shop with us on "}
           <a className="underline" href={site.ebayUrl}>eBay store</a>.
         </div>
       ) : (
-        <div className="bg-brand text-center text-xs font-medium py-1.5 px-4">
+        <div className="border-b border-border bg-surface-solid text-center text-xs font-medium text-muted py-1.5 px-4">
           Free shipping over ${freeShippingOver()}
           {note && ` · ${note}`}
         </div>
@@ -37,7 +37,7 @@ export function Header() {
         {/* Search on every page: its own line on phones, between the logo and the menu on wider screens. */}
         <form action="/shop" role="search" className="w-full sm:w-auto sm:flex-1 sm:max-w-sm flex gap-2">
           <SearchBox id="header-q" defaultValue="" className="relative flex-1 min-w-0" />
-          <button className="rounded-full bg-brand text-brand-ink px-4 py-2 text-sm font-medium">Search</button>
+          <button className="rounded-full border border-border px-4 py-2 text-sm font-medium hover:border-brand">Search</button>
         </form>
         <nav className="-mx-4 px-4 sm:mx-0 sm:px-0 w-[calc(100%+2rem)] sm:w-auto flex gap-x-5 text-sm overflow-x-auto whitespace-nowrap [scrollbar-width:none]">
           {nav.map((n) => (

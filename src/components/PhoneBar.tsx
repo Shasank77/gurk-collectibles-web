@@ -1,4 +1,5 @@
 "use client";
+import { Icon } from "@/components/Icon";
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -68,7 +69,10 @@ export function AddedPanel() {
       className="fixed z-50 inset-x-3 bottom-20 sm:bottom-6 sm:left-auto sm:right-6 sm:w-96 rounded-2xl border border-border bg-surface-solid shadow-2xl p-4 space-y-3 animate-[slide-up_.2s_ease-out]"
     >
       <p className="text-sm">
-        <span className="text-accent font-semibold">✓ Added to cart:</span> {name}
+        <span className="text-accent font-semibold">
+          <Icon name="check" size={16} className="inline -mt-0.5 mr-1" />
+          Added to cart:
+        </span> {name}
       </p>
       <div className="flex gap-2">
         <button onClick={() => setName(null)} className="flex-1 rounded-full border border-border px-4 py-2.5 text-sm font-medium hover:border-brand">
