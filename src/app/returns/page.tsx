@@ -3,7 +3,7 @@ import { PolicyPage, SupportEmail } from "@/components/PolicyPage";
 
 export const metadata: Metadata = {
   title: "Refund & Returns Policy",
-  description: "Your Australian Consumer Law rights, our exact-item photo and authenticity guarantee, and how to report a damaged or incorrect item.",
+  description: "Your Australian Consumer Law rights, our authenticity and description guarantee, and how to report a damaged or incorrect item.",
   alternates: { canonical: "/returns" },
 };
 
@@ -18,10 +18,11 @@ export default function Returns() {
         failure.
       </p>
 
-      <h2>Exact-Item Photo &amp; Authenticity Guarantee</h2>
+      <h2>Authenticity &amp; Description Guarantee</h2>
       <p>
-        Every individual card, graded slab, and coin is guaranteed 100% authentic and matches the exact listing photos and condition
-        description provided on our website.
+        Every individual card, graded slab, and coin is guaranteed 100% authentic and matches the condition description provided on
+        our website. Where a listing is marked &ldquo;Stock image&rdquo;, the picture is the official product image, not a photo of
+        that exact copy; ask us for real photos before you buy.
       </p>
 
       <h2>No Change-of-Mind Returns</h2>
