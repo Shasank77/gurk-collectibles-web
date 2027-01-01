@@ -273,6 +273,26 @@ export function CartView({ testMode }: { testMode: boolean }) {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [gone, setGone] = useState<{ count: number; items: Gone[] }>({ count: 0, items: [] });
+  // The last item removed, so a slip of the thumb can be undone.
+  const [removed, setRemoved] = useState<{ sku: string; name: string } | null>(null);
+  const removeOne = (sku: string, name: string) => {
+    cart.remove(sku);
+    setRemoved({ sku, name });
+  };
+  const undo = removed && (
+    <p role="status" className="flex items-center justify-between gap-3 rounded-lg border border-border p-3 text-sm">
+      <span className="min-w-0 truncate">Removed {removed.name}.</span>
+      <button
+        onClick={() => {
+          cart.add(removed.sku);
+          setRemoved(null);
+        }}
+        className="shrink-0 py-1 font-medium text-brand underline"
+      >
+        Undo
+      </button>
+    </p>
+  );
   const key = items.join(",");
   useOnReturn(() => setBusy(false));
 
@@ -321,6 +341,7 @@ export function CartView({ testMode }: { testMode: boolean }) {
     return (
       <div className="space-y-6">
         <GoneNote {...gone} />
+        {undo}
         <p className="text-muted">
           Your cart is empty. <Link prefetch={false} href="/shop" className="text-brand underline">Browse the shop</Link>.
         </p>
@@ -333,6 +354,7 @@ export function CartView({ testMode }: { testMode: boolean }) {
   return (
     <div className="space-y-4 max-w-xl">
       <GoneNote {...gone} />
+      {undo}
       {quote.hold && (
         <p role="status" className="rounded-lg border border-border p-3 text-sm">
           Your payment page is still open and your items are held for you. Press Checkout to go back to it, or change your cart first.
@@ -356,7 +378,7 @@ export function CartView({ testMode }: { testMode: boolean }) {
             <div className="flex-1 min-w-0">
               <p className="font-medium">{g.name}</p>
               {g.skus.length > 1 && <p className="text-xs text-muted">Qty {g.skus.length} × {aud(g.price)}</p>}
-              <button onClick={() => cart.remove(g.skus[g.skus.length - 1])} className="text-xs text-muted underline">
+              <button onClick={() => removeOne(g.skus[g.skus.length - 1], g.name)} className="py-1 text-xs text-muted underline">
                 {g.skus.length > 1 ? "Remove one" : "Remove"}
               </button>
             </div>
